@@ -8,7 +8,13 @@
     "scheme": "makonbookmobile",
     "userInterfaceStyle": "automatic",
     "backgroundColor": "#f5efe3",
-    "ios": {},
+    "ios": {
+      "bundleIdentifier": "uz.makonbook.app",
+      "supportsTablet": false,
+      "config": {
+        "usesNonExemptEncryption": false
+      }
+    },
     "android": {
       "adaptiveIcon": {
         "foregroundImage": "./assets/app-icon.png",
@@ -49,6 +55,7 @@
         "expo-camera",
         {
           "cameraPermission": "MakonBook uses the camera to scan your teacher’s attendance code.",
+          "microphonePermission": false,
           "recordAudioAndroid": false
         }
       ],
