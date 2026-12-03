@@ -1,7 +1,6 @@
-import { View } from 'react-native';
+import { Pressable, View } from 'react-native';
 
 import { Flag } from '@/components/parent/Flag';
-import { PressableScale } from '@/components/PressableScale';
 import { useColors } from '@/design/colors';
 import * as haptics from '@/design/haptics';
 import { LANG_NAME, type Lang } from '@/lib/parent/i18n';
@@ -19,12 +18,8 @@ export function LangSwitch() {
       {LANGS.map((l) => {
         const on = l === lang;
         return (
-          <PressableScale
+          <Pressable
             key={l}
-            pressedScale={0.9}
-            // The size on the outer view (style), the centring on the Pressable inside (className).
-            className="flex-1 items-center justify-center"
-            style={{ width: 48, height: 38, borderRadius: 19, opacity: on ? 1 : 0.45, backgroundColor: on ? colors.bg : 'transparent' }}
             hitSlop={4}
             onPress={() => {
               if (on) return;
@@ -33,9 +28,10 @@ export function LangSwitch() {
             }}
             accessibilityRole="radio"
             accessibilityLabel={LANG_NAME[l]}
-            accessibilityState={{ checked: on }}>
+            accessibilityState={{ checked: on }}
+            style={({ pressed }) => ({ width: 48, height: 38, borderRadius: 19, alignItems: 'center', justifyContent: 'center', opacity: pressed ? 0.7 : on ? 1 : 0.45, backgroundColor: on ? colors.bg : 'transparent' })}>
             <Flag lang={l} width={26} />
-          </PressableScale>
+          </Pressable>
         );
       })}
     </View>

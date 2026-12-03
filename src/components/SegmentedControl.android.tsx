@@ -13,6 +13,8 @@ import type { SegmentedControlProps } from './SegmentedControl.types';
 // selection haptic marks a change, never a repeat tap.
 export function SegmentedControl<T extends string>({ options, value, onChange, accessibilityLabel }: SegmentedControlProps<T>) {
   const colors = useColors();
+  // Up to three segments have room for a check or an icon beside the word.
+  const roomy = options.length <= 3;
   return (
     <View
       accessibilityRole="radiogroup"
@@ -44,7 +46,8 @@ export function SegmentedControl<T extends string>({ options, value, onChange, a
               borderLeftWidth: i === 0 ? 0 : 1,
               borderLeftColor: colors.lineStrong,
             }}>
-            {selected ? <Icon as={Check} size={16} color={color} strokeWidth={2.4} /> : o.icon && <Icon as={o.icon} size={16} color={color} />}
+            {/* With four or more segments there is no room for the check beside the word: the fill alone says which is chosen, and it is announced as selected. */}
+            {selected && roomy ? <Icon as={Check} size={16} color={color} strokeWidth={2.4} /> : roomy && o.icon && <Icon as={o.icon} size={16} color={color} />}
             <Text variant="subhead" weight="bold" maxFontSizeMultiplier={1.3} numberOfLines={1} style={{ color }}>
               {o.label}
             </Text>

@@ -9,7 +9,7 @@ import { Choice } from '@/components/assessment/Choice';
 import { Button } from '@/components/Button';
 import { Chip } from '@/components/Chip';
 import { Icon } from '@/components/Icon';
-import { MathText } from '@/components/MathText';
+import { MathText, onlyFormula } from '@/components/MathText';
 import { QuestionCard } from '@/components/QuestionCard';
 import { FixedTextScale, Text } from '@/components/Text';
 import { useColors } from '@/design/colors';
@@ -78,7 +78,7 @@ export default function QuestionReviewScreen() {
                     <Choice
                       key={letter}
                       letter={letter}
-                      content={<MathText text={question.options![letter]} className="text-ink" fontSize={16} />}
+                      content={<MathText text={question.options![letter]} className="text-ink" fontSize={onlyFormula(question.options![letter]) ? 19 : 16} />}
                       selected={chosen === letter}
                       locked
                       result={revealed ? (question.correct === letter ? 'right' : chosen === letter ? 'wrong' : undefined) : undefined}

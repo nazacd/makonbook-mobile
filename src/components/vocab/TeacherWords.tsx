@@ -67,7 +67,7 @@ export function TeacherWords({ embedded = false }: { /** Under another screen's 
                 s &&
                 s.studied > 0 && (
                   <View className="items-end">
-                    <Text variant="subhead" style={{ color: colors.ink, fontWeight: '600', fontVariant: ['tabular-nums'] }}>
+                    <Text variant="subhead" weight="semiBold" style={{ color: colors.ink, fontVariant: ['tabular-nums'] }}>
                       {s.studied}/{s.students}
                     </Text>
                     <Text variant="footnote" style={{ color: colors.ink3 }}>

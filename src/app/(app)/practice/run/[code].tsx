@@ -336,7 +336,7 @@ function Runner({ initial, pkg }: { initial: Run; pkg: NonNullable<ReturnType<ty
                 <Icon as={ArrowRight} size={17} color={colors.ink3} />
                 <Text variant="subhead" style={{ color: colors.ink2 }}>
                   Next:{' '}
-                  <Text variant="subhead" style={{ color: colors.ink, fontWeight: '500' }}>
+                  <Text variant="subhead" style={{ color: colors.ink }}>
                     {moduleLabel}
                   </Text>{' '}
                   · {minutes} min

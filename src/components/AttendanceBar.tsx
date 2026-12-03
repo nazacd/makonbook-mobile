@@ -61,7 +61,7 @@ export function AttendanceBar({ rate, onPress, label = 'Attendance', accessibili
         <View style={{ width: `${pct}%`, height: 6, borderRadius: 3, backgroundColor: colors[FILL[attendanceBand(rate)]] }} />
       </View>
       {showFigure && (
-        <Text variant="caption" maxFontSizeMultiplier={1.2} style={{ color: colors.ink3, fontWeight: '400' }}>
+        <Text variant="caption" weight="medium" maxFontSizeMultiplier={1.2} style={{ color: colors.ink3 }}>
           {label}
         </Text>
       )}

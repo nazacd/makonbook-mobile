@@ -2,7 +2,7 @@ import { Stack, useLocalSearchParams } from 'expo-router';
 import { useKeepAwake } from 'expo-keep-awake';
 import { Check, CircleDashed, Clock, Lock, Pencil, X, type LucideIcon } from 'lucide-react-native';
 import { useState } from 'react';
-import { Alert, ScrollView, View } from 'react-native';
+import { ScrollView, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { Avatar } from '@/components/Avatar';
@@ -21,6 +21,7 @@ import { MARK_LABEL } from '@/components/StateChip';
 import { ErrorState, Skeleton } from '@/components/States';
 import { Tappable } from '@/components/Tappable';
 import { Text } from '@/components/Text';
+import { confirm } from '@/lib/confirm';
 import { useColors } from '@/design/colors';
 import * as haptics from '@/design/haptics';
 import { fonts } from '@/design/typography';
@@ -93,28 +94,22 @@ export default function AttendanceScreen() {
 
   function confirmFinish(session: FetchedSession) {
     const pending = session.counts.pending;
-    Alert.alert(
-      'Finish attendance?',
-      (pending > 0
-        ? `${pending} student${pending === 1 ? ' who hasn’t' : 's who haven’t'} checked in will be marked absent. `
-        : '') + 'You can still correct marks for 24 hours.',
-      [
-        { text: 'Keep open', style: 'cancel' },
-        {
-          text: 'Finish',
-          onPress: () => {
-            setFinishError(null);
-            finish.mutate(undefined, {
-              onSuccess: () => haptics.success(),
-              onError: (e) => {
-                haptics.error();
-                setFinishError(describeError(e));
-              },
-            });
+    confirm({
+      title: 'Finish attendance?',
+      message: (pending > 0 ? `${pending} student${pending === 1 ? ' who hasn’t' : 's who haven’t'} checked in will be marked absent. ` : '') + 'You can still correct marks for 24 hours.',
+      confirm: 'Finish',
+      cancel: 'Keep open',
+      onConfirm: () => {
+        setFinishError(null);
+        finish.mutate(undefined, {
+          onSuccess: () => haptics.success(),
+          onError: (e) => {
+            haptics.error();
+            setFinishError(describeError(e));
           },
-        },
-      ],
-    );
+        });
+      },
+    });
   }
 
   return (

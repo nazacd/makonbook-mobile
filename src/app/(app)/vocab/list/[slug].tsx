@@ -96,7 +96,7 @@ export default function VocabListScreen() {
                   </Text>
                 </View>
               ) : kind === 'learning' ? (
-                <Text variant="subhead" style={{ color: back ? colors.ink2 : colors.accent, fontWeight: back ? '400' : '600', fontVariant: ['tabular-nums'] }}>
+                <Text variant="subhead" weight={back ? 'medium' : 'semiBold'} style={{ color: back ? colors.ink2 : colors.accent, fontVariant: ['tabular-nums'] }}>
                   {back ?? 'Due'}
                 </Text>
               ) : null}

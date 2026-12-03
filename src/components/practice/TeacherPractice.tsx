@@ -85,7 +85,7 @@ export function TeacherPractice({ embedded = false }: { /** Under another screen
           style={({ pressed }) => ({ marginHorizontal: -20, paddingHorizontal: 20, marginBottom: 8, backgroundColor: pressed ? colors.surface2 : 'transparent' })}>
           <View className="flex-row items-center gap-3" style={{ minHeight: 52 }}>
             <Icon as={Bell} size={20} color={colors.accent} />
-            <Text variant="body" className="flex-1" style={{ color: colors.ink, fontWeight: '500' }}>
+            <Text variant="body" className="flex-1" style={{ color: colors.ink }}>
               {fresh} new {fresh === 1 ? 'result' : 'results'} {sinceLabel(since, now)}
             </Text>
             <Icon as={ChevronRight} size={18} color={colors.ink3} />
@@ -119,15 +119,15 @@ function GroupRow({ group, summary, now, first }: { group: Group; summary?: Grou
         (practiced || fresh > 0) && (
           <View className="items-end gap-1">
             {practiced && (
-              <Text variant="subhead" style={{ color: colors.ink, fontWeight: '600', fontVariant: ['tabular-nums'] }}>
+              <Text variant="subhead" weight="semiBold" style={{ color: colors.ink, fontVariant: ['tabular-nums'] }}>
                 {practiced.count}/{summary.students}
-                <Text variant="footnote" style={{ color: colors.ink3, fontWeight: '400' }}>
+                <Text variant="footnote" style={{ color: colors.ink3 }}>
                   {' '}since {practiced.day}
                 </Text>
               </Text>
             )}
             {fresh > 0 && (
-              <Text variant="subhead" style={{ color: colors.accent, fontWeight: '600' }}>
+              <Text variant="subhead" weight="semiBold" style={{ color: colors.accent }}>
                 {fresh} new
               </Text>
             )}

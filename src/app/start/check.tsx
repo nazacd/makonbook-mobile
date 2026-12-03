@@ -6,7 +6,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { Button } from '@/components/Button';
 import { Icon } from '@/components/Icon';
-import { MathText } from '@/components/MathText';
+import { MathText, onlyFormula } from '@/components/MathText';
 import { MakoSays } from '@/components/onboarding/MakoSays';
 import { Panel, Question as Heading, Tile } from '@/components/onboarding/Questions';
 import { ProgressBar } from '@/components/Progress';
@@ -181,7 +181,7 @@ function Run({ check, left, save }: { check: Check; left: number; save: (c: Chec
           {/* The banks' questions speak of "the expression above": what is asked about comes first. */}
           {!!q.content.text && (
             <View style={{ borderRadius: 16, borderWidth: 1, borderColor: colors.line, backgroundColor: colors.surface, padding: 14 }}>
-              <MathText text={q.content.text} className="text-ink" fontSize={16} looseLineHeight />
+              <MathText text={q.content.text} className="text-ink" fontSize={onlyFormula(q.content.text) ? 21 : 16} looseLineHeight />
             </View>
           )}
           <MakoSays emotion={marked ? (right ? 'celebrate' : 'worried') : 'thinking'} size={64}>
@@ -214,7 +214,7 @@ function Run({ check, left, save }: { check: Check; left: number; save: (c: Chec
                       </Text>
                     </View>
                     <View style={{ flex: 1 }}>
-                      <MathText text={q.options![letter]} className="text-ink" fontSize={16} />
+                      <MathText text={q.options![letter]} className="text-ink" fontSize={onlyFormula(q.options![letter]) ? 19 : 16} />
                     </View>
                     {correct && <Icon as={CircleCheck} size={20} color={colors.good} />}
                     {wrong && <Icon as={CircleX} size={20} color={colors.bad} />}

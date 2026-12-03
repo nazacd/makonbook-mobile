@@ -131,7 +131,7 @@ function StudentRow({ student: s, now, first }: { student: GroupVocabStudent; no
         <Text style={{ fontFamily: fonts.extraBold, fontSize: 22, lineHeight: 26, color: colors.ink, fontVariant: ['tabular-nums'] }} maxFontSizeMultiplier={1.2}>
           {s.learned}
         </Text>
-        <Text variant="caption" style={{ color: colors.ink3, fontWeight: '400' }}>
+        <Text variant="caption" weight="medium" style={{ color: colors.ink3 }}>
           learned
         </Text>
       </View>

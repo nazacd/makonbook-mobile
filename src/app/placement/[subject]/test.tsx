@@ -1,6 +1,6 @@
 import { router, useFocusEffect, useIsFocused, useLocalSearchParams } from 'expo-router';
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
-import { Alert, AppState, ScrollView, View } from 'react-native';
+import { AppState, ScrollView, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { Calculator, Check, House } from 'lucide-react-native';
 
@@ -10,7 +10,7 @@ import type { NavItem } from '@/components/assessment/QuestionGrid';
 import { Button } from '@/components/Button';
 import { CalculatorWidget } from '@/components/CalculatorWidget';
 import { GridInInput } from '@/components/GridInInput';
-import { MathText } from '@/components/MathText';
+import { MathText, onlyFormula } from '@/components/MathText';
 import { QuestionCard } from '@/components/QuestionCard';
 import { FixedTextScale, Text } from '@/components/Text';
 import { useColors } from '@/design/colors';
@@ -123,10 +123,14 @@ export default function TestRunnerScreen() {
 
   const goHome = useGoHome();
   const handleExit = () => {
-    Alert.alert('Leave test?', 'Your progress is saved and the timer will pause until you return.', [
-      { text: 'Cancel', style: 'cancel' },
-      { text: 'Leave', style: 'destructive', onPress: goHome },
-    ]);
+    confirm({
+      title: 'Leave the test?',
+      message: 'Your answers are saved and the clock stops until you come back.',
+      confirm: 'Leave',
+      cancel: 'Stay',
+      destructive: true,
+      onConfirm: goHome,
+    });
   };
 
   if (state.status !== 'in-progress' || !question) {
@@ -174,7 +178,7 @@ export default function TestRunnerScreen() {
                     <Choice
                       key={letter}
                       letter={letter}
-                      content={<MathText text={question.options![letter]} className="text-ink" fontSize={16} />}
+                      content={<MathText text={question.options![letter]} className="text-ink" fontSize={onlyFormula(question.options![letter]) ? 19 : 16} />}
                       selected={answerValue === letter}
                       eliminated={eliminatedLetters.includes(letter)}
                       crossOut={crossOut}

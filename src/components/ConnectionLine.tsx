@@ -31,7 +31,7 @@ export function ConnectionLine({ detail, style }: { detail?: string; style?: obj
   return (
     <View className="flex-row flex-wrap items-center gap-x-2" style={style} accessible accessibilityLiveRegion="polite" accessibilityLabel={`Offline${text ? `, ${text}` : ''}`}>
       <Icon as={WifiOff} size={17} color={colors.watch} />
-      <Text variant="subhead" style={{ color: colors.watch, fontWeight: '500' }}>
+      <Text variant="subhead" style={{ color: colors.watch }}>
         Offline
       </Text>
       {text && (

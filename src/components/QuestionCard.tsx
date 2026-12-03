@@ -6,7 +6,7 @@ import { resolvePlacementImage } from '@/data/assetMap';
 import type { Question } from '@/lib/types';
 
 import { ImageViewerModal } from './ImageViewerModal';
-import { MathText } from './MathText';
+import { MathText, onlyFormula } from './MathText';
 
 // A Level Check question on the test screens' paper: what it asks, then what
 // it is asked about (a passage or figures in an inset, a picture that opens
@@ -20,7 +20,7 @@ export function QuestionCard({ question }: { question: Question }) {
     <View style={{ gap: 14 }}>
       {question.content.text ? (
         <View style={{ borderRadius: 12, backgroundColor: colors.paper2, padding: 14 }}>
-          <MathText text={question.content.text} className="text-ink" fontSize={16} looseLineHeight />
+          <MathText text={question.content.text} className="text-ink" fontSize={onlyFormula(question.content.text) ? 21 : 16} looseLineHeight />
         </View>
       ) : null}
       {image ? (

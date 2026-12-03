@@ -42,11 +42,12 @@ export default function LevelCheckScreen() {
             </View>
             <Image source={art[picture]} style={{ width: 96, height: 96 }} contentFit="contain" aria-hidden />
           </View>
-          <View style={{ flexDirection: 'row', alignItems: 'center', flexWrap: 'wrap', columnGap: 14, rowGap: 6, marginTop: 14, paddingTop: 12, borderTopWidth: 1, borderTopColor: colors.line }}>
-            <Bit icon={ListOrdered} text="50 questions" />
-            <Bit icon={Clock} text="60 min" />
-            {calculator && <Bit icon={Calculator} text="Calculator" />}
-            <View style={{ flex: 1 }} />
+          <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12, marginTop: 14, paddingTop: 12, borderTopWidth: 1, borderTopColor: colors.line }}>
+            <View style={{ flex: 1, flexDirection: 'row', flexWrap: 'wrap', columnGap: 14, rowGap: 6 }}>
+              <Bit icon={ListOrdered} text="50 questions" />
+              <Bit icon={Clock} text="60 min" />
+              {calculator && <Bit icon={Calculator} text="Calculator" />}
+            </View>
             <Icon as={ArrowRight} size={18} color={colors.ink2} />
           </View>
         </Card>

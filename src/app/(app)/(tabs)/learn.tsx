@@ -8,8 +8,9 @@ import { Chip } from '@/components/Chip';
 import { ConnectionLine } from '@/components/ConnectionLine';
 import { ListRow } from '@/components/ListRow';
 import { Section } from '@/components/Section';
+import { SECTIONS } from '@/components/shell/sections';
 import { RoadmapCard, UnlockRoadmap } from '@/components/roadmap/RoadmapCard';
-import { EmptyState, Skeleton } from '@/components/States';
+import { Skeleton } from '@/components/States';
 import { Text } from '@/components/Text';
 import { useColors } from '@/design/colors';
 import { isDue, KIND, useMyAssignments, type AssignmentKind } from '@/lib/api/assignments';
@@ -113,9 +114,11 @@ export default function LearnTab() {
         })}
       </Section>
 
-      <View style={{ paddingTop: 8 }}>
-        <EmptyState picture="emptyLibrary" title="More is on its way" message="The library and universities will live here too." />
-      </View>
+      {/* The other places to learn from, each with its own screen. */}
+      <Section title="More to learn from">
+        <ListRow icon={SECTIONS.library.icon} label={SECTIONS.library.label} subtitle="SAT MAKON’s own books, to read in the app" onPress={() => router.push(SECTIONS.library.href)} />
+        <ListRow icon={SECTIONS.universities.icon} label={SECTIONS.universities.label} subtitle="Where your score can take you" separator onPress={() => router.push(SECTIONS.universities.href)} />
+      </Section>
     </ScrollView>
   );
 }

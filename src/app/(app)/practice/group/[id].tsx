@@ -234,7 +234,7 @@ function History({ attempts, now }: { attempts: ServerAttempt[]; now: number }) 
               <Text variant="subhead" style={{ color: colors.ink }}>
                 {testName(a.title)} · {full ? 'Full test' : SUBJECT_LABEL[subject]}
               </Text>
-              <Text variant="caption" style={{ color: colors.ink3, fontWeight: '400', fontVariant: ['tabular-nums'] }}>
+              <Text variant="caption" weight="medium" style={{ color: colors.ink3, fontVariant: ['tabular-nums'] }}>
                 {detail}
               </Text>
             </View>

@@ -37,6 +37,17 @@ type MathTextProps = {
   looseLineHeight?: boolean;
 };
 
+/**
+ * True when the text is one formula and nothing else ("\\(2^3 \\cdot 2^4\\)"). MathJax's
+ * glyphs read smaller than Nunito's at the same size, which doesn't matter
+ * inside a sentence but does when the formula stands alone: callers draw those larger.
+ */
+export function onlyFormula(text: string | null | undefined): boolean {
+  if (!text) return false;
+  const t = text.trim();
+  return t.startsWith('\\(') && t.endsWith('\\)') && t.indexOf('\\(', 2) === -1;
+}
+
 /** Renders a string that may mix plain prose with inline `\( ... \)` LaTeX. */
 export function MathText({ text, className, fontSize, weight, looseLineHeight = false }: MathTextProps) {
   const colors = useColors();

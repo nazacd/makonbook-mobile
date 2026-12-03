@@ -348,7 +348,7 @@ function PathNode({
         {sub && (
           <View className="flex-row items-center gap-1">
             {run && <Icon as={ArrowRight} size={15} strokeWidth={2.25} color={colors.accent} />}
-            <Text variant="subhead" style={{ color: run ? colors.accent : update ? colors.watch : colors.ink2, fontWeight: run ? '500' : '400' }}>
+            <Text variant="subhead" style={{ color: run ? colors.accent : update ? colors.watch : colors.ink2 }}>
               {sub}
             </Text>
           </View>
@@ -379,7 +379,7 @@ function PathNode({
       ) : size != null ? (
         <View className="flex-row items-center gap-1.5">
           <Icon as={Download} size={18} color={colors.ink2} />
-          <Text variant="subhead" style={{ color: colors.ink2, fontWeight: '500', fontVariant: ['tabular-nums'] }}>
+          <Text variant="subhead" style={{ color: colors.ink2, fontVariant: ['tabular-nums'] }}>
             {formatBytes(size)}
           </Text>
         </View>
