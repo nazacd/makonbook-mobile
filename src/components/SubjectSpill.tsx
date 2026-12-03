@@ -23,7 +23,7 @@ type Shape = (color: string) => ReactNode;
 const glyph = (t: string, size = 26): Shape =>
   function glyphShape(c) {
     return (
-      <SvgText x={0} y={size * 0.35} textAnchor="middle" fontFamily={fonts.displayBold} fontSize={size} fill={c}>
+      <SvgText x={0} y={size * 0.35} textAnchor="middle" fontFamily={fonts.extraBold} fontSize={size} fill={c}>
         {t}
       </SvgText>
     );

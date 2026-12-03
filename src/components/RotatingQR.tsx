@@ -27,11 +27,11 @@ type RotatingQRProps = {
 };
 
 const WINDOW_MS = WINDOW_SECONDS * 1000;
-const NAVY = '#122d47';
-const VIOLET = '#7a4590';
+const INK = '#10131a';
+const PURPLE = '#3e008e';
 
 // The attendance QR. A new code every 10 seconds, computed on this phone, so
-// it keeps changing even offline. Navy on white whatever the app theme: that
+// it keeps changing even offline. Dark on white whatever the app theme: that
 // is what phone cameras read most reliably.
 //
 // The bar under it empties as the code's time runs out — continuous, linear
@@ -53,12 +53,12 @@ export function RotatingQR({ sessionId, secret, clockOffsetMs, size: sizeProp, o
   }, [window, clockOffsetMs, remaining]);
   const barStyle = useAnimatedStyle(() => ({ transform: [{ scaleX: remaining.value }] }));
 
-  const code = <QRCode value={value} size={size} color={NAVY} backgroundColor="#ffffff" ecl="M" />;
+  const code = <QRCode value={value} size={size} color={INK} backgroundColor="#ffffff" ecl="M" />;
 
   return (
     <View className="items-center gap-3">
       {bare ? (
-        <View accessible accessibilityRole="image" accessibilityLabel="Attendance QR code. Students scan it with MakonBook.">
+        <View accessible accessibilityRole="image" accessibilityLabel="Attendance QR code. Students scan it with the app.">
           {code}
         </View>
       ) : (
@@ -66,7 +66,7 @@ export function RotatingQR({ sessionId, secret, clockOffsetMs, size: sizeProp, o
           onPress={onPress}
           disabled={!onPress}
           accessibilityRole={onPress ? 'button' : 'image'}
-          accessibilityLabel="Attendance QR code. Students scan it with MakonBook."
+          accessibilityLabel="Attendance QR code. Students scan it with the app."
           accessibilityHint={onPress ? 'Shows the code full screen' : undefined}
           style={({ pressed }) => ({
             padding: 14,
@@ -80,13 +80,13 @@ export function RotatingQR({ sessionId, secret, clockOffsetMs, size: sizeProp, o
         </Pressable>
       )}
       {reduceMotion ? (
-        <Text variant="footnote" style={{ color: bare ? '#66737f' : colors.ink3 }}>
+        <Text variant="footnote" style={{ color: bare ? '#666e7c' : colors.ink3 }}>
           The code changes every {WINDOW_SECONDS} seconds.
         </Text>
       ) : (
-        <View className="overflow-hidden rounded-full" style={{ width: size, height: 4, backgroundColor: bare ? '#ede2cc' : colors.track }}>
+        <View className="overflow-hidden rounded-full" style={{ width: size, height: 4, backgroundColor: bare ? '#ebe5f5' : colors.track }}>
           <Animated.View
-            style={[{ height: '100%', width: '100%', backgroundColor: bare ? VIOLET : colors.accent, transformOrigin: 'left' }, barStyle]}
+            style={[{ height: '100%', width: '100%', backgroundColor: bare ? PURPLE : colors.accent, transformOrigin: 'left' }, barStyle]}
           />
         </View>
       )}

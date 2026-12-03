@@ -15,6 +15,8 @@ export type CatalogTest = {
   /** The download's size in bytes (package and images). */
   bytes: number | null;
   published_at: string | null;
+  /** A free account only: a test for SAT MAKON's own students, locked for this person (`version` null). */
+  enrolled_only?: boolean;
 };
 
 export type Figure = { key: string; kind: string; alt: string };

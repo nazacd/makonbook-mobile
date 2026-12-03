@@ -20,8 +20,8 @@ import { nextClass } from '@/lib/schedule';
 
 const FRAME = 250;
 // Over the live camera, in both themes.
-const LIGHT = '#fffcf6';
-const MUSTARD = '#e0b24e';
+const LIGHT = '#ffffff';
+const GOLD = '#f6c343';
 const OPENS_BEFORE_MS = 15 * 60_000;
 
 type Hint = 'scan' | 'wrong' | 'changed';
@@ -73,7 +73,7 @@ export default function ScanScreen() {
               <View style={{ width: 96, height: 96, borderRadius: 48, backgroundColor: colors.surface2, alignItems: 'center', justifyContent: 'center', marginBottom: 6 }}>
                 <Icon as={Camera} size={38} color={colors.ink} />
               </View>
-              <Text variant="title" style={{ color: colors.ink, textAlign: 'center' }} accessibilityRole="header">
+              <Text variant="title" style={{ color: colors.title, textAlign: 'center' }} accessibilityRole="header">
                 Allow the camera
               </Text>
               <Text variant="body" style={{ color: colors.ink2, textAlign: 'center' }}>
@@ -94,7 +94,7 @@ export default function ScanScreen() {
   }
 
   const hintText =
-    hint === 'changed' ? 'Code changed, scan again' : hint === 'wrong' ? 'That isn’t a MakonBook attendance code.' : 'Scan the code on your teacher’s screen';
+    hint === 'changed' ? 'Code changed, scan again' : hint === 'wrong' ? 'That isn’t a SATMAKON attendance code.' : 'Scan the code on your teacher’s screen';
 
   return (
     <View className="flex-1" style={{ backgroundColor: '#000' }}>
@@ -118,7 +118,7 @@ export default function ScanScreen() {
                     variant="headline"
                     accessibilityLiveRegion="polite"
                     style={{
-                      color: hint === 'scan' ? LIGHT : MUSTARD,
+                      color: hint === 'scan' ? LIGHT : GOLD,
                       textAlign: 'center',
                       textShadowColor: 'rgba(0,0,0,0.6)',
                       textShadowRadius: 8,
@@ -172,7 +172,7 @@ function LessonPill() {
       accessible
       accessibilityLabel={`${name.title}, until ${next.slot.end_time}`}>
       <Icon as={Calendar} size={16} color={LIGHT} />
-      <Text variant="subhead" style={{ color: LIGHT, fontWeight: '500' }}>
+      <Text variant="subhead" style={{ color: LIGHT }}>
         {name.title} · until {next.slot.end_time}
       </Text>
     </View>

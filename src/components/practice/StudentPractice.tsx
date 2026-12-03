@@ -5,6 +5,8 @@ import { Pressable, RefreshControl, ScrollView, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import Svg, { Circle, Polyline } from 'react-native-svg';
 
+import { SectionHeading, Shortcuts } from '@/components/home/launch';
+import { SECTIONS } from '@/components/shell/sections';
 import { ConnectionLine } from '@/components/ConnectionLine';
 import { Icon } from '@/components/Icon';
 import { EmptyState, ErrorState, Skeleton } from '@/components/States';
@@ -14,8 +16,10 @@ import { useColors, type Palette } from '@/design/colors';
 import { useConnection } from '@/lib/api/connection';
 import { fonts } from '@/design/typography';
 import { describeError } from '@/lib/api/errors';
+import { useParked } from '@/lib/api/learning';
 import { useCatalog, useDownloads, useLocalAttempts, useRuns, useUploadAttempts } from '@/lib/practice/hooks';
 import type { LocalAttempt, Run } from '@/lib/practice/local';
+import { toRepair, useAnswered, useResolved } from '@/lib/practice/mistakes';
 import { formatBytes, SUBJECT_LABEL, SUBJECT_SHORT, testName, testRange } from '@/lib/practice/run';
 import type { CatalogTest } from '@/lib/practice/types';
 
@@ -79,6 +83,9 @@ export function StudentPractice() {
     }));
   const open = tests.filter((t) => t.version != null);
   const locked = tests.filter((t) => t.version == null);
+  // Locked for two reasons: its questions are still being checked, or (a free account) it is for the school's students.
+  const soon = locked.filter((t) => !t.enrolled_only);
+  const school = locked.filter((t) => t.enrolled_only);
   const pending = mine.filter((a) => !a.uploaded && !a.rejected).length;
   const fullScores = mine
     .filter((a) => a.total != null)
@@ -108,7 +115,7 @@ export function StudentPractice() {
     <ScrollView
       className="flex-1 bg-brand"
       contentInsetAdjustmentBehavior="automatic"
-      contentContainerStyle={{ paddingTop: insets.top + 20, paddingBottom: 40, paddingHorizontal: 20 }}
+      contentContainerStyle={{ paddingTop: insets.top + 12, paddingBottom: 96, paddingHorizontal: 20 }}
       refreshControl={
         <RefreshControl
           refreshing={pulling}
@@ -121,7 +128,14 @@ export function StudentPractice() {
           progressBackgroundColor={colors.surface}
         />
       }>
-      <ConnectionLine detail="your downloaded tests work" style={{ marginBottom: 20 }} />
+      <Text variant="largeTitle" accessibilityRole="header" style={{ color: colors.title, marginBottom: 12 }}>
+        Practice
+      </Text>
+      <ConnectionLine detail="your downloaded tests work" style={{ marginBottom: 12 }} />
+      <MorePractice />
+      <View style={{ marginTop: 22, marginBottom: 14 }}>
+        <SectionHeading>Mock tests</SectionHeading>
+      </View>
       {fullScores.length > 0 && <ScoreHero scores={fullScores} play={play} />}
 
       {pending > 0 && (
@@ -158,7 +172,8 @@ export function StudentPractice() {
               onToggleFold={() => setUnfolded((u) => !u)}
             />
           ))}
-          {locked.length > 0 && <LockedTests tests={locked} first={nodes.length === 0} />}
+          {soon.length > 0 && <LockedTests tests={soon} first={nodes.length === 0} last={school.length === 0} />}
+          {school.length > 0 && <LockedTests tests={school} first={nodes.length === 0 && soon.length === 0} school />}
         </View>
       )}
     </ScrollView>
@@ -227,13 +242,13 @@ function ScoreHero({ scores, play }: { scores: number[]; play: number }) {
         Latest full test
       </Text>
       <View className="flex-row items-baseline gap-3">
-        <Text style={{ fontFamily: fonts.displayBold, fontSize: 64, lineHeight: 72, color: colors.ink, fontVariant: ['tabular-nums'] }} maxFontSizeMultiplier={1.2}>
+        <Text style={{ fontFamily: fonts.extraBold, fontSize: 64, lineHeight: 72, color: colors.ink, fontVariant: ['tabular-nums'] }} maxFontSizeMultiplier={1.2}>
           {last}
         </Text>
         {change !== 0 && (
           <View className="flex-row items-center">
             <Icon as={change > 0 ? ArrowUp : ArrowDown} size={20} strokeWidth={2.5} color={change > 0 ? colors.good : colors.bad} />
-            <Text style={{ fontFamily: fonts.displayBold, fontSize: 20, color: change > 0 ? colors.good : colors.bad, fontVariant: ['tabular-nums'] }} maxFontSizeMultiplier={1.2}>
+            <Text style={{ fontFamily: fonts.extraBold, fontSize: 20, color: change > 0 ? colors.good : colors.bad, fontVariant: ['tabular-nums'] }} maxFontSizeMultiplier={1.2}>
               {Math.abs(change)}
             </Text>
           </View>
@@ -346,7 +361,7 @@ function PathNode({
       ) : null}
       {score && latest?.total != null ? (
         <Text
-          style={{ fontFamily: run ? fonts.displaySemiBold : fonts.displayBold, fontSize: run ? 19 : 22, color: run ? colors.ink3 : colors.ink, fontVariant: ['tabular-nums'] }}
+          style={{ fontFamily: run ? fonts.bold : fonts.extraBold, fontSize: run ? 19 : 22, color: run ? colors.ink3 : colors.ink, fontVariant: ['tabular-nums'] }}
           maxFontSizeMultiplier={1.2}>
           {score}
         </Text>
@@ -376,7 +391,7 @@ function PathNode({
 // The tests not open yet: one faded line at the end of the path, opening in
 // place (like the finished tests' fold) to each test with a lock and a green
 // bar of how far its questions have been checked. No number, no way in yet.
-function LockedTests({ tests, first }: { tests: CatalogTest[]; first: boolean }) {
+function LockedTests({ tests, first, last = true, school = false }: { tests: CatalogTest[]; first: boolean; /** Nothing follows it on the path. */ last?: boolean; /** For SAT MAKON's own students: locked for a free account, whatever its state. */ school?: boolean }) {
   const colors = useColors();
   const [open, setOpen] = useState(false);
   const label = testRange(tests.map((t) => t.title));
@@ -385,15 +400,22 @@ function LockedTests({ tests, first }: { tests: CatalogTest[]; first: boolean })
       <Pressable
         onPress={() => setOpen((o) => !o)}
         accessibilityRole="button"
-        accessibilityLabel={`${label}, not open yet`}
+        accessibilityLabel={school ? `${label}, for SATMAKON’s students` : `${label}, not open yet`}
         accessibilityState={{ expanded: open }}
         style={({ pressed }) => ({ marginHorizontal: -20, paddingHorizontal: 20, backgroundColor: pressed ? colors.surface2 : 'transparent' })}>
         <View className="flex-row items-stretch gap-4" style={{ minHeight: 60 }}>
-          <Rail top={!first} faded bottom={open} fadedBottom dot={<Dot kind="locked" />} />
+          <Rail top={!first} faded bottom={open || !last} fadedBottom dot={<Dot kind="locked" />} />
           <View className="flex-1 flex-row items-center gap-3" style={{ opacity: 0.55 }}>
-            <Text variant="callout" className="flex-1" style={{ color: colors.ink2 }}>
-              {label}
-            </Text>
+            <View className="flex-1">
+              <Text variant="callout" style={{ color: colors.ink2 }}>
+                {label}
+              </Text>
+              {school && (
+                <Text variant="caption" weight="medium" style={{ color: colors.ink2 }}>
+                  For SATMAKON’s students: they open when you enrol
+                </Text>
+              )}
+            </View>
             <Icon as={open ? ChevronUp : ChevronDown} size={20} color={colors.ink3} />
           </View>
         </View>
@@ -407,16 +429,19 @@ function LockedTests({ tests, first }: { tests: CatalogTest[]; first: boolean })
               className="flex-row items-stretch gap-4"
               style={{ minHeight: 56 }}
               accessible
-              accessibilityLabel={`${testName(t.title)}, not open yet, being checked`}>
-              <Rail top faded bottom={i < tests.length - 1} fadedBottom dot={<Dot kind="lockedSmall" />} />
+              accessibilityLabel={school ? `${testName(t.title)}, for SATMAKON’s students` : `${testName(t.title)}, not open yet, being checked`}>
+              <Rail top faded bottom={i < tests.length - 1 || !last} fadedBottom dot={<Dot kind="lockedSmall" />} />
               <View className="flex-1 flex-row items-center gap-3">
                 <Text variant="callout" className="flex-1" style={{ color: colors.ink2 }}>
                   {testName(t.title)}
                 </Text>
                 <Icon as={Lock} size={15} color={colors.ink3} />
-                <View style={{ width: 56, height: 6, borderRadius: 3, backgroundColor: colors.track, overflow: 'hidden' }}>
-                  <View style={{ width: `${checked * 100}%`, height: 6, borderRadius: 3, backgroundColor: colors.fillGood }} />
-                </View>
+                {/* How far its questions have been checked; a school's test is simply locked. */}
+                {!school && (
+                  <View style={{ width: 56, height: 6, borderRadius: 3, backgroundColor: colors.track, overflow: 'hidden' }}>
+                    <View style={{ width: `${checked * 100}%`, height: 6, borderRadius: 3, backgroundColor: colors.fillGood }} />
+                  </View>
+                )}
               </View>
             </View>
           );
@@ -521,4 +546,25 @@ function Dot({ kind }: { kind: DotKind }) {
     default:
       return <View style={{ ...base, borderWidth: 2, borderColor: colors.lineStrong, backgroundColor: colors.bg }} />;
   }
+}
+
+// The other ways to practise, above the mock tests, two by two as on Home:
+// the question bank, the Training Hall (what the tests marked wrong), the
+// questions parked to ask, and the competitions.
+function MorePractice() {
+  const { answered } = useAnswered();
+  const { resolved } = useResolved();
+  const parked = useParked();
+  const repair = toRepair(answered, resolved).length;
+  const waiting = (parked.data ?? []).filter((p) => p.status === 'waiting').length;
+  return (
+    <Shortcuts
+      items={[
+        { section: SECTIONS.bank, line: 'Any topic, your pace or the clock' },
+        { section: SECTIONS.training, line: repair ? `${repair} to repair` : 'Drill your weak spots' },
+        { section: SECTIONS.problems, line: waiting ? `${waiting} waiting` : 'Parked to ask later' },
+        { section: SECTIONS.competitions, line: 'Timed contests, one try' },
+      ]}
+    />
+  );
 }

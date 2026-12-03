@@ -100,7 +100,7 @@ export function ImageViewerModal({ visible, source, onClose }: ImageViewerModalP
               onPress={onClose}
               hitSlop={10}
               className="m-3 h-11 w-11 items-center justify-center rounded-full bg-black/50">
-              <Icon as={X} size={18} color="#fffcf6" strokeWidth={2.25} />
+              <Icon as={X} size={18} color="#ffffff" strokeWidth={2.25} />
             </Pressable>
           </SafeAreaView>
         </View>

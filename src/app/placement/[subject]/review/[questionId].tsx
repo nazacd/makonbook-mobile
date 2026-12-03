@@ -1,19 +1,30 @@
 import { router, useLocalSearchParams } from 'expo-router';
+import { Check, ChevronLeft, Eye, EyeOff, X } from 'lucide-react-native';
 import { useState } from 'react';
-import { Pressable, ScrollView, View } from 'react-native';
+import { ScrollView, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
-import { BottomNavBar } from '@/components/BottomNavBar';
+import { BarButton, BarIcon, QuestionStrip, TestBottomBar, TestTopBar } from '@/components/assessment/chrome';
+import { Choice } from '@/components/assessment/Choice';
+import { Button } from '@/components/Button';
+import { Chip } from '@/components/Chip';
+import { Icon } from '@/components/Icon';
 import { MathText } from '@/components/MathText';
 import { QuestionCard } from '@/components/QuestionCard';
-import { Text } from '@/components/Text';
+import { FixedTextScale, Text } from '@/components/Text';
+import { useColors } from '@/design/colors';
 import { formatGridInAnswer } from '@/lib/gradeAnswer';
 import { useSession } from '@/lib/session-context';
 import type { OptionLetter, PlacementSubject } from '@/lib/types';
 
 const OPTION_LETTERS: OptionLetter[] = ['A', 'B', 'C', 'D'];
 
+// One question of the finished Level Check, on the test's own paper: how it
+// went, the question with the student's answer, and, once asked for, the
+// right answer and why. The answer stays hidden until then, so the question
+// can be tried again first.
 export default function QuestionReviewScreen() {
+  const colors = useColors();
   const { subject, questionId } = useLocalSearchParams<{ subject: PlacementSubject; questionId: string }>();
   const { state } = useSession();
   const [revealed, setRevealed] = useState(false);
@@ -23,13 +34,15 @@ export default function QuestionReviewScreen() {
   const question = state.questions[index];
 
   if (!question || !state.results) {
-    return <View className="flex-1 bg-brand" />;
+    return <View style={{ flex: 1, backgroundColor: colors.paper }} />;
   }
 
   const chosen = state.answers[question.id];
+  const answered = chosen != null && chosen !== '';
   const outcome = state.results.perQuestion[question.id];
-  const isFirst = index === 0;
-  const isLast = index === state.questions.length - 1;
+  const total = state.questions.length;
+  const isLast = index === total - 1;
+  const back = () => (router.canGoBack() ? router.back() : router.replace({ pathname: '/placement/[subject]/results', params: { subject } }));
 
   const goToIndex = (nextIndex: number) => {
     const nextQuestion = state.questions[nextIndex];
@@ -42,103 +55,78 @@ export default function QuestionReviewScreen() {
   };
 
   return (
-    <View className="flex-1 bg-brand">
-      <SafeAreaView style={{ flex: 1 }} edges={['top', 'left', 'right']}>
-        <View className="flex-1">
-          <View className="flex-row items-center px-4 py-3">
-            <Pressable
-              onPress={() =>
-                router.canGoBack()
-                  ? router.back()
-                  : router.replace({ pathname: '/placement/[subject]/results', params: { subject } })
+    <FixedTextScale>
+      <View style={{ flex: 1, backgroundColor: colors.paper }}>
+        <SafeAreaView style={{ flex: 1 }} edges={['top', 'left', 'right']}>
+          <View style={{ flex: 1 }}>
+            <TestTopBar
+              left={<BarIcon icon={ChevronLeft} label="Back to the result" onPress={back} />}
+              center={
+                <Text variant="headline" accessibilityRole="header" style={{ color: colors.ink }}>
+                  Review
+                </Text>
               }
-              hitSlop={8}>
-              <Text className="text-base font-medium text-accent">← Results</Text>
-            </Pressable>
-          </View>
+            />
 
-          <ScrollView className="flex-1">
-            <View className="gap-4 p-4">
+            <ScrollView key={question.id} style={{ flex: 1 }} contentContainerStyle={{ padding: 16, paddingBottom: 32, gap: 16 }}>
+              <QuestionStrip n={index + 1} total={total} marked={false} extra={<View style={{ paddingRight: 6 }}>{outcome === 'correct' ? <Chip label="Right" tone="good" icon={Check} /> : outcome === 'incorrect' ? <Chip label="Wrong" tone="bad" icon={X} /> : <Chip label="Left blank" />}</View>} />
               <QuestionCard question={question} />
 
-              <View className="gap-2 rounded-xl border border-line bg-surface p-4">
-                <Text className="text-sm font-semibold text-ink">
-                  Your answer: {chosen != null && chosen !== '' ? String(chosen) : '— (skipped)'}
-                </Text>
-                <Text
-                  className={`text-sm font-medium ${
-                    outcome === 'correct' ? 'text-good' : outcome === 'incorrect' ? 'text-bad' : 'text-ink-3'
-                  }`}>
-                  {outcome === 'correct' ? 'Correct' : outcome === 'incorrect' ? 'Incorrect' : 'Skipped'}
-                </Text>
-              </View>
-
               {question.options ? (
-                <View className="gap-3">
-                  {OPTION_LETTERS.map((letter) => {
-                    const isChosen = chosen === letter;
-                    const isCorrect = question.correct === letter;
-
-                    let rowClass = 'border-line bg-surface';
-                    let badgeClass = 'border-line-strong';
-                    if (revealed && isCorrect) {
-                      rowClass = 'border-good bg-good-tint';
-                      badgeClass = 'border-good bg-good';
-                    } else if (revealed && isChosen) {
-                      rowClass = 'border-bad bg-bad-tint';
-                      badgeClass = 'border-bad bg-bad';
-                    } else if (isChosen) {
-                      rowClass = 'border-accent bg-accent-tint';
-                      badgeClass = 'border-accent bg-accent';
-                    }
-
-                    return (
-                      <View key={letter} className={`flex-row items-center gap-3 rounded-xl border p-3 ${rowClass}`}>
-                        <View className={`h-8 w-8 items-center justify-center rounded-full border ${badgeClass}`}>
-                          <MathText text={letter} className="font-semibold text-ink" />
-                        </View>
-                        <View className="flex-1">
-                          <MathText text={question.options![letter]} className="text-base text-ink" />
-                        </View>
-                      </View>
-                    );
-                  })}
+                <View style={{ gap: 10 }} accessibilityLabel="Answer choices">
+                  {OPTION_LETTERS.map((letter) => (
+                    <Choice
+                      key={letter}
+                      letter={letter}
+                      content={<MathText text={question.options![letter]} className="text-ink" fontSize={16} />}
+                      selected={chosen === letter}
+                      locked
+                      result={revealed ? (question.correct === letter ? 'right' : chosen === letter ? 'wrong' : undefined) : undefined}
+                    />
+                  ))}
                 </View>
-              ) : null}
+              ) : (
+                <View style={{ gap: 6 }}>
+                  <Text variant="micro" style={{ color: colors.ink3 }}>
+                    Your answer
+                  </Text>
+                  <Text variant="title3" style={{ color: answered ? colors.ink : colors.ink3 }}>
+                    {answered ? String(chosen) : 'Left blank'}
+                  </Text>
+                </View>
+              )}
 
-              <Pressable
-                onPress={() => setRevealed((value) => !value)}
-                className="items-center rounded-xl border border-line py-3">
-                <Text className="text-base font-medium text-ink">{revealed ? 'Hide Answer' : 'Show Answer'}</Text>
-              </Pressable>
+              <Button label={revealed ? 'Hide the answer' : 'Show the answer'} icon={revealed ? EyeOff : Eye} variant="secondary" onPress={() => setRevealed((value) => !value)} />
 
-              {revealed ? (
-                <View className="gap-3">
-                  {!question.options ? (
-                    <View className="rounded-xl border border-good bg-good-tint p-4">
-                      <Text className="text-sm font-semibold text-good">
-                        Correct answer: {formatGridInAnswer(Number(question.correct))}
+              {revealed && (
+                <View accessibilityLiveRegion="polite" style={{ gap: 12 }}>
+                  {!question.options && (
+                    <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10, borderRadius: 12, borderWidth: 1, borderColor: colors.good, backgroundColor: colors.goodTint, padding: 14 }}>
+                      <View style={{ width: 24, height: 24, borderRadius: 12, alignItems: 'center', justifyContent: 'center', backgroundColor: colors.good }}>
+                        <Icon as={Check} size={14} color={colors.paper} strokeWidth={3.2} />
+                      </View>
+                      <Text variant="subhead" style={{ color: colors.ink2, flex: 1 }}>
+                        The answer is{' '}
+                        <Text variant="subhead" weight="bold" style={{ color: colors.ink }}>
+                          {formatGridInAnswer(Number(question.correct))}
+                        </Text>
                       </Text>
                     </View>
-                  ) : null}
-                  <View className="rounded-xl bg-surface p-4">
-                    <MathText text={question.explanation} className="text-base text-ink" looseLineHeight />
+                  )}
+                  <View style={{ borderRadius: 12, borderLeftWidth: 3, borderLeftColor: colors.info, backgroundColor: colors.paper2, padding: 14, gap: 6 }}>
+                    <Text variant="micro" accessibilityRole="header" style={{ color: colors.info }}>
+                      Why
+                    </Text>
+                    <MathText text={question.explanation} className="text-ink" fontSize={15} looseLineHeight />
                   </View>
                 </View>
-              ) : null}
-            </View>
-          </ScrollView>
+              )}
+            </ScrollView>
 
-          <BottomNavBar
-            backLabel="Previous"
-            nextLabel="Next"
-            backDisabled={isFirst}
-            nextDisabled={isLast}
-            onBack={isFirst ? undefined : () => goToIndex(index - 1)}
-            onNext={isLast ? undefined : () => goToIndex(index + 1)}
-          />
-        </View>
-      </SafeAreaView>
-    </View>
+            <TestBottomBar index={index} total={total} onBack={() => goToIndex(index - 1)} next={isLast ? <BarButton label="Done" primary onPress={back} /> : <BarButton label="Next" primary onPress={() => goToIndex(index + 1)} />} />
+          </View>
+        </SafeAreaView>
+      </View>
+    </FixedTextScale>
   );
 }

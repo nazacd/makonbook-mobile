@@ -35,3 +35,7 @@ export const savePending = (p: string, ids: string[]) => AsyncStorage.setItem(ke
 /** The last server seq this phone has fetched reviews up to. */
 export const loadCursor = (p: string) => read<number>(key(p, 'cursor'), 0);
 export const saveCursor = (p: string, seq: number) => AsyncStorage.setItem(key(p, 'cursor'), JSON.stringify(seq));
+
+/** Whether the person has been shown how spacing works (once per phone). */
+export const introSeen = (p: string) => read<boolean>(key(p, 'intro'), false);
+export const markIntroSeen = (p: string) => AsyncStorage.setItem(key(p, 'intro'), 'true');

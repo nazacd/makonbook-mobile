@@ -27,6 +27,11 @@ export async function appendLog(person: string, reviews: Review[]): Promise<void
   await AsyncStorage.setItem(logKey(person), JSON.stringify([...(await readLog(person)), ...reviews]));
 }
 
+/** Removes a person's reviews from this browser (their account was deleted). */
+export function removeLog(person: string): void {
+  AsyncStorage.removeItem(logKey(person)).catch(() => {});
+}
+
 export function hasImage(file: string): boolean {
   return !!links[file];
 }

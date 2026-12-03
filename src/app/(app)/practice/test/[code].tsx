@@ -1,18 +1,22 @@
 import * as Crypto from 'expo-crypto';
 import { router, Stack, useLocalSearchParams } from 'expo-router';
-import { Clock, Download, History, Play, RefreshCw, RotateCcw, Trash2, WifiOff } from 'lucide-react-native';
+import { Bookmark, BookOpenCheck, Calculator, ChevronRight, CircleCheck, CloudOff, Download, History, Lightbulb, Pause, Play, RotateCcw, Timer, Trash2, Trophy, WifiOff } from 'lucide-react-native';
+import { useState } from 'react';
 import { Pressable, ScrollView, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { Button } from '@/components/Button';
+import { Chip } from '@/components/Chip';
 import { Icon } from '@/components/Icon';
 import { MoreMenu, type MenuItem } from '@/components/MoreMenu';
 import { Notice } from '@/components/Notice';
+import { Expect, Fact } from '@/components/assessment/before';
+import { SectionTile } from '@/components/shell/SectionTile';
+import { SECTIONS } from '@/components/shell/sections';
+import { Tappable } from '@/components/Tappable';
 import { Text } from '@/components/Text';
-import { ThrownObjects, type Thrown } from '@/components/ThrownObjects';
 import { useColors } from '@/design/colors';
 import * as haptics from '@/design/haptics';
-import { fonts } from '@/design/typography';
 import { useConnection } from '@/lib/api/connection';
 import { describeError } from '@/lib/api/errors';
 import { confirm } from '@/lib/confirm';
@@ -31,9 +35,10 @@ function duration(minutes: number, short = false): string {
   return minutes % 60 ? `${Math.floor(minutes / 60)} h ${minutes % 60} min` : `${minutes / 60} h`;
 }
 
-// One test: the full test leads, with its action in the footer; below, each
-// section on its own. Downloading, updating, and continuing a test in
-// progress take the footer's place.
+// One test, before it is taken (after the SATASHKENT app's page before a
+// test): what it is, what to take (the full test or one section), the facts,
+// what to expect, and one button in the footer, which downloads or updates
+// the test, continues one in progress, or starts what was chosen.
 export default function PracticeTestScreen() {
   const colors = useColors();
   const insets = useSafeAreaInsets();
@@ -46,6 +51,7 @@ export default function PracticeTestScreen() {
   const download = useDownloadTest();
   const remove = useRemoveDownload();
   const { offline } = useConnection();
+  const [what, setWhat] = useState<'full' | Subject>('full');
 
   const test = catalog.data?.find((t) => t.code === code);
   const local = downloads.data?.[code];
@@ -132,95 +138,120 @@ export default function PracticeTestScreen() {
           loading: download.isPending && !download.progress?.total,
           disabled: download.isPending || !test?.version || offline,
         }
-      : { label: 'Start full test', onPress: () => start(['english', 'math']), disabled: !ready };
+      : { label: `Start · ${what === 'full' ? 'full test' : SUBJECT_LABEL[what]}`, onPress: () => start(what === 'full' ? ['english', 'math'] : [what]), disabled: !ready };
+  const count = (w: 'full' | Subject) => (w === 'full' ? test?.questions : test?.[w]);
 
   return (
-    <View className="flex-1 bg-brand">
+    <View style={{ flex: 1, backgroundColor: colors.bg }}>
       <Stack.Screen options={{ title: '', headerRight: () => <MoreMenu items={menu} /> }} />
-      <ScrollView contentInsetAdjustmentBehavior="automatic" contentContainerStyle={{ paddingHorizontal: 20, paddingTop: 8, paddingBottom: 24 }}>
-        <Text variant="largeTitle" style={{ color: colors.ink, fontSize: 44, lineHeight: 50 }} accessibilityRole="header" maxFontSizeMultiplier={1.2}>
-          {title}
-        </Text>
-        {update && !run && (
-          <View className="flex-row items-center gap-2" style={{ marginTop: 10 }}>
-            <Icon as={RefreshCw} size={17} color={colors.watch} />
-            <Text variant="subhead" style={{ color: colors.watch, fontWeight: '500' }}>
-              Teachers corrected some questions
-            </Text>
+      <ScrollView contentInsetAdjustmentBehavior="automatic" contentContainerStyle={{ paddingHorizontal: 16, paddingTop: 8, paddingBottom: 24, gap: 14 }}>
+        {/* What it is, before anything is asked: the mark, the kind, the name. */}
+        <View style={{ alignItems: 'center', gap: 10, paddingVertical: 8 }}>
+          <SectionTile icon={SECTIONS.tests.icon} hue={SECTIONS.tests.hue} size={76} />
+          {/* In a view of its own: a chip keeps to the start of its row otherwise. */}
+          <View>
+            <Chip label="Mock test" icon={SECTIONS.tests.icon} />
           </View>
-        )}
+          <Text variant="largeTitle" accessibilityRole="header" style={{ color: colors.title, textAlign: 'center' }}>
+            {title}
+          </Text>
+        </View>
+        {update && !run && <Notice tone="warning" message="Teachers corrected some questions. Update it before you start." />}
+
         {run ? (
-          <View className="flex-row items-center gap-3" style={{ marginTop: 18 }} accessible accessibilityLabel={`In progress: ${progressLine(run.sections, run.stage)}`}>
-            <View style={{ width: 22, height: 22, borderRadius: 11, alignItems: 'center', justifyContent: 'center', backgroundColor: colors.accentTint }}>
-              <View style={{ width: 14, height: 14, borderRadius: 7, borderWidth: 3, borderColor: colors.accent }} />
+          <View accessible accessibilityLabel={`In progress: ${progressLine(run.sections, run.stage)}`} style={{ flexDirection: 'row', alignItems: 'center', gap: 12, borderRadius: 16, borderWidth: 2, borderColor: colors.accent, backgroundColor: colors.accentTint, padding: 14 }}>
+            <Icon as={Play} size={20} color={colors.accent} />
+            <View style={{ flex: 1 }}>
+              <Text variant="micro" style={{ color: colors.accent }}>
+                In progress
+              </Text>
+              <Text variant="headline" style={{ color: colors.ink }}>
+                {progressLine(run.sections, run.stage)}
+              </Text>
+              <Text variant="footnote" style={{ color: colors.ink2 }}>
+                Your answers are saved. Pick up where you stopped.
+              </Text>
             </View>
-            <Text variant="title2" style={{ color: colors.accent, fontFamily: fonts.displaySemiBold, fontSize: 26, lineHeight: 32 }}>
-              {progressLine(run.sections, run.stage)}
-            </Text>
           </View>
         ) : (
-          <>
-            <View className="flex-row items-end gap-3" style={{ marginTop: 18 }}>
-              <Text variant="title2" className="flex-1" style={{ color: colors.ink, fontFamily: fonts.displaySemiBold, fontSize: 26, lineHeight: 32 }}>
-                Full test
-              </Text>
-              {lastFull && (
-                <Pressable
-                  onPress={() => router.push({ pathname: '/practice/result/[id]', params: { id: lastFull.id } })}
-                  hitSlop={10}
-                  accessibilityRole="button"
-                  accessibilityLabel={`Last full test ${lastFull.total}, opens the result`}>
-                  <Text variant="footnote" style={{ color: colors.ink3, position: 'absolute', right: 0, bottom: '100%' }}>
-                    Last
-                  </Text>
-                  <Text style={{ fontFamily: fonts.displayBold, fontSize: 30, lineHeight: 34, color: colors.ink, fontVariant: ['tabular-nums'] }} maxFontSizeMultiplier={1.2}>
-                    {lastFull.total}
-                  </Text>
-                </Pressable>
-              )}
+          <View style={{ gap: 8 }} accessibilityRole="radiogroup" accessibilityLabel="What to take">
+            <Text variant="micro" style={{ color: colors.ink2 }}>
+              What to take
+            </Text>
+            <View style={{ flexDirection: 'row', gap: 8 }}>
+              {(['full', 'english', 'math'] as const).map((w) => {
+                const on = what === w;
+                const off = w !== 'full' && test != null && test[w] === 0;
+                return (
+                  <Tappable key={w} onPress={() => setWhat(w)} disabled={off} radius={14} style={{ flex: 1, opacity: off ? 0.4 : 1 }} surfaceStyle={{ minHeight: 84, justifyContent: 'center', gap: 2, borderWidth: on ? 2 : 1, borderColor: on ? colors.accent : colors.line, backgroundColor: on ? colors.accentTint : colors.surface, paddingHorizontal: 10, paddingVertical: 10 }} accessibilityRole="radio" accessibilityState={{ checked: on, disabled: off }} accessibilityLabel={`${w === 'full' ? 'Full test' : SUBJECT_LABEL[w]}, ${duration(minutes(w === 'full' ? undefined : w))}${count(w) ? `, ${count(w)} questions` : ''}`}>
+                    <Text variant="footnote" weight="bold" numberOfLines={1} style={{ color: on ? colors.accent : colors.ink }}>
+                      {w === 'full' ? 'Full test' : w === 'english' ? 'R&W' : 'Math'}
+                    </Text>
+                    <Text variant="headline" style={{ color: colors.ink, fontVariant: ['tabular-nums'] }}>
+                      {duration(minutes(w === 'full' ? undefined : w), w !== 'full')}
+                    </Text>
+                    {count(w) != null && (
+                      <Text variant="caption" weight="medium" style={{ color: colors.ink2, fontVariant: ['tabular-nums'] }}>
+                        {count(w)} questions
+                      </Text>
+                    )}
+                  </Tappable>
+                );
+              })}
             </View>
-            <View className="flex-row items-center gap-1.5" style={{ marginTop: 4 }}>
-              <Icon as={Clock} size={16} color={colors.ink3} />
-              <Text variant="callout" style={{ color: colors.ink2, fontVariant: ['tabular-nums'] }}>
-                {duration(minutes())}
-              </Text>
-            </View>
-          </>
+          </View>
         )}
 
-        <Text variant="subhead" style={{ color: colors.ink2, marginTop: 36, marginBottom: 10 }}>
-          Or one section
-        </Text>
-        <Halves ready={ready} minutes={minutes} onStart={(s) => start([s])} />
+        {/* The facts, as rows. */}
+        <View style={{ borderRadius: 16, borderWidth: 1, borderColor: colors.line, backgroundColor: colors.surface, paddingHorizontal: 14 }}>
+          <Fact icon={Timer} label="Timed like" value="The Digital SAT" />
+          <Fact icon={Calculator} label="Calculator" value="Desmos, in Math" />
+          <Fact icon={local ? CircleCheck : Download} label="On this phone" value={local ? (update ? 'An older version' : 'Yes: works offline') : `Not yet · ${formatBytes(test?.bytes ?? 0)}`} last={!lastFull} />
+          {lastFull && (
+            <Pressable onPress={() => router.push({ pathname: '/practice/result/[id]', params: { id: lastFull.id } })} accessibilityRole="button" accessibilityLabel={`Last full test: ${lastFull.total}. Opens the result`}>
+              <Fact icon={Trophy} label="Last full test" value={String(lastFull.total)} last link />
+            </Pressable>
+          )}
+        </View>
+
+        <View style={{ borderRadius: 16, borderWidth: 1, borderColor: colors.line, backgroundColor: colors.surface, padding: 14, gap: 10 }}>
+          <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
+            <Icon as={Lightbulb} size={18} color={colors.accent} />
+            <Text variant="headline" accessibilityRole="header" style={{ color: colors.ink }}>
+              What to expect
+            </Text>
+          </View>
+          <Expect icon={Bookmark}>Mark questions to come back to, and cross out choices you rule out.</Expect>
+          <Expect icon={CloudOff}>Your answers are saved as you go, with or without the internet.</Expect>
+          <Expect icon={Pause}>Leave, and the clock pauses: you continue where you stopped.</Expect>
+          <Expect icon={BookOpenCheck}>Afterwards, every question comes with its explanation.</Expect>
+        </View>
 
         {mine.length > 0 && (
-          <Pressable
-            onPress={() => router.push({ pathname: '/practice/history/[code]', params: { code } })}
-            accessibilityRole="button"
-            accessibilityLabel={`History, ${mine.length} ${mine.length === 1 ? 'attempt' : 'attempts'}`}
-            style={({ pressed }) => ({ minHeight: 48, flexDirection: 'row', alignItems: 'center', gap: 8, opacity: pressed ? 0.6 : 1 })}>
-            <Icon as={History} size={17} color={colors.ink3} />
-            <Text variant="subhead" style={{ color: colors.ink2, fontWeight: '500' }}>
+          <Tappable onPress={() => router.push({ pathname: '/practice/history/[code]', params: { code } })} radius={14} surfaceStyle={{ minHeight: 52, flexDirection: 'row', alignItems: 'center', gap: 10, borderWidth: 1, borderColor: colors.line, backgroundColor: colors.surface, paddingHorizontal: 14 }} accessibilityRole="button" accessibilityLabel={`History, ${mine.length} ${mine.length === 1 ? 'attempt' : 'attempts'}`}>
+            <Icon as={History} size={18} color={colors.ink2} />
+            <Text variant="subhead" weight="bold" style={{ color: colors.ink, flex: 1 }}>
               History
             </Text>
-            <Text variant="subhead" style={{ color: colors.ink3 }}>
-              · {mine.length}
+            <Text variant="footnote" style={{ color: colors.ink2, fontVariant: ['tabular-nums'] }}>
+              {mine.length} {mine.length === 1 ? 'attempt' : 'attempts'}
             </Text>
-          </Pressable>
+            <Icon as={ChevronRight} size={16} color={colors.ink3} />
+          </Tappable>
         )}
       </ScrollView>
 
-      <View style={{ paddingHorizontal: 20, paddingTop: 12, paddingBottom: insets.bottom + 12, borderTopWidth: 1, borderTopColor: colors.line, gap: 10 }}>
+      <View style={{ paddingHorizontal: 16, paddingTop: 12, paddingBottom: insets.bottom + 12, borderTopWidth: 1, borderTopColor: colors.line, gap: 10 }}>
         {download.isError && <Notice tone="error" message={describeError(download.error)} />}
         {(!local || update) && offline ? (
-          <View className="flex-row items-center justify-center gap-2">
+          <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8 }}>
             <Icon as={WifiOff} size={16} color={colors.ink3} />
             <Text variant="footnote" style={{ color: colors.ink2 }}>
               {update ? 'Updating' : 'Downloading'} needs internet.
             </Text>
           </View>
         ) : !local && !download.isPending ? (
-          <View className="flex-row items-center justify-center gap-2">
+          <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8 }}>
             <Icon as={Download} size={16} color={colors.ink3} />
             <Text variant="footnote" style={{ color: colors.ink2 }}>
               Download once, then take it offline.
@@ -236,65 +267,4 @@ export default function PracticeTestScreen() {
 /** "Math, Part 1" for one section, "Full test, Part 3" for both. */
 function progressLine(sections: Subject[], stage: number): string {
   return `${sections.length > 1 ? 'Full test' : SUBJECT_LABEL[sections[0]!]}, Part ${stage + 1}`;
-}
-
-// Each half's own objects (Advanced sets, one colour), resting faintly in its
-// bottom-right corner. They're thrown in each time the screen opens: Math
-// from past the screen's edge, R&W out of its own half's right side.
-// [shape, scale, right, bottom, opacity]
-const RW_OBJECTS: [string, number, number, number, number][] = [
-  ['section', 1.1, 4, 4, 0.3],
-  ['schwa', 0.75, 52, 2, 0.18],
-  ['ae', 0.65, 20, 50, 0.16],
-];
-const MATH_OBJECTS: [string, number, number, number, number][] = [
-  ['pi', 1.15, -6, 6, 0.32],
-  ['integral', 0.95, 46, 2, 0.18],
-  ['theta', 0.65, 18, 52, 0.18],
-];
-
-function Halves({ ready, minutes, onStart }: { ready: boolean; minutes: (s?: Subject) => number; onStart: (s: Subject) => void }) {
-  const colors = useColors();
-  const toThrown = (list: typeof RW_OBJECTS, color: string): Thrown[] =>
-    list.map(([shape, scale, right, bottom, opacity]) => ({ shape, color, scale, right, bottom, opacity }));
-  const half = (subject: Subject, name: string, objects: Thrown[], rightSide: boolean) => (
-    <Pressable
-      key={subject}
-      onPress={() => onStart(subject)}
-      disabled={!ready}
-      accessibilityRole="button"
-      accessibilityLabel={`${SUBJECT_LABEL[subject]} only, ${minutes(subject)} minutes`}
-      accessibilityState={{ disabled: !ready }}
-      style={({ pressed }) => ({
-        flex: 1,
-        paddingTop: 18,
-        paddingLeft: rightSide ? 16 : 0,
-        paddingRight: rightSide ? 0 : 8,
-        borderLeftWidth: rightSide ? 1 : 0,
-        borderLeftColor: colors.line,
-        backgroundColor: pressed ? colors.surface2 : 'transparent',
-        opacity: ready ? 1 : 0.5,
-        // R&W's objects come out of its own right side, so that side clips.
-        overflow: rightSide ? 'visible' : 'hidden',
-      })}>
-      <View style={{ position: 'absolute', top: 0, bottom: 0, right: rightSide ? -20 : 0, width: 120 }}>
-        <ThrownObjects items={objects} play={0} travel={(o) => (o.right ?? 0) + (rightSide ? 40 : 6)} delay={rightSide ? 0 : 140} />
-      </View>
-      <Text variant="title3" numberOfLines={1} style={{ color: colors.ink, fontSize: 17, lineHeight: 22 }}>
-        {name}
-      </Text>
-      <View className="flex-row items-center gap-1.5" style={{ marginTop: 4 }}>
-        <Icon as={Clock} size={15} color={colors.ink3} />
-        <Text variant="subhead" style={{ color: colors.ink2, fontVariant: ['tabular-nums'] }}>
-          {duration(minutes(subject), true)}
-        </Text>
-      </View>
-    </Pressable>
-  );
-  return (
-    <View className="flex-row" style={{ height: 140, borderTopWidth: 1, borderBottomWidth: 1, borderColor: colors.line }}>
-      {half('english', 'Reading & Writing', toThrown(RW_OBJECTS, colors.english), false)}
-      {half('math', 'Math', toThrown(MATH_OBJECTS, colors.math), true)}
-    </View>
-  );
 }

@@ -1,36 +1,42 @@
 import { router } from 'expo-router';
-import { CalendarX, LogOut, MessageSquareText, Moon, Plus, Smartphone, Sun, UserPlus } from 'lucide-react-native';
+import { ArrowRight, CalendarClock, CalendarX, Clock, DoorOpen, LogOut, MessageSquareText, Moon, Plus, Smartphone, Sun, User, UserPlus, type LucideIcon } from 'lucide-react-native';
 import { useState } from 'react';
-import { Image, Pressable, RefreshControl, ScrollView, View } from 'react-native';
+import { Pressable, RefreshControl, ScrollView, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { Avatar } from '@/components/Avatar';
-import { ClassBlock, type ClassBlockLabels } from '@/components/ClassBlock';
+import { ShieldMark } from '@/components/brand/Logo';
+import { Card } from '@/components/Card';
+import { CardLabel } from '@/components/CardLabel';
+import { Chip } from '@/components/Chip';
+import { SectionHeading } from '@/components/home/launch';
 import { Icon } from '@/components/Icon';
-import { NextClass, type NextClassLabels } from '@/components/NextClass';
-import { PageRow } from '@/components/PageRow';
-import { SegmentedControl } from '@/components/SegmentedControl';
+import { ListRow } from '@/components/ListRow';
 import { LangSwitch } from '@/components/parent/LangSwitch';
+import { ProgressBar } from '@/components/Progress';
+import { Section } from '@/components/Section';
+import { SegmentedControl } from '@/components/SegmentedControl';
 import { EmptyState, ErrorState, Skeleton } from '@/components/States';
+import { Tappable } from '@/components/Tappable';
 import { Text } from '@/components/Text';
 import { useColors } from '@/design/colors';
 import * as haptics from '@/design/haptics';
 import { fonts } from '@/design/typography';
+import type { Group, GroupAttendance } from '@/lib/api/types';
 import { useAppearance } from '@/lib/appearance';
 import { useNow } from '@/lib/clock';
 import { confirm } from '@/lib/confirm';
-import { normalCase } from '@/lib/groups';
+import { normalCase, parseClassName, roomNumber } from '@/lib/groups';
 import { useChildAttendance, useChildReports, useChildView } from '@/lib/parent/hooks';
-import { dayIn, describeParentError, weekdaysIn } from '@/lib/parent/i18n';
+import { dayIn, describeParentError, weekdaysIn, type Lang, type Strings } from '@/lib/parent/i18n';
 import { useUnseenAnswers } from '@/lib/parent/seen';
 import { useParent, type SavedChild } from '@/lib/parent/session';
-import { nextClass } from '@/lib/schedule';
+import { nextClass, type Occurrence } from '@/lib/schedule';
 
-const LOGO = require('../../../assets/makonbook-icon.png');
-
-// A parent's home: the child, their next class, their classes with schedule
-// and attendance (the figure itself, unlike the student's bar), a way to write
-// to the office, and the settings as rows. Every word from the parent strings.
+// A parent's home: the child, their next class, their classes as cards (who
+// teaches, when, where, and attendance as a figure that opens every lesson),
+// then a way to write to the office and the settings as a list. Every word
+// from the parent strings.
 export default function ParentHome() {
   const colors = useColors();
   const insets = useSafeAreaInsets();
@@ -49,26 +55,12 @@ export default function ParentHome() {
   const name = normalCase(`${child.first_name} ${child.last_name}`);
   const groups = view.data?.groups ?? [];
   const next = nextClass(groups, now);
-  const nextLabels: NextClassLabels = {
-    happening: t.nowInClass,
-    next: t.nextClass,
-    day: (start, at) => dayIn(t, lang, start, at),
-    until: t.until,
-    room: t.room,
-  };
-  const classLabels: ClassBlockLabels = {
-    attendance: t.attendance,
-    attendanceA11y: (pct) => `${t.attendance} ${pct}%`,
-    room: t.room,
-    days: (days) => weekdaysIn(lang, days),
-    daysShown: (days) => weekdaysIn(lang, days),
-  };
 
   return (
     <ScrollView
       className="flex-1 bg-brand"
       contentInsetAdjustmentBehavior="automatic"
-      contentContainerStyle={{ paddingTop: insets.top + 8, paddingBottom: insets.bottom + 40, paddingHorizontal: 20, gap: 32 }}
+      contentContainerStyle={{ paddingTop: insets.top + 8, paddingBottom: insets.bottom + 40, paddingHorizontal: 16, gap: 14 }}
       refreshControl={
         <RefreshControl
           refreshing={pulling}
@@ -77,85 +69,78 @@ export default function ParentHome() {
             Promise.all([view.refetch(), attendance.refetch(), reports.refetch()]).finally(() => setPulling(false));
           }}
           tintColor={colors.ink2}
-          colors={[colors.ink]}
+          colors={[colors.accent]}
           progressBackgroundColor={colors.surface}
         />
       }>
-      <View style={{ gap: 24 }}>
-        <View className="flex-row items-center justify-between" style={{ minHeight: 44 }}>
-          <View className="flex-row items-center gap-2" accessible accessibilityRole="header" accessibilityLabel={`MakonBook, ${t.parentMode}`}>
-            <Image source={LOGO} style={{ width: 28, height: 28 }} resizeMode="contain" accessibilityIgnoresInvertColors />
-            <Text maxFontSizeMultiplier={1.2} style={{ fontFamily: fonts.displayBold, fontSize: 18, color: colors.ink }}>
-              MakonBook
-            </Text>
-          </View>
-          <LangSwitch />
+      <View className="flex-row items-center justify-between" style={{ minHeight: 44 }}>
+        <View className="flex-row items-center gap-2" accessible accessibilityRole="header" accessibilityLabel={`SATMAKON, ${t.parentMode}`}>
+          <ShieldMark size={28} />
+          <Text maxFontSizeMultiplier={1.2} style={{ fontFamily: fonts.extraBold, fontSize: 18, letterSpacing: -0.5, color: colors.accent }}>
+            SATMAKON
+          </Text>
         </View>
+        <LangSwitch />
+      </View>
 
-        {kids.length > 1 ? (
-          <View style={{ gap: 14 }}>
-            <Children kids={kids} selected={kid} onSelect={select} addLabel={t.addChild} />
+      {kids.length > 1 ? (
+        <View style={{ gap: 12, marginTop: 6 }}>
+          <Children kids={kids} selected={kid} onSelect={select} addLabel={t.addChild} />
+          <Text variant="title" style={{ color: colors.ink }} accessibilityRole="header">
+            {name}
+          </Text>
+        </View>
+      ) : (
+        <View className="flex-row items-center gap-3.5" style={{ marginTop: 6 }}>
+          <Avatar kind="student" firstName={child.first_name} lastName={child.last_name} id={child.client_id} size={60} />
+          <View style={{ flex: 1 }}>
+            <Text variant="micro" style={{ color: colors.ink3 }}>
+              {t.parentMode}
+            </Text>
             <Text variant="title" style={{ color: colors.ink }} accessibilityRole="header">
               {name}
             </Text>
           </View>
-        ) : (
-          <View className="flex-row items-center gap-3.5">
-            <Avatar kind="student" firstName={child.first_name} lastName={child.last_name} id={child.client_id} size={60} />
-            <Text variant="title" className="flex-1" style={{ color: colors.ink }} accessibilityRole="header">
-              {name}
-            </Text>
-          </View>
-        )}
+        </View>
+      )}
 
-        {/* Keyed by child: switching shows the blocks afresh, so their objects come in again. */}
-        {next && <NextClass key={`next-${kid.client_id}`} next={next} now={now} labels={nextLabels} />}
-      </View>
+      {next && <NextCard next={next} now={now} t={t} lang={lang} />}
 
       {view.isPending ? (
         <View className="gap-3">
-          <Skeleton width="60%" height={26} />
-          <Skeleton width="40%" />
-          <Skeleton width="45%" />
+          <Skeleton height={150} radius={20} />
+          <Skeleton height={150} radius={20} />
         </View>
       ) : view.isError && !view.data ? (
         <ErrorState title={t.loadFailed} message={describeParentError(t, view.error)} onRetry={() => view.refetch()} retrying={view.isFetching} retryLabel={t.tryAgain} />
       ) : groups.length === 0 ? (
         <EmptyState icon={CalendarX} title={t.noClasses} message={t.noClassesBody} />
       ) : (
-        groups.map((group) => (
-          <ClassBlock
-            key={`${kid.client_id}-${group.id}`}
-            group={group}
-            labels={classLabels}
-            showRate
-            attendance={attendance.data?.groups.find((g) => g.group_id === group.id)}
-            onAttendance={() =>
-              router.push({ pathname: '/parent/attendance/[groupId]', params: { groupId: String(group.id), child: String(kid.client_id) } })
-            }
-          />
-        ))
+        <>
+          <SectionHeading>{t.classes}</SectionHeading>
+          {groups.map((group) => (
+            <ClassCard
+              key={`${kid.client_id}-${group.id}`}
+              group={group}
+              t={t}
+              lang={lang}
+              attendance={attendance.data?.groups.find((g) => g.group_id === group.id)}
+              onAttendance={() => router.push({ pathname: '/parent/attendance/[groupId]', params: { groupId: String(group.id), child: String(kid.client_id) } })}
+            />
+          ))}
+        </>
       )}
 
-      <View>
-        <PageRow
+      <Section title={t.settings} style={{ marginTop: 10 }}>
+        <ListRow
           icon={MessageSquareText}
           label={t.report}
           onPress={() => router.push({ pathname: '/parent/report', params: { child: String(kid.client_id) } })}
-          accessory={
-            unseen.length > 0 ? (
-              <View className="flex-row items-center gap-1.5" accessibilityLabel={t.answer}>
-                <View style={{ width: 8, height: 8, borderRadius: 4, backgroundColor: colors.accent }} />
-                <Text variant="footnote" style={{ color: colors.accent, fontWeight: '600' }}>
-                  {t.answer}
-                </Text>
-              </View>
-            ) : undefined
-          }
+          accessory={unseen.length > 0 ? <Chip label={t.answer} tone="primary" /> : undefined}
         />
-        <PageRow icon={UserPlus} label={t.addChild} separator onPress={() => router.push('/parent/add')} />
-        {/* The same setting as the student's Profile: saved on the phone, for everyone using it. */}
-        <View style={{ paddingVertical: 16 }}>
+        <ListRow icon={UserPlus} label={t.addChild} separator onPress={() => router.push('/parent/add')} />
+        {/* The same setting as the student's Me: saved on the phone, for everyone using it. */}
+        <View style={{ padding: 12, borderTopWidth: 1, borderTopColor: colors.line }}>
           <SegmentedControl
             accessibilityLabel={t.theme}
             value={appearance.mode}
@@ -167,7 +152,7 @@ export default function ParentHome() {
             ]}
           />
         </View>
-        <PageRow
+        <ListRow
           icon={LogOut}
           label={kids.length > 1 ? `${t.remove}: ${normalCase(kid.first_name)}` : t.remove}
           separator
@@ -183,8 +168,109 @@ export default function ParentHome() {
             })
           }
         />
-      </View>
+      </Section>
     </ScrollView>
+  );
+}
+
+/** The child's next class (or the one going on): the time large, the day beside it, then what and where. */
+function NextCard({ next, now, t, lang }: { next: Occurrence; now: number; t: Strings; lang: Lang }) {
+  const colors = useColors();
+  const name = parseClassName(next.group.name, next.group.discipline);
+  const happening = next.start <= now;
+  const what = [name.title, name.teacher].filter(Boolean).join(' · ');
+  const where = [next.slot.classroom && t.room(roomNumber(next.slot.classroom)), `${next.slot.begin_time}–${next.slot.end_time}`].filter(Boolean).join(' · ');
+  const when = happening ? t.until(next.slot.end_time) : dayIn(t, lang, next.start, now);
+  const [before = '', after = ''] = t.until(next.slot.end_time).split(next.slot.end_time);
+  return (
+    <Card tint="orange" accessibilityLabel={`${happening ? t.nowInClass : t.nextClass}: ${when}${happening ? '' : `, ${next.slot.begin_time}`}. ${what}. ${where}`}>
+      <CardLabel icon={CalendarClock} label={happening ? t.nowInClass : t.nextClass} hue="orange" />
+      {/* "20:00 gacha" in Uzbek, "до 20:00" in Russian: the words keep their side of the time. */}
+      <View style={{ flexDirection: 'row', alignItems: 'baseline', flexWrap: 'wrap', columnGap: 10, marginTop: 10 }}>
+        {happening && before.trim() !== '' && (
+          <Text variant="subhead" style={{ color: colors.ink2 }}>
+            {before.trim()}
+          </Text>
+        )}
+        <Text maxFontSizeMultiplier={1.2} style={{ fontFamily: fonts.extraBold, fontSize: 34, lineHeight: 40, letterSpacing: -0.8, color: colors.ink, fontVariant: ['tabular-nums'] }}>
+          {happening ? next.slot.end_time : next.slot.begin_time}
+        </Text>
+        <Text variant="subhead" style={{ color: colors.ink2 }}>
+          {happening ? after.trim() : when}
+        </Text>
+      </View>
+      <Text variant="headline" numberOfLines={1} style={{ color: colors.ink, marginTop: 8 }}>
+        {what}
+      </Text>
+      <Text variant="footnote" style={{ color: colors.ink2, fontVariant: ['tabular-nums'] }}>
+        {where}
+      </Text>
+    </Card>
+  );
+}
+
+/** One of the child's groups: its name in its subject's colour, who, when and where, and attendance, which opens every lesson. */
+function ClassCard({ group, attendance, onAttendance, t, lang }: { group: Group; attendance?: GroupAttendance; onAttendance: () => void; t: Strings; lang: Lang }) {
+  const colors = useColors();
+  const name = parseClassName(group.name, group.discipline);
+  const hue = name.subject === 'Math' ? 'math' : name.subject === 'English' ? 'english' : 'orange';
+  const teacher = name.teacher ?? (group.schedule[0]?.teachers[0] ? normalCase(group.schedule[0].teachers[0]) : null);
+  // One line per distinct time; rooms listed once.
+  const times = [...new Map(group.schedule.map((s) => [`${s.begin_time}|${s.weekdays.join()}`, s])).values()];
+  const rooms = [...new Set(group.schedule.map((s) => s.classroom).filter(Boolean).map(roomNumber))];
+  const s = attendance?.summary;
+  const rate = s && s.lessons > 0 ? (s.present + s.late) / s.lessons : null;
+  return (
+    <Card tint={hue} padding={0}>
+      <View style={{ padding: 18, gap: 12 }}>
+        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
+          <Text variant="title2" accessibilityRole="header" style={{ color: colors.ink, flexShrink: 1 }}>
+            {name.title}
+          </Text>
+          {name.isPrivate && <Chip label="1:1" />}
+        </View>
+        <View style={{ gap: 6 }}>
+          {teacher && <Line icon={User} text={teacher} />}
+          {times.map((slot, i) => (
+            <Line key={i} icon={Clock} text={`${slot.begin_time}–${slot.end_time} · ${weekdaysIn(lang, slot.weekdays)}`} />
+          ))}
+          {rooms.length > 0 && <Line icon={DoorOpen} text={t.room(rooms.join(', '))} />}
+        </View>
+      </View>
+      <Tappable
+        onPress={onAttendance}
+        surfaceStyle={{ paddingHorizontal: 18, paddingVertical: 14, gap: 8, borderTopWidth: 1, borderTopColor: colors.line }}
+        accessibilityRole="button"
+        accessibilityLabel={rate != null ? `${t.attendance} ${Math.round(rate * 100)}%. ${t.attendedOf(s!.present + s!.late, s!.lessons)}` : `${t.attendance}: ${t.noLessonsRecorded}`}>
+        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
+          <Text variant="subhead" weight="semiBold" style={{ flex: 1, color: colors.ink }}>
+            {t.attendance}
+          </Text>
+          {rate != null && (
+            <Text variant="headline" weight="extraBold" style={{ color: rate >= 0.9 ? colors.good : rate >= 0.7 ? colors.watch : colors.bad, fontVariant: ['tabular-nums'] }}>
+              {Math.round(rate * 100)}%
+            </Text>
+          )}
+          <Icon as={ArrowRight} size={16} color={colors.ink3} />
+        </View>
+        {rate != null && <ProgressBar value={rate} fill={rate >= 0.9 ? 'fillGood' : rate >= 0.7 ? 'fillWatch' : 'fillBad'} />}
+        <Text variant="footnote" style={{ color: colors.ink2 }}>
+          {rate != null ? t.attendedOf(s!.present + s!.late, s!.lessons) : t.noLessonsRecorded}
+        </Text>
+      </Tappable>
+    </Card>
+  );
+}
+
+function Line({ icon, text }: { icon: LucideIcon; text: string }) {
+  const colors = useColors();
+  return (
+    <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }} accessible accessibilityLabel={text}>
+      <Icon as={icon} size={16} color={colors.ink3} />
+      <Text variant="subhead" style={{ flex: 1, color: colors.ink2, fontVariant: ['tabular-nums'] }}>
+        {text}
+      </Text>
+    </View>
   );
 }
 
@@ -210,7 +296,7 @@ function Children({ kids, selected, onSelect, addLabel }: { kids: SavedChild[]; 
             <View style={{ borderRadius: 30, padding: 3, borderWidth: 2, borderColor: on ? colors.accent : 'transparent', opacity: on ? 1 : 0.6 }}>
               <Avatar kind="student" firstName={k.first_name} lastName={k.last_name} id={k.client_id} size={48} />
             </View>
-            <Text variant="footnote" numberOfLines={1} style={{ color: on ? colors.ink : colors.ink3, fontWeight: on ? '600' : '400' }}>
+            <Text variant="footnote" weight={on ? 'semiBold' : undefined} numberOfLines={1} style={{ color: on ? colors.ink : colors.ink3 }}>
               {normalCase(k.first_name)}
             </Text>
           </Pressable>

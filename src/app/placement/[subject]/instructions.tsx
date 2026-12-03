@@ -1,16 +1,17 @@
+import { Image } from 'expo-image';
 import { router, useLocalSearchParams } from 'expo-router';
-import { StatusBar } from 'expo-status-bar';
-import { Calculator, ChevronLeft, Clock, ListOrdered, Target, type LucideIcon } from 'lucide-react-native';
+import { Bookmark, BookOpenCheck, Calculator, ChevronLeft, Clock, Lightbulb, ListOrdered, Pause, Play, ShieldCheck, Target } from 'lucide-react-native';
 import { useEffect, useState } from 'react';
 import { Pressable, ScrollView, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
+import { Expect, Fact } from '@/components/assessment/before';
 import { Button } from '@/components/Button';
+import { Chip } from '@/components/Chip';
 import { Icon } from '@/components/Icon';
-import { PlacementObjects } from '@/components/PlacementObjects';
 import { Text } from '@/components/Text';
-import { useColors, useScheme } from '@/design/colors';
-import { fonts } from '@/design/typography';
+import { art } from '@/design/assets';
+import { useColors } from '@/design/colors';
 import { useSession } from '@/lib/session-context';
 import { loadProgress } from '@/lib/storage';
 import type { PlacementSubject } from '@/lib/types';
@@ -20,14 +21,15 @@ const SUBJECT_LABEL: Record<PlacementSubject, string> = {
   english: 'English',
 };
 
-// The subject's colour fills the top, its objects thrown in from the right,
-// behind the title; the facts as rows below; Begin in the thumb's reach.
+// The page before the Level Check, laid out like the page before a mock test:
+// what it is (the subject's picture, the kind, the name), its facts as rows,
+// what to expect, and Begin fixed at the bottom. A test already begun is
+// taken up where it stopped instead.
 export default function InstructionsScreen() {
   const { subject } = useLocalSearchParams<{ subject: PlacementSubject }>();
   const { beginTest, restoreTest } = useSession();
   const [checking, setChecking] = useState(true);
   const colors = useColors();
-  const scheme = useScheme();
   const insets = useSafeAreaInsets();
 
   useEffect(() => {
@@ -47,69 +49,60 @@ export default function InstructionsScreen() {
   }, [subject, restoreTest]);
 
   if (checking) {
-    return <View className="flex-1 bg-brand" />;
+    return <View style={{ flex: 1, backgroundColor: colors.bg }} />;
   }
 
-  const background = subject === 'math' ? colors.math : colors.english2;
-  const ink = colors.bg;
-  const facts: [LucideIcon, string, string?][] = [
-    [ListOrdered, '50 questions'],
-    [Clock, '60 minutes'],
-    [Target, 'One attempt', 'Answer to the best of your ability'],
-    ...(subject === 'math' ? [[Calculator, 'Built-in calculator'] as [LucideIcon, string]] : []),
-  ];
+  const math = subject === 'math';
+  const hue = math ? 'math' : 'english';
 
   return (
-    <View className="flex-1 bg-brand">
-      {/* The top is in the subject's colour: light in dark mode, dark in light. */}
-      <StatusBar style={scheme === 'dark' ? 'dark' : 'light'} />
-      <View style={{ minHeight: 250 + insets.top, paddingTop: insets.top, paddingHorizontal: 10, paddingBottom: 22, backgroundColor: background, overflow: 'hidden', justifyContent: 'space-between' }}>
-        <PlacementObjects subject={subject} color={ink} hero top={insets.top} delay={280} />
-        <Pressable
-          onPress={() => router.back()}
-          accessibilityRole="button"
-          accessibilityLabel="Back"
-          style={({ pressed }) => ({ width: 44, height: 44, marginTop: 4, alignItems: 'center', justifyContent: 'center', opacity: pressed ? 0.6 : 1 })}>
-          <Icon as={ChevronLeft} size={24} color={ink} />
+    <View style={{ flex: 1, backgroundColor: colors.bg, paddingTop: insets.top }}>
+      <View style={{ height: 52, justifyContent: 'center', paddingHorizontal: 6 }}>
+        <Pressable onPress={() => router.back()} accessibilityRole="button" accessibilityLabel="Back" style={({ pressed }) => ({ width: 44, height: 44, borderRadius: 22, alignItems: 'center', justifyContent: 'center', backgroundColor: pressed ? colors.surface2 : 'transparent' })}>
+          <Icon as={ChevronLeft} size={24} color={colors.ink} />
         </Pressable>
-        <View style={{ paddingHorizontal: 10, paddingTop: 24 }} accessible accessibilityRole="header" accessibilityLabel={`${SUBJECT_LABEL[subject]} Level Check. Before you begin`}>
-          <Text variant="caption" style={{ color: ink, opacity: 0.85, textTransform: 'uppercase', letterSpacing: 0.8 }}>
-            {SUBJECT_LABEL[subject]} Level Check
-          </Text>
-          <Text maxFontSizeMultiplier={1.2} style={{ fontFamily: fonts.displayBold, fontSize: 32, lineHeight: 38, color: ink, marginTop: 4 }}>
-            Before you begin
-          </Text>
-        </View>
       </View>
 
-      <ScrollView className="flex-1" contentContainerStyle={{ paddingHorizontal: 20, paddingTop: 8, paddingBottom: 24 }}>
-        {facts.map(([icon, title, detail], i) => (
-          <View
-            key={title}
-            className="flex-row items-center gap-3.5"
-            style={{ minHeight: 64, paddingVertical: 12, borderTopWidth: i > 0 ? 1 : 0, borderTopColor: colors.line }}
-            accessible
-            accessibilityLabel={detail ? `${title}. ${detail}` : title}>
-            <View style={{ width: 36, height: 36, borderRadius: 10, backgroundColor: colors.surface2, alignItems: 'center', justifyContent: 'center' }}>
-              <Icon as={icon} size={19} />
-            </View>
-            <View className="flex-1">
-              <Text variant="body" style={{ color: colors.ink, fontWeight: '500' }}>
-                {title}
-              </Text>
-              {detail && (
-                <Text variant="footnote" style={{ color: colors.ink2 }}>
-                  {detail}
-                </Text>
-              )}
-            </View>
+      <ScrollView style={{ flex: 1 }} contentContainerStyle={{ paddingHorizontal: 16, paddingBottom: 24, gap: 14 }}>
+        {/* What it is: the subject's picture, the kind as a chip, its name. */}
+        <View style={{ alignItems: 'center', gap: 8, paddingBottom: 6 }} accessible accessibilityRole="header" accessibilityLabel={`${SUBJECT_LABEL[subject]} Level Check. Before you begin`}>
+          <Image source={art[math ? 'levelcheckMath' : 'levelcheckEnglish']} style={{ width: 128, height: 128 }} contentFit="contain" aria-hidden />
+          <View>
+            <Chip label="Level Check" tone={hue} />
           </View>
-        ))}
+          <Text variant="largeTitle" style={{ color: colors.ink }}>
+            {SUBJECT_LABEL[subject]}
+          </Text>
+          <Text variant="subhead" style={{ color: colors.ink2, textAlign: 'center', maxWidth: 300 }}>
+            It finds the class that fits you now. You take it once: answer to the best of your ability.
+          </Text>
+        </View>
+
+        <View style={{ borderRadius: 16, borderWidth: 1, borderColor: colors.line, backgroundColor: colors.surface, paddingHorizontal: 14 }}>
+          <Fact icon={ListOrdered} label="Questions" value="50" />
+          <Fact icon={Clock} label="Time" value="60 minutes" />
+          {math && <Fact icon={Calculator} label="Calculator" value="Built in" />}
+          <Fact icon={Target} label="Attempts" value="One" last />
+        </View>
+
+        <View style={{ borderRadius: 16, borderWidth: 1, borderColor: colors.line, backgroundColor: colors.surface, padding: 14, gap: 10 }}>
+          <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
+            <Icon as={Lightbulb} size={18} color={colors.accent} />
+            <Text variant="headline" accessibilityRole="header" style={{ color: colors.ink }}>
+              What to expect
+            </Text>
+          </View>
+          <Expect icon={Bookmark}>Mark questions to come back to, and cross out choices you rule out.</Expect>
+          <Expect icon={Pause}>Leave, and the clock pauses: you continue where you stopped.</Expect>
+          <Expect icon={BookOpenCheck}>Afterwards you see your level, and every question with its explanation.</Expect>
+          <Expect icon={ShieldCheck}>Nothing is saved or sent anywhere: it all stays on this phone.</Expect>
+        </View>
       </ScrollView>
 
-      <View style={{ paddingHorizontal: 20, paddingTop: 12, paddingBottom: insets.bottom + 12, borderTopWidth: 1, borderTopColor: colors.line }}>
+      <View style={{ paddingHorizontal: 16, paddingTop: 12, paddingBottom: insets.bottom + 12, borderTopWidth: 1, borderTopColor: colors.line, backgroundColor: colors.bg }}>
         <Button
-          label="Begin"
+          label="Begin · 60 minutes"
+          icon={Play}
           onPress={() => {
             beginTest();
             router.replace({ pathname: '/placement/[subject]/test', params: { subject } });

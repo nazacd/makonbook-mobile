@@ -1,5 +1,8 @@
 {
   "enabledPlugins": {
     "expo@claude-plugins-official": true
+  },
+  "permissions": {
+    "additionalDirectories": ["../../../../nazacd/2026/makonbook-web", "../../../../go/src/github.com/nazacd/makonbook-api"]
   }
 }

@@ -47,6 +47,12 @@ export async function appendLog(person: string, reviews: Review[]): Promise<void
   file.write(reviews.map((r) => JSON.stringify(r) + '\n').join(''), { append: true });
 }
 
+/** Removes a person's reviews from this phone (their account was deleted). */
+export function removeLog(person: string): void {
+  const dir = new Directory(root, person);
+  if (dir.exists) dir.delete();
+}
+
 export function hasImage(file: string): boolean {
   return new File(images, file).exists;
 }

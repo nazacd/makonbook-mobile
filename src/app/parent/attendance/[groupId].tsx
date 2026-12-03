@@ -4,7 +4,10 @@ import { useState } from 'react';
 import { RefreshControl, ScrollView, View } from 'react-native';
 
 import { attendanceBand } from '@/components/AttendanceBar';
+import { Card } from '@/components/Card';
 import { Icon } from '@/components/Icon';
+import { ProgressBar } from '@/components/Progress';
+import { Section } from '@/components/Section';
 import { EmptyState, ErrorState, Skeleton } from '@/components/States';
 import { Text } from '@/components/Text';
 import { useColors, type Palette } from '@/design/colors';
@@ -32,8 +35,9 @@ const MARK: Record<GroupAttendance['days'][number]['state'], { icon: LucideIcon;
 };
 
 // The child's attendance in one group, as the student sees their own
-// (my-attendance/[groupId]), in the parent's language: the figure in its band
-// colour with the bar, then every lesson.
+// (my-attendance/[groupId]), in the parent's language: a card with the figure
+// in its band colour, the bar and how the lessons went; then every lesson, a
+// month a group.
 export default function ChildAttendanceScreen() {
   const colors = useColors();
   const { groupId, child } = useLocalSearchParams<{ groupId: string; child: string }>();
@@ -48,7 +52,7 @@ export default function ChildAttendanceScreen() {
     <ScrollView
       className="flex-1 bg-brand"
       contentInsetAdjustmentBehavior="automatic"
-      contentContainerStyle={{ paddingHorizontal: 20, paddingTop: 12, paddingBottom: 48, gap: 36 }}
+      contentContainerStyle={{ paddingHorizontal: 16, paddingTop: 12, paddingBottom: 48, gap: 20 }}
       refreshControl={
         <RefreshControl
           refreshing={pulling}
@@ -78,38 +82,35 @@ export default function ChildAttendanceScreen() {
         <EmptyState icon={CalendarX} title={t.noLessons} message={t.noLessonsBody} />
       ) : (
         <>
-          <Overview group={group} label={t.attendance} />
+          <Overview group={group} label={t.attendance} counts={{ present: t.presentTile, late: t.lateTile, absent: t.absentTile }} />
           {byMonth(lang, group.days).map((month) => (
-            <View key={month.title} className="gap-1">
-              <Text variant="title3" style={{ color: colors.ink, marginBottom: 6 }} accessibilityRole="header">
-                {month.title}
-              </Text>
+            <Section key={month.title} title={month.title}>
               {month.days.map((d, i) => {
                 const mark = MARK[d.state];
                 return (
                   <View
                     key={d.date}
-                    className="flex-row items-center gap-3"
-                    style={{ minHeight: 48, borderTopWidth: i > 0 ? 1 : 0, borderTopColor: colors.line }}
+                    style={{ minHeight: 50, flexDirection: 'row', alignItems: 'center', gap: 10, paddingHorizontal: 16, borderTopWidth: i > 0 ? 1 : 0, borderTopColor: colors.line }}
                     accessible
                     accessibilityLabel={`${dateIn(lang, d.date)}: ${label[d.state]}`}>
-                    <Text variant="body" className="flex-1" style={{ color: colors.ink }}>
+                    <Text variant="body" style={{ flex: 1, color: colors.ink }}>
                       {dateIn(lang, d.date)}
                     </Text>
                     <Icon as={mark.icon} size={16} color={colors[mark.tone]} strokeWidth={2} />
-                    <Text variant="subhead" style={{ color: d.state === 'present' ? colors.ink2 : colors[mark.tone], fontWeight: d.state === 'present' ? '400' : '600' }}>
+                    <Text variant="subhead" weight={d.state === 'present' ? undefined : 'semiBold'} style={{ color: d.state === 'present' ? colors.ink2 : colors[mark.tone] }}>
                       {label[d.state]}
                     </Text>
                   </View>
                 );
               })}
-            </View>
+            </Section>
           ))}
           <Text
             variant="footnote"
             accessibilityRole="link"
             onPress={() => router.push({ pathname: '/parent/report', params: { child: String(child) } })}
-            style={{ color: colors.accent, fontWeight: '600' }}>
+            weight="semiBold"
+            style={{ color: colors.accent, paddingHorizontal: 4 }}>
             {t.attendanceSource}
           </Text>
         </>
@@ -118,23 +119,45 @@ export default function ChildAttendanceScreen() {
   );
 }
 
-// Only the figure, in its band colour, with a larger bar under it.
-function Overview({ group, label }: { group: GroupAttendance; label: string }) {
+// The figure in its band colour with the bar, and how the lessons went: came, late, missed.
+function Overview({ group, label, counts }: { group: GroupAttendance; label: string; counts: { present: string; late: string; absent: string } }) {
   const colors = useColors();
-  const { lessons, present, late } = group.summary;
+  const { lessons, present, late, absent } = group.summary;
   const rate = (present + late) / Math.max(1, lessons);
   const band = attendanceBand(rate);
   const tone: keyof Palette = band === 'bad' ? 'bad' : band === 'watch' ? 'watch' : 'good';
-  const fill: keyof Palette = band === 'bad' ? 'fillBad' : band === 'watch' ? 'fillWatch' : 'fillGood';
   const pct = Math.round(rate * 100);
   return (
-    <View accessible accessibilityLabel={`${label} ${pct}%`}>
-      <Text style={{ fontFamily: fonts.displayBold, fontSize: 56, lineHeight: 62, color: colors[tone], fontVariant: ['tabular-nums'] }} maxFontSizeMultiplier={1.2}>
-        {pct}%
-      </Text>
-      <View style={{ width: 160, height: 10, borderRadius: 5, backgroundColor: colors.track, overflow: 'hidden', marginTop: 10 }}>
-        <View style={{ width: `${pct}%`, height: 10, borderRadius: 5, backgroundColor: colors[fill] }} />
+    <Card tint={band === 'bad' ? 'pink' : band === 'watch' ? 'amber' : 'green'}>
+      <View accessible accessibilityLabel={`${label} ${pct}%`}>
+        <Text variant="micro" style={{ color: colors.ink3 }}>
+          {label}
+        </Text>
+        <Text style={{ fontFamily: fonts.extraBold, fontSize: 52, lineHeight: 58, letterSpacing: -1.2, color: colors[tone], fontVariant: ['tabular-nums'] }} maxFontSizeMultiplier={1.2}>
+          {pct}%
+        </Text>
+        <View style={{ marginTop: 6 }}>
+          <ProgressBar value={rate} height={8} fill={band === 'bad' ? 'fillBad' : band === 'watch' ? 'fillWatch' : 'fillGood'} />
+        </View>
       </View>
-    </View>
+      <View style={{ flexDirection: 'row', gap: 8, marginTop: 14 }}>
+        {(
+          [
+            [counts.present, present, colors.ink],
+            [counts.late, late, late > 0 ? colors.watch : colors.ink],
+            [counts.absent, absent, absent > 0 ? colors.bad : colors.ink],
+          ] as const
+        ).map(([word, n, color]) => (
+          <View key={word} accessible accessibilityLabel={`${word}: ${n}`} style={{ flex: 1, alignItems: 'center', borderRadius: 12, backgroundColor: colors.surface2, paddingVertical: 8 }}>
+            <Text variant="title3" maxFontSizeMultiplier={1.2} style={{ color, fontVariant: ['tabular-nums'] }}>
+              {n}
+            </Text>
+            <Text variant="caption" weight="medium" numberOfLines={1} style={{ color: colors.ink2 }}>
+              {word}
+            </Text>
+          </View>
+        ))}
+      </View>
+    </Card>
   );
 }

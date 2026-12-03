@@ -1,3 +1,4 @@
+import { Image } from 'expo-image';
 import type { LucideIcon } from 'lucide-react-native';
 import { useEffect } from 'react';
 import { View, type DimensionValue } from 'react-native';
@@ -7,6 +8,7 @@ import { Button } from '@/components/Button';
 import { Icon } from '@/components/Icon';
 import { Notice } from '@/components/Notice';
 import { Text } from '@/components/Text';
+import { art, type ArtName } from '@/design/assets';
 import { useColors } from '@/design/colors';
 
 /**
@@ -30,14 +32,17 @@ export function Skeleton({ width = '100%', height = 16, radius = 8 }: { width?: 
   );
 }
 
-/** Nothing to show yet: an icon, one line of title, one of explanation, and the action that fills it, if any. */
+/** Nothing to show yet: a picture or an icon, one line of title, one of explanation, and the action that fills it, if any. */
 export function EmptyState({
   icon,
+  picture,
   title,
   message,
   action,
 }: {
-  icon: LucideIcon;
+  icon?: LucideIcon;
+  /** One of the app's drawings, shown in place of the icon. */
+  picture?: ArtName;
   title: string;
   message?: string;
   action?: { label: string; onPress: () => void };
@@ -45,10 +50,16 @@ export function EmptyState({
   const colors = useColors();
   return (
     <View className="items-center gap-2 px-6 py-12" accessible accessibilityLabel={message ? `${title}. ${message}` : title}>
-      <View
-        style={{ width: 56, height: 56, borderRadius: 28, backgroundColor: colors.surface2, alignItems: 'center', justifyContent: 'center', marginBottom: 6 }}>
-        <Icon as={icon} size={26} color={colors.ink2} />
-      </View>
+      {picture ? (
+        <Image source={art[picture]} style={{ width: 168, height: 168, marginBottom: 2 }} contentFit="contain" aria-hidden />
+      ) : (
+        icon && (
+          <View
+            style={{ width: 56, height: 56, borderRadius: 28, backgroundColor: colors.surface2, alignItems: 'center', justifyContent: 'center', marginBottom: 6 }}>
+            <Icon as={icon} size={26} color={colors.ink2} />
+          </View>
+        )
+      )}
       <Text variant="title3" style={{ color: colors.ink, textAlign: 'center' }}>
         {title}
       </Text>

@@ -48,7 +48,7 @@ export default function PracticeHistoryScreen() {
                   </Text>
                 </View>
                 {full ? (
-                  <Text style={{ fontFamily: fonts.displayBold, fontSize: 22, color: colors.ink, fontVariant: ['tabular-nums'] }} maxFontSizeMultiplier={1.2}>
+                  <Text style={{ fontFamily: fonts.extraBold, fontSize: 22, color: colors.ink, fontVariant: ['tabular-nums'] }} maxFontSizeMultiplier={1.2}>
                     {score}
                   </Text>
                 ) : (

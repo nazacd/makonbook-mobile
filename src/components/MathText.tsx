@@ -2,6 +2,7 @@ import { MathJaxSvg } from 'react-native-mathjax-html-to-svg';
 
 import { Text } from '@/components/Text';
 import { useColors } from '@/design/colors';
+import type { FontWeightName } from '@/design/typography';
 
 const LATEX_DELIMITER_PATTERN = /\\\(|\\\[/;
 
@@ -24,6 +25,8 @@ type MathTextProps = {
   text: string | null | undefined;
   className?: string;
   fontSize?: number;
+  /** The weight of the plain text (formulas are drawn by MathJax and keep theirs). */
+  weight?: FontWeightName;
   /**
    * Opens up spacing between lines — useful for multi-step explanations.
    * MathJaxSvg lays each `<br/>`-separated line out as its own wrapped flex
@@ -35,13 +38,14 @@ type MathTextProps = {
 };
 
 /** Renders a string that may mix plain prose with inline `\( ... \)` LaTeX. */
-export function MathText({ text, className, fontSize = 16, looseLineHeight = false }: MathTextProps) {
+export function MathText({ text, className, fontSize, weight, looseLineHeight = false }: MathTextProps) {
   const colors = useColors();
   if (!text) return null;
 
   if (!LATEX_DELIMITER_PATTERN.test(text)) {
     return (
-      <Text className={className} style={looseLineHeight ? { lineHeight: fontSize * 1.6 } : undefined}>
+      // A size asked for holds for plain text too (in dp, whatever a size class would give), with a leading to match.
+      <Text weight={weight} className={className} style={fontSize != null ? { fontSize, lineHeight: Math.round(fontSize * (looseLineHeight ? 1.6 : 1.45)) } : looseLineHeight ? { lineHeight: 16 * 1.6 } : undefined}>
         {text}
       </Text>
     );
@@ -49,10 +53,10 @@ export function MathText({ text, className, fontSize = 16, looseLineHeight = fal
 
   return (
     <MathJaxSvg
-      fontSize={fontSize}
+      fontSize={fontSize ?? 16}
       color={colors.ink}
       fontCache
-      style={looseLineHeight ? { rowGap: fontSize * 0.6 } : undefined}>
+      style={looseLineHeight ? { rowGap: (fontSize ?? 16) * 0.6 } : undefined}>
       {escapeForMathJax(text)}
     </MathJaxSvg>
   );

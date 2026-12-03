@@ -2,7 +2,6 @@ import type { NativeStackNavigationOptions } from 'expo-router';
 import { Platform } from 'react-native';
 
 import { useColors, useScheme } from './colors';
-import { fonts, type } from './typography';
 
 const iosMajor = Platform.OS === 'ios' ? parseInt(String(Platform.Version), 10) : 0;
 
@@ -20,7 +19,8 @@ export function useHeaderOptions(): NativeStackNavigationOptions {
   return {
     headerShown: true,
     headerTintColor: colors.ink,
-    headerTitleStyle: { color: colors.ink, fontSize: type.headline.fontSize, fontFamily: fonts.displaySemiBold },
+    // The bar's title is drawn by the system, in the system font.
+    headerTitleStyle: { color: colors.ink, fontSize: 17, fontWeight: '600' },
     headerShadowVisible: false,
     headerBackButtonDisplayMode: 'minimal',
     ...(Platform.OS === 'ios'
@@ -40,4 +40,22 @@ export function useHeaderOptions(): NativeStackNavigationOptions {
 // which is what Android users expect for a form.
 export function useSheetOptions(): NativeStackNavigationOptions {
   return { ...useHeaderOptions(), presentation: Platform.OS === 'ios' ? 'modal' : 'card' };
+}
+
+// Short side tasks (filters, a list to pick from, notifications) open as a
+// sheet over the screen on both platforms: the system's form sheet on iOS,
+// Material's bottom sheet on Android. It rests at each detent (a share of the
+// screen's height; Android takes three at most) and can be dragged between
+// them or away. A sheet has no navigation bar: its screen starts with
+// <SheetHeader>.
+export function useFormSheetOptions(detents: number[] | 'fitToContents' = [0.5, 1]): NativeStackNavigationOptions {
+  const colors = useColors();
+  return {
+    headerShown: false,
+    presentation: 'formSheet',
+    sheetAllowedDetents: detents,
+    sheetGrabberVisible: true,
+    sheetCornerRadius: 20,
+    contentStyle: { backgroundColor: Platform.OS === 'ios' ? colors.surface : colors.tone2 },
+  };
 }

@@ -1,23 +1,22 @@
 import { useQueryClient } from '@tanstack/react-query';
 import { router, useFocusEffect, useIsFocused, useLocalSearchParams } from 'expo-router';
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
-import { ActivityIndicator, AppState, Modal, Pressable, ScrollView, View } from 'react-native';
+import { ActivityIndicator, AppState, Pressable, ScrollView, View } from 'react-native';
 import Animated, { FadeIn, FadeOut } from 'react-native-reanimated';
-import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
-import { ArrowRight, Bookmark, Calculator, Check, Coffee, House, ListChecks, Lock, Timer as TimerIcon, type LucideIcon } from 'lucide-react-native';
+import { SafeAreaView } from 'react-native-safe-area-context';
+import { ArrowRight, Calculator, Check, Coffee, House, ListChecks, Lock, Timer as TimerIcon, type LucideIcon } from 'lucide-react-native';
 
-import { AnswerChoice } from '@/components/AnswerChoice';
-import { BottomNavBar } from '@/components/BottomNavBar';
+import { BarButton, BarIcon, QuestionListSheet, QuestionStrip, TestBottomBar, TestClock, TestTopBar } from '@/components/assessment/chrome';
+import { Choice } from '@/components/assessment/Choice';
+import type { NavItem } from '@/components/assessment/QuestionGrid';
 import { Button } from '@/components/Button';
 import { CalculatorWidget } from '@/components/CalculatorWidget';
 import { GridInInput } from '@/components/GridInInput';
 import { Icon } from '@/components/Icon';
 import { Notice } from '@/components/Notice';
 import { RichContent } from '@/components/practice/RichContent';
-import { QuestionNavigatorGrid } from '@/components/QuestionNavigatorGrid';
 import { FixedTextScale, Text } from '@/components/Text';
 import { ThrownObjects, type Thrown } from '@/components/ThrownObjects';
-import { Timer } from '@/components/Timer';
 import { useColors } from '@/design/colors';
 import { fonts } from '@/design/typography';
 import { usePackage, usePerson, useRefreshLocal, useRun, useRunStore } from '@/lib/practice/hooks';
@@ -94,13 +93,13 @@ function Runner({ initial, pkg }: { initial: Run; pkg: NonNullable<ReturnType<ty
   const refresh = useRefreshLocal();
   const queryClient = useQueryClient();
   const isFocused = useIsFocused();
-  const insets = useSafeAreaInsets();
   const [run, setRun] = useState(initial);
   // When the current module's clock started, as if it had run without a
   // break: now − time used. Null while the module waits to be started.
   const [startTs, setStartTs] = useState<number | null>(null);
-  const [showNavigator, setShowNavigator] = useState(false);
-  const [showReview, setShowReview] = useState(false);
+  const [showList, setShowList] = useState(false);
+  // The cross-out tool: while on, every choice has a button that strikes it out.
+  const [crossOut, setCrossOut] = useState(false);
   const [showCalculator, setShowCalculator] = useState(false);
   const [finishing, setFinishing] = useState(false);
   // A short note when the next module has started by itself.
@@ -212,8 +211,7 @@ function Runner({ initial, pkg }: { initial: Run; pkg: NonNullable<ReturnType<ty
   const submitModule = async () => {
     if (submitting.current) return;
     submitting.current = true;
-    setShowReview(false);
-    setShowNavigator(false);
+    setShowList(false);
     setShowCalculator(false);
     const r = snapshot();
     shownAt.current = null;
@@ -323,7 +321,7 @@ function Runner({ initial, pkg }: { initial: Run; pkg: NonNullable<ReturnType<ty
                 Break
               </Text>
               <Text
-                style={{ fontFamily: fonts.displayBold, fontSize: 76, lineHeight: 84, color: colors.ink, fontVariant: ['tabular-nums'], letterSpacing: -1 }}
+                style={{ fontFamily: fonts.extraBold, fontSize: 76, lineHeight: 84, color: colors.ink, fontVariant: ['tabular-nums'], letterSpacing: -1 }}
                 accessibilityRole="timer"
                 accessibilityLabel={`Break, ${Math.ceil(left / 60_000)} minutes left`}>
                 {formatRemainingTime(left)}
@@ -387,19 +385,17 @@ function Runner({ initial, pkg }: { initial: Run; pkg: NonNullable<ReturnType<ty
   const marked = run.marked.includes(qKey);
   const eliminated = run.eliminated[qKey] ?? [];
   const keyOf = (i: number) => questionKey(stage, questions[i]!);
-  const grid = questions.map((q, i) => ({
-    id: i + 1,
-    current: i === run.index,
-    answered: !!run.answers[keyOf(i)]?.trim(),
-    marked: run.marked.includes(keyOf(i)),
-  }));
-  const answered = grid.filter((g) => g.answered).length;
+  const items: NavItem[] = questions.map((q, i) => ({ n: i + 1, state: run.answers[keyOf(i)]?.trim() ? 'answered' : 'blank', marked: run.marked.includes(keyOf(i)) }));
+  const answered = items.filter((g) => g.state === 'answered').length;
+  const forReview = items.filter((g) => g.marked).length;
+  const blank = questions.length - answered;
   const isLast = run.index === questions.length - 1;
+  const closeList = () => setShowList(false);
 
   return (
-    <View className="flex-1 bg-brand">
+    <View style={{ flex: 1, backgroundColor: colors.paper }}>
       <SafeAreaView style={{ flex: 1 }} edges={['top', 'left', 'right']}>
-        <View className="flex-1">
+        <View style={{ flex: 1 }}>
           {note && (
             <Animated.View
               entering={FadeIn.duration(200)}
@@ -407,177 +403,116 @@ function Runner({ initial, pkg }: { initial: Run; pkg: NonNullable<ReturnType<ty
               accessibilityLiveRegion="polite"
               style={{ position: 'absolute', top: 64, left: 20, right: 20, zIndex: 3, flexDirection: 'row', alignItems: 'center', gap: 10, paddingHorizontal: 14, paddingVertical: 12, borderRadius: 14, backgroundColor: colors.primary }}>
               <Icon as={Check} size={18} color={colors.onPrimary} />
-              <Text variant="subhead" style={{ color: colors.onPrimary, fontWeight: '500', flexShrink: 1 }}>
+              <Text variant="subhead" weight="semiBold" style={{ color: colors.onPrimary, flexShrink: 1 }}>
                 {note}
               </Text>
             </Animated.View>
           )}
-          <View className="flex-row items-center border-b border-line bg-brand px-2">
-            <Pressable onPress={leave} hitSlop={10} className="p-2" accessibilityRole="button" accessibilityLabel="Leave the test">
-              <Icon as={House} size={20} />
-            </Pressable>
-            <View className="flex-1">
-              <Timer remainingMs={remainingMs} />
-            </View>
-            {stage.subject === 'math' ? (
-              <Pressable
-                onPress={() => setShowCalculator((v) => !v)}
-                hitSlop={10}
-                className="p-2"
-                accessibilityLabel="Calculator">
-                <Icon as={Calculator} size={20} />
-              </Pressable>
-            ) : null}
-            <Pressable
-              onPress={() =>
-                update((r) => ({
-                  ...r,
-                  marked: r.marked.includes(qKey) ? r.marked.filter((k) => k !== qKey) : [...r.marked, qKey],
-                }))
-              }
-              hitSlop={10}
-              className="p-2"
-              accessibilityLabel={marked ? 'Unmark for review' : 'Mark for review'}>
-              <Icon as={Bookmark} size={20} color={marked ? colors.fillWatch : colors.ink} fill={marked ? colors.fillWatch : 'none'} />
-            </Pressable>
-          </View>
+          <TestTopBar
+            left={<BarIcon icon={House} label="Leave the test: it is saved, and the clock pauses" onPress={leave} />}
+            center={<TestClock remainingMs={remainingMs} />}
+            right={stage.subject === 'math' && <BarIcon icon={Calculator} label="Calculator" selected={showCalculator} onPress={() => setShowCalculator((v) => !v)} />}
+          />
 
-          <ScrollView className="flex-1" key={qKey}>
-            <View className="gap-4 p-4">
-              <Text variant="footnote" style={{ color: colors.ink2 }}>
-                {moduleLabel} · Question {run.index + 1} of {questions.length}
-              </Text>
-              {question.passage ? (
-                <View className="rounded-xl bg-surface p-4">
-                  <RichContent text={question.passage} images={pkg.images} />
-                </View>
-              ) : null}
-              <RichContent text={question.stem} images={pkg.images} fontSize={17} />
-              {question.type === 'mcq' && question.choices ? (
-                <View className="gap-3">
-                  {LETTERS.filter((l) => question.choices![l] != null).map((letter) => (
-                    <AnswerChoice
-                      key={letter}
-                      letter={letter}
-                      text={question.choices![letter]!}
-                      content={<RichContent text={question.choices![letter]} images={pkg.images} displayMath />}
-                      selected={answer === letter}
-                      eliminated={eliminated.includes(letter)}
-                      onSelect={() => update((r) => ({ ...r, answers: { ...r.answers, [qKey]: letter } }))}
-                      onToggleEliminate={() =>
-                        update((r) => {
-                          const cur = r.eliminated[qKey] ?? [];
-                          const striking = !cur.includes(letter);
-                          const answers = { ...r.answers };
-                          // A struck-out choice can't stay the answer.
-                          if (striking && answers[qKey] === letter) delete answers[qKey];
-                          return {
-                            ...r,
-                            answers,
-                            eliminated: {
-                              ...r.eliminated,
-                              [qKey]: striking ? [...cur, letter] : cur.filter((x) => x !== letter),
-                            },
-                          };
-                        })
-                      }
-                    />
-                  ))}
-                </View>
-              ) : (
-                <GridInInput
-                  value={answer ?? ''}
-                  onChange={(value) => update((r) => ({ ...r, answers: { ...r.answers, [qKey]: value } }))}
-                />
-              )}
-            </View>
+          <ScrollView style={{ flex: 1 }} key={qKey} contentContainerStyle={{ padding: 16, paddingBottom: 32, gap: 16 }} keyboardShouldPersistTaps="handled">
+            <QuestionStrip
+              n={run.index + 1}
+              total={questions.length}
+              marked={marked}
+              onMark={() => update((r) => ({ ...r, marked: r.marked.includes(qKey) ? r.marked.filter((k) => k !== qKey) : [...r.marked, qKey] }))}
+              crossOut={question.type === 'mcq' ? crossOut : undefined}
+              onCrossOut={() => setCrossOut((v) => !v)}
+            />
+            {question.passage ? (
+              <View style={{ borderRadius: 12, backgroundColor: colors.paper2, padding: 14 }}>
+                <RichContent text={question.passage} images={pkg.images} />
+              </View>
+            ) : null}
+            <RichContent text={question.stem} images={pkg.images} fontSize={17} />
+            {question.type === 'mcq' && question.choices ? (
+              <View style={{ gap: 10 }} accessibilityRole="radiogroup" accessibilityLabel="Answer choices">
+                {LETTERS.filter((l) => question.choices![l] != null).map((letter) => (
+                  <Choice
+                    key={letter}
+                    letter={letter}
+                    content={<RichContent text={question.choices![letter]} images={pkg.images} displayMath />}
+                    selected={answer === letter}
+                    eliminated={eliminated.includes(letter)}
+                    crossOut={crossOut}
+                    onSelect={() => update((r) => ({ ...r, answers: { ...r.answers, [qKey]: letter } }))}
+                    onToggleEliminate={() =>
+                      update((r) => {
+                        const cur = r.eliminated[qKey] ?? [];
+                        const striking = !cur.includes(letter);
+                        const answers = { ...r.answers };
+                        // A struck-out choice can't stay the answer.
+                        if (striking && answers[qKey] === letter) delete answers[qKey];
+                        return {
+                          ...r,
+                          answers,
+                          eliminated: {
+                            ...r.eliminated,
+                            [qKey]: striking ? [...cur, letter] : cur.filter((x) => x !== letter),
+                          },
+                        };
+                      })
+                    }
+                  />
+                ))}
+              </View>
+            ) : (
+              <View style={{ gap: 8 }}>
+                <Text variant="micro" style={{ color: colors.ink3 }}>
+                  Your answer
+                </Text>
+                <GridInInput value={answer ?? ''} onChange={(value) => update((r) => ({ ...r, answers: { ...r.answers, [qKey]: value } }))} />
+              </View>
+            )}
           </ScrollView>
 
-          <View style={{ paddingBottom: insets.bottom }} className="bg-brand">
-            <BottomNavBar
-              onBack={run.index === 0 ? undefined : () => goto(run.index - 1)}
-              backDisabled={run.index === 0}
-              onNext={isLast ? () => setShowReview(true) : () => goto(run.index + 1)}
-              nextLabel={isLast ? 'Review' : 'Next'}
-              centerSlot={
-                <Pressable onPress={() => setShowNavigator(true)} accessibilityLabel="All questions">
-                  <Text className="text-sm font-medium text-ink">
-                    {run.index + 1} of {questions.length} ▾
-                  </Text>
-                </Pressable>
-              }
-            />
-          </View>
+          <TestBottomBar
+            index={run.index}
+            total={questions.length}
+            answered={answered}
+            onBack={() => goto(run.index - 1)}
+            onList={() => setShowList(true)}
+            next={isLast ? <BarButton label="Review" primary onPress={() => setShowList(true)} /> : <BarButton label="Next" primary onPress={() => goto(run.index + 1)} />}
+          />
         </View>
       </SafeAreaView>
 
-      <Modal
-        visible={showNavigator || showReview}
-        animationType="slide"
-        onRequestClose={() => {
-          setShowNavigator(false);
-          setShowReview(false);
-        }}>
-        <View className="flex-1 bg-brand">
-          <SafeAreaView style={{ flex: 1 }}>
-            <View className="flex-1 gap-4 p-4">
-              <View className="flex-row items-center justify-between">
-                <Text variant="headline" className="text-ink">
-                  {showReview ? 'Check your work' : moduleLabel}
-                </Text>
-                <Pressable
-                  onPress={() => {
-                    setShowNavigator(false);
-                    setShowReview(false);
-                  }}
-                  hitSlop={8}>
-                  <Text className="text-base font-medium text-accent">Close</Text>
-                </Pressable>
-              </View>
-              <View className="flex-row gap-4">
-                <Text variant="footnote" style={{ color: colors.ink2 }}>
-                  Answered: {answered}
-                </Text>
-                <Text variant="footnote" style={{ color: colors.ink2 }}>
-                  Blank: {questions.length - answered}
-                </Text>
-                <Text variant="footnote" style={{ color: colors.ink2 }}>
-                  For review: {grid.filter((g) => g.marked).length}
-                </Text>
-              </View>
-              <ScrollView className="flex-1">
-                <QuestionNavigatorGrid
-                  variant="progress"
-                  items={grid}
-                  onPress={(id) => {
-                    goto(id - 1);
-                    setShowNavigator(false);
-                    setShowReview(false);
-                  }}
-                />
-              </ScrollView>
-              <Button
-                label={run.stage + 1 < stages.length ? `Submit module ${stage.module.module}` : 'Submit the test'}
-                accessibilityHint="Answers in this module can't be changed afterwards"
-                onPress={() =>
-                  confirm({
-                    title: 'Submit this module?',
-                    message:
-                      questions.length - answered === 1
-                        ? 'One question is blank. You can’t come back to this module.'
-                        : questions.length - answered > 1
-                          ? `${questions.length - answered} questions are blank. You can’t come back to this module.`
-                          : 'You can’t come back to this module.',
-                    confirm: 'Submit',
-                    cancel: 'Keep working',
-                    onConfirm: submitModule,
-                  })
-                }
-              />
-            </View>
-          </SafeAreaView>
-        </View>
-      </Modal>
+      {/* The module's questions, and the way to hand it in. */}
+      <QuestionListSheet
+        visible={showList}
+        title={moduleLabel}
+        subtitle={`${answered}/${questions.length} answered${forReview ? ` · ${forReview} for review` : ''}`}
+        items={items}
+        current={run.index + 1}
+        onGo={(n) => {
+          goto(n - 1);
+          closeList();
+        }}
+        onClose={closeList}
+        footer={
+          <Button
+            label={run.stage + 1 < stages.length ? `Submit module ${stage.module.module}` : 'Submit the test'}
+            icon={Check}
+            accessibilityHint="Answers in this module can't be changed afterwards"
+            onPress={() =>
+              confirm({
+                title: 'Submit this module?',
+                message: blank === 1 ? 'One question is blank. You can’t come back to this module.' : blank > 1 ? `${blank} questions are blank. You can’t come back to this module.` : 'You can’t come back to this module.',
+                confirm: 'Submit',
+                cancel: 'Keep working',
+                onConfirm: () => {
+                  closeList();
+                  submitModule();
+                },
+              })
+            }
+          />
+        }
+      />
 
       <CalculatorWidget visible={showCalculator} onClose={() => setShowCalculator(false)} />
     </View>

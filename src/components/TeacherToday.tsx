@@ -1,28 +1,30 @@
 import { router } from 'expo-router';
-import { CalendarX, ChevronLeft, ChevronRight, DoorOpen, Users, type LucideIcon } from 'lucide-react-native';
+import { ChevronLeft, ChevronRight, DoorOpen, Users, type LucideIcon } from 'lucide-react-native';
 import { useState } from 'react';
-import { Image, Pressable, RefreshControl, ScrollView, View } from 'react-native';
+import { Pressable, RefreshControl, ScrollView, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { ConnectionLine } from '@/components/ConnectionLine';
-import { Avatar } from '@/components/Avatar';
 import { Button } from '@/components/Button';
+import { Card } from '@/components/Card';
+import { Chip } from '@/components/Chip';
+import type { ChipTone } from '@/components/Chip.types';
+import { HomeHeader } from '@/components/home/HomeHeader';
 import { Icon } from '@/components/Icon';
 import { Notice } from '@/components/Notice';
 import { EmptyState, ErrorState, Skeleton } from '@/components/States';
 import { Text } from '@/components/Text';
-import { useColors, type Palette } from '@/design/colors';
+import { useColors, type Hue, type Palette } from '@/design/colors';
 import * as haptics from '@/design/haptics';
 import { fonts } from '@/design/typography';
 import { useOpenSession, useTeacherLessons } from '@/lib/api/attendance';
+import { ApiError } from '@/lib/api/client';
 import { describeError } from '@/lib/api/errors';
-import { useMe } from '@/lib/api/queries';
 import type { Profile, TeacherLesson } from '@/lib/api/types';
 import { useNow } from '@/lib/clock';
 import { parseClassName, roomNumber, teacherTitle } from '@/lib/groups';
 import { addDays, formatDate, schoolClock, schoolDate } from '@/lib/schedule';
 
-const LOGO = require('../../assets/makonbook-icon.png');
 
 // The server keeps lesson days from 7 days back to 14 ahead.
 const MIN_OFFSET = -7;
@@ -49,10 +51,9 @@ function relativeDay(offset: number): string | null {
 }
 
 // The teacher's home: the day as a timeline, each lesson a stop on the rail.
-export function TeacherToday() {
+export function TeacherToday({ profile }: { profile: Profile }) {
   const colors = useColors();
   const insets = useSafeAreaInsets();
-  const profile = useMe().data as Profile;
   const now = useNow();
   const [offset, setOffset] = useState(0);
   const [startError, setStartError] = useState<{ groupId: number; message: string } | null>(null);
@@ -69,7 +70,12 @@ export function TeacherToday() {
         onSuccess: (s) => router.push({ pathname: '/attendance/[id]', params: { id: s.id } }),
         onError: (e) => {
           haptics.error();
-          setStartError({ groupId: lesson.group_id, message: describeError(e) });
+          // A 404 here means the lesson isn't this teacher's in HolliHop.
+          const notMine = e instanceof ApiError && e.code === 'not_found';
+          setStartError({
+            groupId: lesson.group_id,
+            message: notMine ? 'This lesson isn’t on your schedule in HolliHop. If you are substituting, ask the office to add you.' : describeError(e),
+          });
         },
       },
     );
@@ -84,32 +90,22 @@ export function TeacherToday() {
     <ScrollView
       className="flex-1 bg-brand"
       contentInsetAdjustmentBehavior="automatic"
-      contentContainerStyle={{ paddingTop: insets.top + 8, paddingBottom: 48, paddingHorizontal: 20, gap: 28 }}
+      contentContainerStyle={{ paddingTop: insets.top + 8, paddingBottom: 48, paddingHorizontal: 16, gap: 20 }}
       refreshControl={
         <RefreshControl
           refreshing={lessons.isRefetching}
           onRefresh={() => lessons.refetch()}
           tintColor={colors.ink2}
-          colors={[colors.ink]}
+          colors={[colors.accent]}
           progressBackgroundColor={colors.surface}
         />
       }>
-      <View className="flex-row items-center justify-between" style={{ minHeight: 44 }}>
-        <View className="flex-row items-center gap-2" accessibilityRole="header" accessible accessibilityLabel="MakonBook, Today">
-          <Image source={LOGO} style={{ width: 30, height: 30 }} resizeMode="contain" accessibilityIgnoresInvertColors />
-          <Text maxFontSizeMultiplier={1.2} style={{ fontFamily: fonts.displayBold, fontSize: 19, color: colors.ink }}>
-            MakonBook
-          </Text>
-        </View>
-        <Pressable onPress={() => router.navigate('/profile')} hitSlop={6} accessibilityRole="button" accessibilityLabel={`${profile.first_name} ${profile.last_name}, profile`}>
-          <Avatar kind="teacher" firstName={profile.first_name} lastName={profile.last_name} id={profile.id} />
-        </Pressable>
-      </View>
+      <HomeHeader profile={profile} screen="Today" />
 
       <ConnectionLine />
 
       <View className="gap-1">
-        <Text variant="largeTitle" style={{ color: colors.ink }} accessibilityRole="header">
+        <Text variant="largeTitle" style={{ color: colors.title }} accessibilityRole="header">
           {relative ?? formatDate(date)}
         </Text>
         <View className="flex-row items-center justify-between gap-3">
@@ -139,7 +135,7 @@ export function TeacherToday() {
       ) : lessons.isError ? (
         <ErrorState title="Couldn’t load your lessons" message={describeError(lessons.error)} onRetry={() => lessons.refetch()} retrying={lessons.isFetching} />
       ) : list.length === 0 ? (
-        <EmptyState icon={CalendarX} title="No lessons" message="Nothing on your HolliHop schedule for this day." />
+        <EmptyState picture="emptyClasses" title="No lessons" message="Nothing on your HolliHop schedule for this day." />
       ) : (
         <View>
           {list.map((lesson, i) => (
@@ -183,7 +179,7 @@ function DayButton({ icon, label, hint, disabled, onPress }: { icon?: LucideIcon
       {icon ? (
         <Icon as={icon} size={20} color={colors.ink} strokeWidth={2} />
       ) : (
-        <Text variant="subhead" maxFontSizeMultiplier={1.3} style={{ color: colors.ink, fontWeight: '600' }}>
+        <Text variant="subhead" weight="semiBold" maxFontSizeMultiplier={1.3} style={{ color: colors.ink }}>
           {label}
         </Text>
       )}
@@ -198,7 +194,7 @@ function NowMarker({ now, railAbove }: { now: number; railAbove: boolean }) {
   const colors = useColors();
   return (
     <View className="flex-row items-center" style={{ height: 32 }} accessible accessibilityLabel={`Now, ${schoolClock(now)}`}>
-      <Text variant="caption" style={{ width: RAIL, color: colors.accent, fontWeight: '700', fontVariant: ['tabular-nums'] }}>
+      <Text variant="caption" weight="bold" style={{ width: RAIL, color: colors.accent, fontVariant: ['tabular-nums'] }}>
         {schoolClock(now)}
       </Text>
       <View style={{ width: 20, alignSelf: 'stretch', alignItems: 'center', justifyContent: 'center' }}>
@@ -214,7 +210,7 @@ const DOT: Record<Phase, keyof Palette> = {
   open: 'accent',
   startable: 'accent',
   finished: 'fillGood',
-  missed: 'watch',
+  missed: 'fillWatch',
   upcoming: 'lineStrong',
   disabled: 'lineStrong',
 };
@@ -237,44 +233,23 @@ function Stop({
   const colors = useColors();
   const name = parseClassName(lesson.group_name, lesson.discipline);
   const title = teacherTitle(name);
+  const hue: Hue | undefined = name.subject === 'Math' ? 'math' : name.subject === 'English' ? 'english' : undefined;
   const openSession = () => lesson.session && router.push({ pathname: '/attendance/[id]', params: { id: lesson.session.id } });
-  const status: Partial<Record<Phase, { text: string; tone: keyof Palette }>> = {
-    open: { text: 'In progress', tone: 'accent' },
+  const status: Partial<Record<Phase, { text: string; tone: ChipTone }>> = {
+    open: { text: 'In progress', tone: 'primary' },
     finished: { text: 'Done', tone: 'good' },
     missed: { text: 'Not taken', tone: 'watch' },
-    upcoming: { text: `Opens at ${schoolClock(Date.parse(lesson.starts_at) - OPENS_BEFORE_MS)}`, tone: 'ink3' },
-    disabled: { text: 'No attendance in the app', tone: 'ink3' },
+    upcoming: { text: `Opens at ${schoolClock(Date.parse(lesson.starts_at) - OPENS_BEFORE_MS)}`, tone: 'neutral' },
+    disabled: { text: 'No attendance in the app', tone: 'neutral' },
   };
   const s = status[phase];
-
-  const body = (
-    <View className="flex-1 gap-1.5" style={{ paddingBottom: last ? 0 : 32 }}>
-      <Text variant="title3" style={{ color: colors.ink }}>
-        {title}
-      </Text>
-      <View className="flex-row flex-wrap items-center" style={{ columnGap: 14, rowGap: 4 }}>
-        <Meta icon={Users} text={String(lesson.students)} label={`${lesson.students} ${lesson.students === 1 ? 'student' : 'students'}`} />
-        {lesson.classroom ? <Meta icon={DoorOpen} text={roomNumber(lesson.classroom)} label={`Room ${roomNumber(lesson.classroom)}`} /> : null}
-        {s && (
-          <Text variant="subhead" style={{ color: colors[s.tone], fontWeight: s.tone === 'ink3' ? '400' : '600' }}>
-            {s.text}
-          </Text>
-        )}
-      </View>
-      {phase === 'startable' && <Button label="Start attendance" onPress={onStart} loading={starting} style={{ marginTop: 8 }} />}
-      {phase === 'open' && <Button label="Continue attendance" onPress={openSession} style={{ marginTop: 8 }} />}
-      {error && (
-        <View style={{ marginTop: 8 }}>
-          <Notice tone="error" title="Couldn’t start attendance" message={error} />
-        </View>
-      )}
-    </View>
-  );
+  const students = `${lesson.students} ${lesson.students === 1 ? 'student' : 'students'}`;
+  const room = lesson.classroom ? `Room ${roomNumber(lesson.classroom)}` : null;
 
   return (
-    <View className="flex-row">
-      <View style={{ width: RAIL, paddingTop: 2 }}>
-        <Text style={{ fontFamily: fonts.displaySemiBold, fontSize: 17, lineHeight: 22, color: colors.ink, fontVariant: ['tabular-nums'] }} maxFontSizeMultiplier={1.2}>
+    <View style={{ flexDirection: 'row' }}>
+      <View style={{ width: RAIL, paddingTop: 14 }}>
+        <Text style={{ fontFamily: fonts.bold, fontSize: 17, lineHeight: 22, color: colors.ink, fontVariant: ['tabular-nums'] }} maxFontSizeMultiplier={1.2}>
           {lesson.begin_time}
         </Text>
         <Text variant="caption" style={{ color: colors.ink3, fontVariant: ['tabular-nums'] }}>
@@ -283,26 +258,40 @@ function Stop({
       </View>
       {/* The rail: a dot coloured by the lesson's state, joined to the next stop. */}
       <View style={{ width: 20, alignItems: 'center' }}>
-        <View style={{ width: 11, height: 11, borderRadius: 6, marginTop: 6, backgroundColor: colors[DOT[phase]] }} />
+        <View style={{ width: 11, height: 11, borderRadius: 6, marginTop: 20, backgroundColor: colors[DOT[phase]] }} />
         {!last && <View style={{ flex: 1, width: 1.5, backgroundColor: colors.line, marginTop: 4 }} />}
       </View>
-      {phase === 'finished' ? (
-        <Pressable
-          onPress={openSession}
-          className="flex-1"
-          accessibilityRole="button"
-          accessibilityHint="Shows the marks; you can correct them for 24 hours"
-          style={({ pressed }) => ({ opacity: pressed ? 0.6 : 1, flexDirection: 'row', paddingLeft: 10 })}>
-          {body}
-          <View style={{ paddingTop: 4 }}>
-            <Icon as={ChevronRight} size={18} color={colors.ink3} />
+      <View style={{ flex: 1, paddingLeft: 8, paddingBottom: last ? 0 : 14 }}>
+        <Card
+          tint={hue}
+          padding={14}
+          // A finished lesson opens its marks; the others act through their button.
+          onPress={phase === 'finished' ? openSession : undefined}
+          accessibilityLabel={`${lesson.begin_time} to ${lesson.end_time}, ${title}, ${students}${room ? `, ${room}` : ''}. ${s?.text ?? ''}${phase === 'finished' ? '. Shows the marks; you can correct them for 24 hours' : ''}`}>
+          <View style={{ flexDirection: 'row', alignItems: 'flex-start', gap: 8 }}>
+            <Text variant="title3" style={{ flex: 1, color: colors.ink }}>
+              {title}
+            </Text>
+            {phase === 'finished' && (
+              <View style={{ paddingTop: 3 }}>
+                <Icon as={ChevronRight} size={18} color={colors.ink3} />
+              </View>
+            )}
           </View>
-        </Pressable>
-      ) : (
-        <View className="flex-1 flex-row" style={{ paddingLeft: 10 }}>
-          {body}
-        </View>
-      )}
+          <View style={{ flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', columnGap: 14, rowGap: 6, marginTop: 6 }}>
+            <Meta icon={Users} text={String(lesson.students)} label={students} />
+            {room && <Meta icon={DoorOpen} text={roomNumber(lesson.classroom!)} label={room} />}
+            {s && <Chip label={s.text} tone={s.tone} />}
+          </View>
+          {phase === 'startable' && <Button label="Start attendance" onPress={onStart} loading={starting} style={{ marginTop: 12 }} />}
+          {phase === 'open' && <Button label="Continue attendance" onPress={openSession} style={{ marginTop: 12 }} />}
+          {error && (
+            <View style={{ marginTop: 10 }}>
+              <Notice tone="error" title="Couldn’t start attendance" message={error} />
+            </View>
+          )}
+        </Card>
+      </View>
     </View>
   );
 }
@@ -310,9 +299,9 @@ function Stop({
 function Meta({ icon, text, label }: { icon: LucideIcon; text: string; label: string }) {
   const colors = useColors();
   return (
-    <View className="flex-row items-center gap-1.5" accessible accessibilityLabel={label}>
+    <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }} accessible accessibilityLabel={label}>
       <Icon as={icon} size={15} color={colors.ink3} />
-      <Text variant="subhead" style={{ color: colors.ink2 }}>
+      <Text variant="subhead" style={{ color: colors.ink2, fontVariant: ['tabular-nums'] }}>
         {text}
       </Text>
     </View>

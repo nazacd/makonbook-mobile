@@ -67,6 +67,7 @@ type Ctx = {
   fontSize: number;
   color: string;
   images: Record<string, PackageImage>;
+  links?: Record<string, string>;
   displayMath: boolean;
 };
 
@@ -81,7 +82,8 @@ function Figure({ imageKey, alt, ctx }: { imageKey: string; alt: string; ctx: Ct
       </Text>
     );
   }
-  const source = { uri: imageUri(img.file) };
+  // A test's pictures are files on the phone; an assessment's are links the server signs.
+  const source = { uri: ctx.links?.[imageKey] ?? imageUri(img.file) };
   return (
     <>
       <Pressable
@@ -165,6 +167,8 @@ const cells = (line: string) =>
 type RichContentProps = {
   text: string | null | undefined;
   images: Record<string, PackageImage>;
+  /** Where each picture is, by its key, when it isn't a file on the phone (assessments). */
+  links?: Record<string, string>;
   fontSize?: number;
   color?: string;
   /** Inline math at full size (answer choices). */
@@ -174,6 +178,7 @@ type RichContentProps = {
 export const RichContent = memo(function RichContent({
   text,
   images,
+  links,
   fontSize = 16,
   color: colorProp,
   displayMath = false,
@@ -181,7 +186,7 @@ export const RichContent = memo(function RichContent({
   const colors = useColors();
   if (!text) return null;
   const color = colorProp ?? colors.ink;
-  const ctx: Ctx = { fontSize, color, images, displayMath };
+  const ctx: Ctx = { fontSize, color, images, links, displayMath };
   const blocks = text.trim().split(/\n[ \t]*\n/);
   return (
     <View style={{ gap: Math.round(fontSize * 0.75) }}>

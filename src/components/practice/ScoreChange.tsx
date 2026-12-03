@@ -14,7 +14,7 @@ export function ScoreChange({ change }: { change: number }) {
   return (
     <View className="flex-row items-center" accessibilityLabel={`${change > 0 ? 'up' : 'down'} ${Math.abs(change)}`}>
       <Icon as={change > 0 ? ArrowUp : ArrowDown} size={13} strokeWidth={2.75} color={color} />
-      <Text style={{ fontFamily: fonts.displayBold, fontSize: 14, color, fontVariant: ['tabular-nums'] }} maxFontSizeMultiplier={1.2}>
+      <Text style={{ fontFamily: fonts.extraBold, fontSize: 14, color, fontVariant: ['tabular-nums'] }} maxFontSizeMultiplier={1.2}>
         {Math.abs(change)}
       </Text>
     </View>

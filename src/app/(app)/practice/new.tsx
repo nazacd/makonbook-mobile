@@ -77,7 +77,7 @@ function ResultRow({ result, group, now, first }: { result: FreshResult; group: 
         ) : (
           <View className="flex-row items-baseline gap-2">
             <ScoreChange change={change} />
-            <Text style={{ fontFamily: fonts.displayBold, fontSize: 22, lineHeight: 28, color: colors.ink, fontVariant: ['tabular-nums'] }} maxFontSizeMultiplier={1.2}>
+            <Text style={{ fontFamily: fonts.extraBold, fontSize: 22, lineHeight: 28, color: colors.ink, fontVariant: ['tabular-nums'] }} maxFontSizeMultiplier={1.2}>
               {score}
             </Text>
           </View>

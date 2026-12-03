@@ -1,9 +1,10 @@
 import { router, Stack, useLocalSearchParams } from 'expo-router';
-import { CircleAlert, CloudCheck, CloudUpload, FileQuestion, type LucideIcon } from 'lucide-react-native';
+import { CircleAlert, CloudCheck, CloudUpload, Dumbbell, FileQuestion, type LucideIcon } from 'lucide-react-native';
 import { ScrollView, View } from 'react-native';
 
+import { Button } from '@/components/Button';
 import { Icon } from '@/components/Icon';
-import { QuestionNavigatorGrid } from '@/components/QuestionNavigatorGrid';
+import { QuestionGrid } from '@/components/assessment/QuestionGrid';
 import { EmptyState, Skeleton } from '@/components/States';
 import { Text } from '@/components/Text';
 import { useColors, type Palette } from '@/design/colors';
@@ -56,20 +57,26 @@ export default function PracticeResultScreen() {
         ? { icon: CloudCheck, tone: 'good', text: 'Sent to your teachers' }
         : { icon: CloudUpload, tone: 'ink3', text: 'Sends to your teachers when you’re online' };
   const score = full ? shown.total : shown.scores[only]?.score;
+  // What the test marked wrong or left blank: it waits in the Training Hall.
+  const wrongOrBlank = sections.reduce((n, sec) => n + Math.max(0, (shown.scores[sec]?.questions ?? 0) - (shown.scores[sec]?.raw ?? 0)), 0);
 
   return (
-    <ScrollView className="flex-1 bg-brand" contentInsetAdjustmentBehavior="automatic" contentContainerStyle={{ paddingHorizontal: 20, paddingTop: 8, paddingBottom: 48, gap: 28 }}>
+    <ScrollView className="flex-1 bg-brand" contentInsetAdjustmentBehavior="automatic" contentContainerStyle={{ paddingHorizontal: 16, paddingTop: 8, paddingBottom: 48, gap: 14 }}>
       <Stack.Screen options={{ title: testName(shown.title) }} />
 
-      <View className="gap-3">
+      {/* The score, on the brand's purple in both themes: the one solid card of the page. */}
+      <View style={{ borderRadius: 24, borderCurve: 'continuous', backgroundColor: colors.primaryDeep, padding: 18, gap: 12 }}>
+        <Text variant="micro" style={{ color: 'rgba(255,255,255,0.75)' }}>
+          Estimated score
+        </Text>
         <View
           className="flex-row items-baseline gap-2.5"
           accessible
           accessibilityLabel={`Estimated ${full ? 'SAT' : SUBJECT_LABEL[only]} score ${score ?? 'unknown'} of ${full ? 1600 : 800}`}>
-          <Text style={{ fontFamily: fonts.displayBold, fontSize: 64, lineHeight: 70, color: colors.ink, fontVariant: ['tabular-nums'] }} maxFontSizeMultiplier={1.2}>
+          <Text style={{ fontFamily: fonts.extraBold, fontSize: 64, lineHeight: 70, color: '#ffffff', fontVariant: ['tabular-nums'] }} maxFontSizeMultiplier={1.2}>
             {score ?? '–'}
           </Text>
-          <Text variant="callout" style={{ color: colors.ink3 }}>
+          <Text variant="callout" style={{ color: 'rgba(255,255,255,0.75)' }}>
             of {full ? 1600 : 800}
           </Text>
         </View>
@@ -78,15 +85,15 @@ export default function PracticeResultScreen() {
             {sections.map((s, i) => {
               const sc = shown.scores[s];
               return (
-                <View key={s} className="flex-1 gap-1.5" style={i ? { borderLeftWidth: 1, borderLeftColor: colors.line, paddingLeft: 18 } : undefined}>
-                  <Text variant="subhead" style={{ color: colors.ink2 }}>
+                <View key={s} className="flex-1 gap-1.5" style={i ? { borderLeftWidth: 1, borderLeftColor: 'rgba(255,255,255,0.22)', paddingLeft: 18 } : undefined}>
+                  <Text variant="subhead" style={{ color: 'rgba(255,255,255,0.85)' }}>
                     {SUBJECT_LABEL[s]}
                   </Text>
-                  <Text style={{ fontFamily: fonts.displayBold, fontSize: 30, lineHeight: 34, color: colors.ink, fontVariant: ['tabular-nums'] }} maxFontSizeMultiplier={1.2}>
+                  <Text style={{ fontFamily: fonts.extraBold, fontSize: 30, lineHeight: 34, color: '#ffffff', fontVariant: ['tabular-nums'] }} maxFontSizeMultiplier={1.2}>
                     {sc?.score ?? '–'}
                   </Text>
                   {sc && (
-                    <Text variant="footnote" style={{ color: colors.ink3, fontVariant: ['tabular-nums'] }}>
+                    <Text variant="footnote" style={{ color: 'rgba(255,255,255,0.75)', fontVariant: ['tabular-nums'] }}>
                       {sc.raw} of {sc.questions} right
                     </Text>
                   )}
@@ -96,11 +103,11 @@ export default function PracticeResultScreen() {
           </View>
         ) : (
           <View className="flex-row items-baseline gap-2">
-            <Text variant="title3" style={{ color: colors.ink }}>
+            <Text variant="title3" style={{ color: '#ffffff' }}>
               {SUBJECT_LABEL[only]}
             </Text>
             {shown.scores[only] && (
-              <Text variant="subhead" style={{ color: colors.ink3, fontVariant: ['tabular-nums'] }}>
+              <Text variant="subhead" style={{ color: 'rgba(255,255,255,0.75)', fontVariant: ['tabular-nums'] }}>
                 {shown.scores[only]!.raw} of {shown.scores[only]!.questions} right
               </Text>
             )}
@@ -127,13 +134,13 @@ export default function PracticeResultScreen() {
           const wrong = items.filter((x) => x.outcome === 'incorrect').length;
           const blank = items.length - right - wrong;
           return (
-            <View key={`${stage.subject}-${stage.module.module}`} className="gap-3">
+            <View key={`${stage.subject}-${stage.module.module}`} style={{ gap: 12, borderRadius: 20, borderWidth: 1, borderColor: colors.line, backgroundColor: colors.surface, padding: 14 }}>
               <View className="gap-0.5">
                 <Text variant="title3" style={{ color: colors.ink, fontSize: 18, lineHeight: 23 }}>
                   {SUBJECT_LABEL[stage.subject]} · Module {stage.module.module}
                 </Text>
                 <Text variant="subhead" style={{ fontVariant: ['tabular-nums'] }}>
-                  <Text variant="subhead" style={{ color: colors.good, fontWeight: '500' }}>
+                  <Text variant="subhead" weight="semiBold" style={{ color: colors.good }}>
                     {right} right
                   </Text>
                   {wrong > 0 && (
@@ -141,7 +148,7 @@ export default function PracticeResultScreen() {
                       <Text variant="subhead" style={{ color: colors.ink3 }}>
                         {' · '}
                       </Text>
-                      <Text variant="subhead" style={{ color: colors.bad, fontWeight: '500' }}>
+                      <Text variant="subhead" weight="semiBold" style={{ color: colors.bad }}>
                         {wrong} wrong
                       </Text>
                     </>
@@ -154,10 +161,10 @@ export default function PracticeResultScreen() {
                   )}
                 </Text>
               </View>
-              <QuestionNavigatorGrid
-                variant="results"
-                items={items}
-                onPress={(position) =>
+              <QuestionGrid
+                items={items.map((item) => ({ n: item.id, state: item.outcome === 'correct' ? 'right' : item.outcome === 'incorrect' ? 'wrong' : 'blank', marked: false }))}
+                current={0}
+                onGo={(position) =>
                   router.push({
                     pathname: '/practice/review/[id]/[slot]',
                     params: { id, slot: slotKey(stage.subject, stage.module.module, position) },
@@ -173,7 +180,9 @@ export default function PracticeResultScreen() {
         </Text>
       )}
 
-      <Text variant="caption" style={{ color: colors.ink3, fontWeight: '400' }}>
+      {attempt && wrongOrBlank > 0 && <Button label="Repair them in the Training Hall" variant="tonal" icon={Dumbbell} onPress={() => router.push('/training')} />}
+
+      <Text variant="caption" weight="medium" style={{ color: colors.ink3 }}>
         Scores are an estimate from College Board’s practice tests; the real SAT adapts to you.
       </Text>
     </ScrollView>

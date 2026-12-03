@@ -31,7 +31,7 @@ export function sinceLabel(since: number, now: number): string {
 // The teacher's Practice tab: what came in since the last visit, then each
 // group with how many of its students have practised. The groups show at once
 // from the profile; each row's numbers fill in as its results arrive.
-export function TeacherPractice() {
+export function TeacherPractice({ embedded = false }: { /** Under another screen's own header: no room left for the status bar. */ embedded?: boolean }) {
   const colors = useColors();
   const insets = useSafeAreaInsets();
   const profile = useMe().data as Profile; // the signed-in layout only renders with a profile
@@ -64,7 +64,7 @@ export function TeacherPractice() {
     <ScrollView
       className="flex-1 bg-brand"
       contentInsetAdjustmentBehavior="automatic"
-      contentContainerStyle={{ paddingTop: insets.top + 16, paddingBottom: 32, paddingHorizontal: 20 }}
+      contentContainerStyle={{ paddingTop: (embedded ? 0 : insets.top) + 16, paddingBottom: 32, paddingHorizontal: 20 }}
       refreshControl={
         <RefreshControl
           refreshing={pulling}
