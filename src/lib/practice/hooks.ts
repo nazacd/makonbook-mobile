@@ -110,6 +110,7 @@ export function useRefreshLocal() {
 export function useDownloadTest() {
   const person = usePerson();
   const refresh = useRefreshLocal();
+  const queryClient = useQueryClient();
   const [progress, setProgress] = useState<{ done: number; total: number } | null>(null);
   const mutation = useMutation({
     mutationFn: async (code: string) => {
@@ -123,9 +124,11 @@ export function useDownloadTest() {
       await saveDownload(person, { code, title: pkg.title, version: pkg.version, bytes, at: new Date().toISOString() });
       return pkg;
     },
-    onSettled: () => {
+    onSettled: (_pkg, _error, code) => {
       setProgress(null);
       refresh();
+      // A result opened before the download cached "not on the phone".
+      queryClient.invalidateQueries({ queryKey: ['practice-package', code] });
     },
   });
   return { ...mutation, progress };
@@ -134,12 +137,16 @@ export function useDownloadTest() {
 export function useRemoveDownload() {
   const person = usePerson();
   const refresh = useRefreshLocal();
+  const queryClient = useQueryClient();
   return useMutation({
     mutationFn: async (code: string) => {
       await forgetDownload(person, code);
       removePackages(code);
     },
-    onSettled: refresh,
+    onSettled: (_data, _error, code) => {
+      refresh();
+      queryClient.invalidateQueries({ queryKey: ['practice-package', code] });
+    },
   });
 }
 
@@ -175,12 +182,15 @@ export function useUploadAttempts(enabled: boolean) {
           await markUploaded(person, server);
           sent++;
         } catch (e) {
-          if (e instanceof ApiError && (e.code === 'invalid_attempt' || e.code === 'attempt_id_taken')) {
-            await markRejected(person, a.id, e.message);
-          } else {
-            online = false; // offline or the server is down: try again later
+          if (!(e instanceof ApiError) || e.transient || e.status === 401 || e.status === 429) {
+            online = false; // offline, signed out or the server is busy: try again later
             break;
           }
+          // The account can't send it yet (no phone proven, or a test for
+          // enrolled students): keep it for later, and go on with the rest.
+          if (e.code === 'phone_required' || e.code === 'enrolled_only') continue;
+          // Anything else the server refuses can't become valid: keep it, don't send it again.
+          await markRejected(person, a.id, e.message);
         }
       }
       let added = 0;
@@ -197,6 +207,8 @@ export function useUploadAttempts(enabled: boolean) {
         refresh();
         queryClient.invalidateQueries({ queryKey: ['practice-mine'] });
       }
+      // A finished test earns XP on the server.
+      if (sent > 0) queryClient.invalidateQueries({ queryKey: ['gamification'] });
       return pending.length - sent;
     },
   });

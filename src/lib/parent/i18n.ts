@@ -11,7 +11,7 @@ const uz = {
   forParents: 'Ota-onalar uchun',
   codeTitle: 'Farzandingiz kodi',
   codeIntro:
-    'Farzandingizning 5 xonali ota-ona kodini kiriting. Farzandingiz uni ilovadagi «Profile» bo‘limida ko‘radi, yoki kodni ofisdan so‘rashingiz mumkin.',
+    'Farzandingizning 5 xonali ota-ona kodini kiriting. Farzandingiz uni ilovadagi «Me» bo‘limida ko‘radi, yoki kodni ofisdan so‘rashingiz mumkin.',
   codeLabel: 'Kod',
   enter: 'Kirish',
   wrongCode: 'Bu kod bilan o‘quvchi topilmadi. Raqamlarni tekshiring.',
@@ -89,7 +89,7 @@ const ru: Strings = {
   forParents: 'Для родителей',
   codeTitle: 'Код ребёнка',
   codeIntro:
-    'Введите 5-значный родительский код вашего ребёнка. Ребёнок видит его в приложении в разделе «Profile», или код можно узнать в офисе.',
+    'Введите 5-значный родительский код вашего ребёнка. Ребёнок видит его в приложении в разделе «Me», или код можно узнать в офисе.',
   codeLabel: 'Код',
   enter: 'Войти',
   wrongCode: 'Ученик с таким кодом не найден. Проверьте цифры.',

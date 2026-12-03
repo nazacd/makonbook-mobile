@@ -80,7 +80,7 @@ export function MarkSheet({ mark, busy, error, onChoose, onClose }: MarkSheetPro
                     backgroundColor: current ? colors.surface2 : pressed ? colors.line : 'transparent',
                   })}>
                   {icon && tone ? <Icon as={icon} size={20} color={colors[tone]} /> : <View style={{ width: 20 }} />}
-                  <Text variant="body" className="flex-1" style={{ color: colors.ink, fontWeight: current ? '600' : '400' }}>
+                  <Text variant="body" weight={current ? 'bold' : 'medium'} className="flex-1" style={{ color: colors.ink }}>
                     {MARK_LABEL[state]}
                   </Text>
                   <View

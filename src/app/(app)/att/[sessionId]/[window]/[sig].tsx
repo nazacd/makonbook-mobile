@@ -16,7 +16,7 @@ export default function CheckInLink() {
   if (!code) {
     return (
       <View className="flex-1 justify-center gap-4 bg-brand px-6">
-        <Notice tone="error" title="Not a valid code" message="This link isn’t a MakonBook attendance code." />
+        <Notice tone="error" title="Not a valid code" message="This link isn’t a SATMAKON attendance code." />
         <Button label="Done" onPress={done} />
       </View>
     );

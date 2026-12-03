@@ -1,9 +1,14 @@
 import { Stack, useLocalSearchParams } from 'expo-router';
-import { CalendarX, Check, Clock, X, type LucideIcon } from 'lucide-react-native';
 import { RefreshControl, ScrollView, View } from 'react-native';
 
 import { attendanceBand } from '@/components/AttendanceBar';
-import { Icon } from '@/components/Icon';
+import { Card } from '@/components/Card';
+import { Chip } from '@/components/Chip';
+import type { ChipTone } from '@/components/Chip.types';
+import { ListRow } from '@/components/ListRow';
+import { ProgressBar } from '@/components/Progress';
+import { Section } from '@/components/Section';
+import { Stat } from '@/components/Stat';
 import { MARK_LABEL } from '@/components/StateChip';
 import { EmptyState, ErrorState, Skeleton } from '@/components/States';
 import { Text } from '@/components/Text';
@@ -28,14 +33,10 @@ function byMonth(days: GroupAttendance['days']) {
   return out;
 }
 
-const MARK: Record<GroupAttendance['days'][number]['state'], { icon: LucideIcon; tone: keyof Palette }> = {
-  present: { icon: Check, tone: 'ink3' },
-  late: { icon: Clock, tone: 'watch' },
-  absent: { icon: X, tone: 'bad' },
-};
+const TONE: Record<GroupAttendance['days'][number]['state'], ChipTone> = { present: 'good', late: 'watch', absent: 'bad' };
 
-// A class's own screen: how attendance adds up, then every lesson. The figure
-// is coloured by its band; only lateness and absences get a line of their own.
+// A class's own screen: how attendance adds up, then every lesson by month,
+// each with its mark.
 export default function MyAttendanceScreen() {
   const colors = useColors();
   const { groupId } = useLocalSearchParams<{ groupId: string }>();
@@ -45,68 +46,41 @@ export default function MyAttendanceScreen() {
 
   return (
     <ScrollView
-      className="flex-1 bg-brand"
+      style={{ flex: 1, backgroundColor: colors.bg }}
       contentInsetAdjustmentBehavior="automatic"
-      contentContainerStyle={{ paddingHorizontal: 20, paddingTop: 12, paddingBottom: 48, gap: 36 }}
-      refreshControl={
-        <RefreshControl
-          refreshing={query.isRefetching}
-          onRefresh={() => query.refetch()}
-          tintColor={colors.ink2}
-          colors={[colors.ink]}
-          progressBackgroundColor={colors.surface}
-        />
-      }>
+      contentContainerStyle={{ paddingHorizontal: 16, paddingTop: 12, paddingBottom: 48, gap: 20 }}
+      refreshControl={<RefreshControl refreshing={query.isRefetching} onRefresh={() => query.refetch()} tintColor={colors.ink2} colors={[colors.accent]} progressBackgroundColor={colors.surface} />}>
       <Stack.Screen options={{ title }} />
 
       {query.isPending ? (
-        <View className="gap-3">
-          <Skeleton width={120} height={40} />
-          <Skeleton width="60%" />
-          <View style={{ height: 24 }} />
+        <View style={{ gap: 12 }}>
+          <Skeleton height={150} radius={20} />
           {[0, 1, 2].map((i) => (
-            <Skeleton key={i} height={20} />
+            <Skeleton key={i} height={48} radius={12} />
           ))}
         </View>
-      ) : query.isError ? (
-        <ErrorState
-          title="Couldn’t load your attendance"
-          message={describeError(query.error)}
-          onRetry={() => query.refetch()}
-          retrying={query.isFetching}
-        />
+      ) : query.isError && !query.data ? (
+        <ErrorState title="Couldn’t load your attendance" message={describeError(query.error)} onRetry={() => query.refetch()} retrying={query.isFetching} />
       ) : !group || group.days.length === 0 ? (
-        <EmptyState icon={CalendarX} title="No lessons yet" message="Your lessons in this group appear here once they have taken place." />
+        <View style={{ paddingTop: 32 }}>
+          <EmptyState picture="emptyClasses" title="No lessons yet" message="Your lessons in this group appear here once they have taken place." />
+        </View>
       ) : (
         <>
           <Overview group={group} />
           {byMonth(group.days).map((month) => (
-            <View key={month.title} className="gap-1">
-              <Text variant="title3" style={{ color: colors.ink, marginBottom: 6 }} accessibilityRole="header">
-                {month.title}
-              </Text>
-              {month.days.map((d, i) => {
-                const mark = MARK[d.state];
-                return (
-                  <View
-                    key={d.date}
-                    className="flex-row items-center gap-3"
-                    style={{ minHeight: 48, borderTopWidth: i > 0 ? 1 : 0, borderTopColor: colors.line }}
-                    accessible
-                    accessibilityLabel={`${formatDate(d.date)}: ${MARK_LABEL[d.state]}`}>
-                    <Text variant="body" className="flex-1" style={{ color: colors.ink }}>
-                      {formatDate(d.date)}
-                    </Text>
-                    <Icon as={mark.icon} size={16} color={colors[mark.tone]} strokeWidth={2} />
-                    <Text variant="subhead" style={{ color: d.state === 'present' ? colors.ink2 : colors[mark.tone], fontWeight: d.state === 'present' ? '400' : '600' }}>
-                      {MARK_LABEL[d.state]}
-                    </Text>
-                  </View>
-                );
-              })}
-            </View>
+            <Section key={month.title} title={month.title}>
+              {month.days.map((d, i) => (
+                <ListRow key={d.date} label={formatDate(d.date)} separator={i > 0} accessory={
+                    <View>
+                      <Chip label={MARK_LABEL[d.state]} tone={TONE[d.state]} />
+                    </View>
+                  }
+                />
+              ))}
+            </Section>
           ))}
-          <Text variant="footnote" style={{ color: colors.ink3 }}>
+          <Text variant="footnote" style={{ color: colors.ink3, textAlign: 'center' }}>
             Something wrong? Ask your teacher.
           </Text>
         </>
@@ -115,29 +89,30 @@ export default function MyAttendanceScreen() {
   );
 }
 
-// Only the figure, in its band colour, with the Classes bar under it, larger.
-// The lessons below say which were missed.
+// The figure in its band's colour with its bar, then how the lessons split.
 function Overview({ group }: { group: GroupAttendance }) {
   const colors = useColors();
-  const { lessons, present, late } = group.summary;
+  const { lessons, present, late, absent } = group.summary;
   const rate = (present + late) / lessons;
   const band = attendanceBand(rate);
   const tone: keyof Palette = band === 'bad' ? 'bad' : band === 'watch' ? 'watch' : 'good';
-  const fill: keyof Palette = band === 'bad' ? 'fillBad' : band === 'watch' ? 'fillWatch' : 'fillGood';
   const pct = Math.round(rate * 100);
   return (
-    <View>
-      <View accessible accessibilityLabel={`Attendance ${pct}%`}>
-        <Text style={{ fontFamily: fonts.displayBold, fontSize: 56, lineHeight: 62, color: colors[tone], fontVariant: ['tabular-nums'] }} maxFontSizeMultiplier={1.2}>
+    <Card tint="orange">
+      <View accessible accessibilityLabel={`Attendance ${pct}%, ${present + late} of ${lessons} lessons`} style={{ gap: 10 }}>
+        <Text style={{ fontFamily: fonts.extraBold, fontSize: 48, lineHeight: 54, letterSpacing: -1.4, color: colors[tone], fontVariant: ['tabular-nums'] }} maxFontSizeMultiplier={1.2}>
           {pct}%
         </Text>
-        <View style={{ width: 160, height: 10, borderRadius: 5, backgroundColor: colors.track, overflow: 'hidden', marginTop: 10 }}>
-          <View style={{ width: `${pct}%`, height: 10, borderRadius: 5, backgroundColor: colors[fill] }} />
-        </View>
+        <ProgressBar value={rate} height={10} fill={band === 'bad' ? 'fillBad' : band === 'watch' ? 'fillWatch' : 'fillGood'} />
       </View>
-      <Text variant="caption" selectable style={{ color: colors.ink3, marginTop: 14 }}>
+      <View style={{ flexDirection: 'row', gap: 28, marginTop: 16 }}>
+        <Stat value={present + late} label={`of ${lessons} attended`} size={22} />
+        <Stat value={late} label="late" size={22} color={late > 0 ? colors.watch : undefined} />
+        <Stat value={absent} label="absent" size={22} color={absent > 0 ? colors.bad : undefined} />
+      </View>
+      <Text variant="caption" weight="medium" selectable style={{ color: colors.ink3, marginTop: 14 }}>
         {group.group_name}
       </Text>
-    </View>
+    </Card>
   );
 }

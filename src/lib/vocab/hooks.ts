@@ -2,7 +2,7 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import * as Crypto from 'expo-crypto';
 import type { Card, Grade } from 'ts-fsrs';
 
-import { api } from '@/lib/api/client';
+import { api, ApiError } from '@/lib/api/client';
 import { usePerson } from '@/lib/practice/hooks';
 
 import { appendLog, downloadImages, hasImage, readDeck, readLog, writeDeck } from './files';
@@ -121,12 +121,30 @@ export function useVocabSync(enabled: boolean) {
         const waiting = new Set(pending);
         const log = await readLog(person);
         const toSend = log.filter((r) => waiting.has(r.id));
+        const refused = (e: unknown) => e instanceof ApiError && e.code === 'invalid_reviews';
         for (let i = 0; i < toSend.length; i += CHUNK) {
           const batch = toSend.slice(i, i + CHUNK);
-          await api.post('/v1/vocab/reviews', { reviews: batch });
+          try {
+            await api.post('/v1/vocab/reviews', { reviews: batch });
+          } catch (e) {
+            if (!refused(e)) throw e;
+            // The server refuses a whole batch for one review it won't take.
+            // Send them one by one and let go of the refused ones, so they
+            // don't hold back everything rated after them. (A refused review
+            // stays in this phone's log: other phones never learn of it.)
+            for (const r of batch) {
+              try {
+                await api.post('/v1/vocab/reviews', { reviews: [r] });
+              } catch (one) {
+                if (!refused(one)) throw one;
+              }
+            }
+          }
           for (const r of batch) waiting.delete(r.id);
           await savePending(person, pending.filter((id) => waiting.has(id)));
         }
+        // Reviews earn XP on the server.
+        queryClient.invalidateQueries({ queryKey: ['gamification'] });
         // Ids with no log line (a cut-short write) can't be sent.
         await savePending(person, []);
       });

@@ -1,0 +1,5 @@
+makonbook-api f27cf866b35ef7395061adf5fe4f981bad4cdca6 (2026-11-26)
++ changes on its main not committed yet (2026-11-27): coming back into the phone app
+  (return=app, web_origin), DELETE /v1/me, POST /v1/auth/apple
++ changes on its main not committed yet (2026-11-30): onboarding takes `placement` (the phone's quick
+  check), GET /v1/universities and /v1/universities/{id} need no sign-in

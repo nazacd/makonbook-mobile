@@ -2,13 +2,20 @@
   "expo": {
     "name": "MakonBook",
     "slug": "makonbook-mobile",
-    "version": "1.0.0",
+    "version": "1.1.0",
     "icon": "./assets/app-icon.png",
     "orientation": "portrait",
     "scheme": "makonbookmobile",
     "userInterfaceStyle": "automatic",
-    "backgroundColor": "#f5efe3",
-    "ios": {},
+    "backgroundColor": "#fbfbfb",
+    "ios": {
+      "bundleIdentifier": "uz.makonbook.app",
+      "supportsTablet": false,
+      "usesAppleSignIn": true,
+      "config": {
+        "usesNonExemptEncryption": false
+      }
+    },
     "android": {
       "adaptiveIcon": {
         "foregroundImage": "./assets/app-icon.png",
@@ -34,11 +41,11 @@
       [
         "expo-splash-screen",
         {
-          "backgroundColor": "#f5efe3",
+          "backgroundColor": "#fbfbfb",
           "image": "./assets/makonbook-icon.png",
           "imageWidth": 140,
           "dark": {
-            "backgroundColor": "#0b1a2a",
+            "backgroundColor": "#161618",
             "image": "./assets/makonbook-icon.png"
           }
         }
@@ -49,6 +56,7 @@
         "expo-camera",
         {
           "cameraPermission": "MakonBook uses the camera to scan your teacher’s attendance code.",
+          "microphonePermission": false,
           "recordAudioAndroid": false
         }
       ],
@@ -56,11 +64,19 @@
         "expo-font",
         {
           "fonts": [
-            "node_modules/@expo-google-fonts/bitter/600SemiBold/Bitter_600SemiBold.ttf",
-            "node_modules/@expo-google-fonts/bitter/700Bold/Bitter_700Bold.ttf"
+            "node_modules/@expo-google-fonts/nunito/500Medium/Nunito_500Medium.ttf",
+            "node_modules/@expo-google-fonts/nunito/500Medium_Italic/Nunito_500Medium_Italic.ttf",
+            "node_modules/@expo-google-fonts/nunito/600SemiBold/Nunito_600SemiBold.ttf",
+            "node_modules/@expo-google-fonts/nunito/700Bold/Nunito_700Bold.ttf",
+            "node_modules/@expo-google-fonts/nunito/700Bold_Italic/Nunito_700Bold_Italic.ttf",
+            "node_modules/@expo-google-fonts/nunito/800ExtraBold/Nunito_800ExtraBold.ttf",
+            "assets/fonts/Mojang-Regular.ttf",
+            "assets/fonts/Mojang-Bold.ttf"
           ]
         }
-      ]
+      ],
+      "expo-image",
+      "expo-apple-authentication"
     ],
     "experiments": {
       "typedRoutes": true,

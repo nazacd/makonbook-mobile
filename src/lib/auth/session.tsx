@@ -1,11 +1,13 @@
 import { useQueryClient } from '@tanstack/react-query';
 import { createContext, use, useEffect, useState, type ReactNode } from 'react';
 
+import { deleteMyAccount } from '@/lib/api/accounts';
 import { api, setAuthToken, setUnauthorizedHandler } from '@/lib/api/client';
-import type { LoginResponse } from '@/lib/api/types';
+import type { LoginResponse, Profile } from '@/lib/api/types';
 import { meQueryKey } from '@/lib/api/queries';
 import { deleteSaved, keepSaved, restoreSaved } from '@/lib/api/saved';
 import { getDeviceId } from './device';
+import { erasePerson } from './erase';
 import { deleteItem, getItem, setItem } from './secure-storage';
 
 const TOKEN_KEY = 'makonbook.session_token';
@@ -15,7 +17,19 @@ export type AuthStatus = 'loading' | 'signedOut' | 'signedIn';
 type AuthContextValue = {
   status: AuthStatus;
   signIn: (login: string, password: string) => Promise<void>;
+  /**
+   * Signs in with an answer the server already gave: an email code, a Google
+   * or Telegram ticket, a new account, a reset password, or a proven phone
+   * number that belonged to another account (the session moves to it).
+   */
+  adopt: (login: LoginResponse) => Promise<void>;
   signOut: () => Promise<void>;
+  /**
+   * Deletes the signed-in person's own account for good (an account made
+   * here, never the school's), then what this phone kept of it. Throws what
+   * the server answered when it refuses.
+   */
+  deleteAccount: () => Promise<void>;
 };
 
 const AuthContext = createContext<AuthContextValue | null>(null);
@@ -61,13 +75,20 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   });
 
   async function signIn(login: string, password: string) {
-    const response = await api.post<LoginResponse>('/v1/auth/login', {
-      login: login.trim(),
-      password,
-      device_id: await getDeviceId(),
-    });
+    await adopt(
+      await api.post<LoginResponse>('/v1/auth/login', {
+        login: login.trim(),
+        password,
+        device_id: await getDeviceId(),
+      }),
+    );
+  }
+
+  async function adopt(response: LoginResponse) {
     await setItem(TOKEN_KEY, response.token);
     setAuthToken(response.token);
+    // Someone else's cached answers must not show under the new session.
+    queryClient.removeQueries({ predicate: (query) => query.queryKey[0] !== meQueryKey[0] && query.queryKey[0] !== 'app-config' });
     queryClient.setQueryData(meQueryKey, response.user);
     setStatus('signedIn');
   }
@@ -79,7 +100,16 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     await forget();
   }
 
-  return <AuthContext value={{ status, signIn, signOut }}>{children}</AuthContext>;
+  async function deleteAccount() {
+    const me = queryClient.getQueryData<Profile>(meQueryKey);
+    await deleteMyAccount();
+    // The account is gone: nothing of it stays on the phone either. No
+    // sign-out call, the server ended every session with it.
+    if (me) await erasePerson(`${me.kind}-${me.id}`).catch(() => {});
+    await forget();
+  }
+
+  return <AuthContext value={{ status, signIn, adopt, signOut, deleteAccount }}>{children}</AuthContext>;
 }
 
 export function useAuth(): AuthContextValue {

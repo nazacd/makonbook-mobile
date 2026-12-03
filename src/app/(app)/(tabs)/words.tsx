@@ -1,9 +1,6 @@
 import { StudentWords } from '@/components/vocab/StudentWords';
-import { TeacherWords } from '@/components/vocab/TeacherWords';
-import { useMe } from '@/lib/api/queries';
 
-// Vocabulary: students study words, teachers follow their groups' progress.
+// Vocabulary, for students. (Teachers follow their groups' progress under Groups.)
 export default function WordsTab() {
-  const kind = useMe().data?.kind;
-  return kind === 'teacher' ? <TeacherWords /> : <StudentWords />;
+  return <StudentWords />;
 }

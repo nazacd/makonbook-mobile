@@ -1,19 +1,20 @@
 import { router, useFocusEffect, useIsFocused, useLocalSearchParams } from 'expo-router';
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
-import { Alert, AppState, Modal, Pressable, ScrollView, View } from 'react-native';
+import { AppState, ScrollView, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import { Bookmark, Calculator, House } from 'lucide-react-native';
+import { Calculator, Check, House } from 'lucide-react-native';
 
-import { AnswerChoice } from '@/components/AnswerChoice';
-import { BottomNavBar } from '@/components/BottomNavBar';
+import { BarButton, BarIcon, QuestionListSheet, QuestionStrip, TestBottomBar, TestClock, TestTopBar } from '@/components/assessment/chrome';
+import { Choice } from '@/components/assessment/Choice';
+import type { NavItem } from '@/components/assessment/QuestionGrid';
+import { Button } from '@/components/Button';
 import { CalculatorWidget } from '@/components/CalculatorWidget';
 import { GridInInput } from '@/components/GridInInput';
-import { Icon } from '@/components/Icon';
+import { MathText, onlyFormula } from '@/components/MathText';
 import { QuestionCard } from '@/components/QuestionCard';
-import { QuestionNavigatorGrid } from '@/components/QuestionNavigatorGrid';
 import { FixedTextScale, Text } from '@/components/Text';
 import { useColors } from '@/design/colors';
-import { Timer } from '@/components/Timer';
+import { confirm } from '@/lib/confirm';
 import { useGoHome } from '@/lib/navigation';
 import { useSession } from '@/lib/session-context';
 import { useRemainingTime } from '@/lib/timer';
@@ -24,6 +25,9 @@ const OPTION_LETTERS: OptionLetter[] = ['A', 'B', 'C', 'D'];
 /** How often elapsed time is saved while the test is on screen. */
 const PERSIST_INTERVAL_MS = 5000;
 
+// The Level Check being taken: one question at a time on the test screens'
+// paper, framed like every other test (components/assessment/chrome). The
+// session, the clock and the scoring are the placement test's own, unchanged.
 export default function TestRunnerScreen() {
   const colors = useColors();
   const { subject } = useLocalSearchParams<{ subject: PlacementSubject }>();
@@ -31,8 +35,9 @@ export default function TestRunnerScreen() {
   const isFocused = useIsFocused();
   const { remainingMs, isExpired } = useRemainingTime(state.startTimestamp, isFocused);
 
-  const [showNavigator, setShowNavigator] = useState(false);
-  const [showReviewGrid, setShowReviewGrid] = useState(false);
+  const [showList, setShowList] = useState(false);
+  // The cross-out tool: while on, every choice has a button that strikes it out.
+  const [crossOut, setCrossOut] = useState(false);
   const [showCalculator, setShowCalculator] = useState(false);
   const [submitting, setSubmitting] = useState(false);
   const pausedAtRef = useRef<number | null>(null);
@@ -44,7 +49,6 @@ export default function TestRunnerScreen() {
 
   const total = state.questions.length;
   const question = state.questions[state.currentIndex];
-  const isFirst = state.currentIndex === 0;
   const isLast = state.currentIndex === total - 1;
 
   useEffect(() => {
@@ -119,14 +123,18 @@ export default function TestRunnerScreen() {
 
   const goHome = useGoHome();
   const handleExit = () => {
-    Alert.alert('Leave test?', 'Your progress is saved and the timer will pause until you return.', [
-      { text: 'Cancel', style: 'cancel' },
-      { text: 'Leave', style: 'destructive', onPress: goHome },
-    ]);
+    confirm({
+      title: 'Leave the test?',
+      message: 'Your answers are saved and the clock stops until you come back.',
+      confirm: 'Leave',
+      cancel: 'Stay',
+      destructive: true,
+      onConfirm: goHome,
+    });
   };
 
   if (state.status !== 'in-progress' || !question) {
-    return <View className="flex-1 bg-brand" />;
+    return <View style={{ flex: 1, backgroundColor: colors.paper }} />;
   }
 
   const answerValue = state.answers[question.id];
@@ -136,148 +144,84 @@ export default function TestRunnerScreen() {
   const answeredCount = state.questions.filter((q) => state.answers[q.id] != null && state.answers[q.id] !== '').length;
   const markedCount = state.marked.length;
 
+  const blank = total - answeredCount;
+  const items: NavItem[] = state.questions.map((q, index) => ({ n: index + 1, state: state.answers[q.id] != null && state.answers[q.id] !== '' ? 'answered' : 'blank', marked: state.marked.includes(q.id) }));
+  const closeList = () => setShowList(false);
+  const askSubmit = () =>
+    confirm({
+      title: 'Submit the test?',
+      message: `${blank === 0 ? 'Every question is answered.' : blank === 1 ? 'One question is blank.' : `${blank} questions are blank.`} Answers can’t be changed afterwards.`,
+      confirm: 'Submit',
+      cancel: 'Keep working',
+      onConfirm: handleSubmit,
+    });
+
   // Laid out for fixed sizes, like the paper test: ignores the phone's font size.
   return (
     <FixedTextScale>
-      <View className="flex-1 bg-brand">
+      <View style={{ flex: 1, backgroundColor: colors.paper }}>
         <SafeAreaView style={{ flex: 1 }} edges={['top', 'left', 'right']}>
-          <View className="flex-1">
-            <View className="flex-row items-center border-b border-line bg-brand px-2">
-              <Pressable onPress={handleExit} hitSlop={10} className="p-2">
-                <Icon as={House} size={20} />
-              </Pressable>
-              <View className="flex-1">
-                <Timer remainingMs={remainingMs} />
-              </View>
-              {subject === 'math' ? (
-                <Pressable onPress={() => setShowCalculator((prev) => !prev)} hitSlop={10} className="p-2">
-                  <Icon as={Calculator} size={20} />
-                </Pressable>
-              ) : null}
-              <Pressable onPress={() => toggleMark(question.id)} hitSlop={10} className="p-2">
-                <Icon as={Bookmark} size={20} color={marked ? colors.fillWatch : colors.ink} fill={marked ? colors.fillWatch : 'none'} />
-              </Pressable>
-            </View>
+          <View style={{ flex: 1 }}>
+            <TestTopBar
+              left={<BarIcon icon={House} label="Leave the test: it is saved, and the clock pauses" onPress={handleExit} />}
+              center={<TestClock remainingMs={remainingMs} />}
+              right={subject === 'math' && <BarIcon icon={Calculator} label="Calculator" selected={showCalculator} onPress={() => setShowCalculator((prev) => !prev)} />}
+            />
 
-            <ScrollView className="flex-1">
-              <View className="gap-4 p-4">
-                <Text className="text-sm text-ink-3">
-                  Question {state.currentIndex + 1} of {total}
-                </Text>
+            <ScrollView key={question.id} style={{ flex: 1 }} contentContainerStyle={{ padding: 16, paddingBottom: 32, gap: 16 }} keyboardShouldPersistTaps="handled">
+              <QuestionStrip n={state.currentIndex + 1} total={total} marked={marked} onMark={() => toggleMark(question.id)} crossOut={question.options ? crossOut : undefined} onCrossOut={() => setCrossOut((v) => !v)} />
+              <QuestionCard question={question} />
 
-                <QuestionCard question={question} />
-
-                {question.options ? (
-                  <View className="gap-3">
-                    {OPTION_LETTERS.map((letter) => (
-                      <AnswerChoice
-                        key={letter}
-                        letter={letter}
-                        text={question.options![letter]}
-                        selected={answerValue === letter}
-                        eliminated={eliminatedLetters.includes(letter)}
-                        onSelect={() => setAnswer(question.id, letter)}
-                        onToggleEliminate={() => toggleEliminated(question.id, letter)}
-                      />
-                    ))}
-                  </View>
-                ) : (
-                  <GridInInput
-                    value={answerValue == null ? '' : String(answerValue)}
-                    onChange={(value) => setAnswer(question.id, value)}
-                  />
-                )}
-              </View>
+              {question.options ? (
+                <View style={{ gap: 10 }} accessibilityRole="radiogroup" accessibilityLabel="Answer choices">
+                  {OPTION_LETTERS.map((letter) => (
+                    <Choice
+                      key={letter}
+                      letter={letter}
+                      content={<MathText text={question.options![letter]} className="text-ink" fontSize={onlyFormula(question.options![letter]) ? 19 : 16} />}
+                      selected={answerValue === letter}
+                      eliminated={eliminatedLetters.includes(letter)}
+                      crossOut={crossOut}
+                      onSelect={() => setAnswer(question.id, letter)}
+                      onToggleEliminate={() => toggleEliminated(question.id, letter)}
+                    />
+                  ))}
+                </View>
+              ) : (
+                <View style={{ gap: 8 }}>
+                  <Text variant="micro" style={{ color: colors.ink3 }}>
+                    Your answer
+                  </Text>
+                  <GridInInput value={answerValue == null ? '' : String(answerValue)} onChange={(value) => setAnswer(question.id, value)} />
+                </View>
+              )}
             </ScrollView>
 
-            <BottomNavBar
-              onBack={isFirst ? undefined : () => goto(state.currentIndex - 1)}
-              backDisabled={isFirst}
-              onNext={isLast ? () => setShowReviewGrid(true) : () => goto(state.currentIndex + 1)}
-              nextLabel={isLast ? 'Review & Submit' : 'Next'}
-              centerSlot={
-                <Pressable onPress={() => setShowNavigator(true)}>
-                  <Text className="text-sm font-medium text-ink">
-                    Question {state.currentIndex + 1} of {total}
-                  </Text>
-                </Pressable>
-              }
+            <TestBottomBar
+              index={state.currentIndex}
+              total={total}
+              answered={answeredCount}
+              onBack={() => goto(state.currentIndex - 1)}
+              onList={() => setShowList(true)}
+              next={isLast ? <BarButton label="Review" primary onPress={() => setShowList(true)} /> : <BarButton label="Next" primary onPress={() => goto(state.currentIndex + 1)} />}
             />
           </View>
         </SafeAreaView>
 
-        <Modal visible={showNavigator} animationType="slide" onRequestClose={() => setShowNavigator(false)}>
-          <View className="flex-1 bg-brand">
-            <SafeAreaView style={{ flex: 1 }}>
-              <View className="flex-1 gap-4 p-4">
-                <View className="flex-row items-center justify-between">
-                  <Text className="text-lg font-semibold text-ink">Questions</Text>
-                  <Pressable onPress={() => setShowNavigator(false)} hitSlop={8}>
-                    <Text className="text-base font-medium text-accent">Close</Text>
-                  </Pressable>
-                </View>
-                <ScrollView>
-                  <QuestionNavigatorGrid
-                    variant="progress"
-                    items={state.questions.map((q, index) => ({
-                      id: q.id,
-                      current: index === state.currentIndex,
-                      answered: state.answers[q.id] != null && state.answers[q.id] !== '',
-                      marked: state.marked.includes(q.id),
-                    }))}
-                    onPress={(id) => {
-                      const index = state.questions.findIndex((q) => q.id === id);
-                      if (index >= 0) goto(index);
-                      setShowNavigator(false);
-                    }}
-                  />
-                </ScrollView>
-              </View>
-            </SafeAreaView>
-          </View>
-        </Modal>
-
-        <Modal visible={showReviewGrid} animationType="slide" onRequestClose={() => setShowReviewGrid(false)}>
-          <View className="flex-1 bg-brand">
-            <SafeAreaView style={{ flex: 1 }}>
-              <View className="flex-1 gap-4 p-4">
-                <View className="flex-row items-center justify-between">
-                  <Text className="text-lg font-semibold text-ink">Review before submitting</Text>
-                  <Pressable onPress={() => setShowReviewGrid(false)} hitSlop={8}>
-                    <Text className="text-base font-medium text-accent">Close</Text>
-                  </Pressable>
-                </View>
-                <View className="flex-row gap-4">
-                  <Text className="text-sm text-ink-2">Answered: {answeredCount}</Text>
-                  <Text className="text-sm text-ink-2">Unanswered: {total - answeredCount}</Text>
-                  <Text className="text-sm text-ink-2">Marked: {markedCount}</Text>
-                </View>
-                <ScrollView className="flex-1">
-                  <QuestionNavigatorGrid
-                    variant="progress"
-                    items={state.questions.map((q, index) => ({
-                      id: q.id,
-                      current: index === state.currentIndex,
-                      answered: state.answers[q.id] != null && state.answers[q.id] !== '',
-                      marked: state.marked.includes(q.id),
-                    }))}
-                    onPress={(id) => {
-                      const index = state.questions.findIndex((q) => q.id === id);
-                      if (index >= 0) goto(index);
-                      setShowReviewGrid(false);
-                    }}
-                  />
-                </ScrollView>
-                <Pressable
-                  onPress={handleSubmit}
-                  disabled={submitting}
-                  className={`items-center rounded-xl bg-primary py-4 ${submitting ? 'opacity-50' : ''}`}>
-                  <Text className="text-lg font-semibold text-on-primary">{submitting ? 'Submitting…' : 'Submit Test'}</Text>
-                </Pressable>
-              </View>
-            </SafeAreaView>
-          </View>
-        </Modal>
+        {/* Every question, and the way to hand the test in. */}
+        <QuestionListSheet
+          visible={showList}
+          title={`${subject === 'math' ? 'Math' : 'English'} Level Check`}
+          subtitle={`${answeredCount}/${total} answered${markedCount ? ` · ${markedCount} for review` : ''}`}
+          items={items}
+          current={state.currentIndex + 1}
+          onGo={(n) => {
+            goto(n - 1);
+            closeList();
+          }}
+          onClose={closeList}
+          footer={<Button label={submitting ? 'Submitting…' : 'Submit the test'} icon={Check} onPress={askSubmit} loading={submitting} />}
+        />
 
         <CalculatorWidget visible={showCalculator} onClose={() => setShowCalculator(false)} />
       </View>

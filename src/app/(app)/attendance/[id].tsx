@@ -2,20 +2,27 @@ import { Stack, useLocalSearchParams } from 'expo-router';
 import { useKeepAwake } from 'expo-keep-awake';
 import { Check, CircleDashed, Clock, Lock, Pencil, X, type LucideIcon } from 'lucide-react-native';
 import { useState } from 'react';
-import { Alert, Pressable, ScrollView, View } from 'react-native';
+import { ScrollView, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { Avatar } from '@/components/Avatar';
 import { Button } from '@/components/Button';
+import { Card } from '@/components/Card';
+import { Chip } from '@/components/Chip';
+import type { ChipTone } from '@/components/Chip.types';
 import { FullScreenQR } from '@/components/FullScreenQR';
 import { Icon } from '@/components/Icon';
 import { MarkSheet } from '@/components/MarkSheet';
 import { Notice } from '@/components/Notice';
+import { ProgressBar } from '@/components/Progress';
 import { RotatingQR } from '@/components/RotatingQR';
+import { Stat } from '@/components/Stat';
 import { MARK_LABEL } from '@/components/StateChip';
 import { ErrorState, Skeleton } from '@/components/States';
+import { Tappable } from '@/components/Tappable';
 import { Text } from '@/components/Text';
-import { useColors, type Palette } from '@/design/colors';
+import { confirm } from '@/lib/confirm';
+import { useColors } from '@/design/colors';
 import * as haptics from '@/design/haptics';
 import { fonts } from '@/design/typography';
 import { useAttendanceSession, useFinishSession, useSetMark, type FetchedSession } from '@/lib/api/attendance';
@@ -87,28 +94,22 @@ export default function AttendanceScreen() {
 
   function confirmFinish(session: FetchedSession) {
     const pending = session.counts.pending;
-    Alert.alert(
-      'Finish attendance?',
-      (pending > 0
-        ? `${pending} student${pending === 1 ? ' who hasn’t' : 's who haven’t'} checked in will be marked absent. `
-        : '') + 'You can still correct marks for 24 hours.',
-      [
-        { text: 'Keep open', style: 'cancel' },
-        {
-          text: 'Finish',
-          onPress: () => {
-            setFinishError(null);
-            finish.mutate(undefined, {
-              onSuccess: () => haptics.success(),
-              onError: (e) => {
-                haptics.error();
-                setFinishError(describeError(e));
-              },
-            });
+    confirm({
+      title: 'Finish attendance?',
+      message: (pending > 0 ? `${pending} student${pending === 1 ? ' who hasn’t' : 's who haven’t'} checked in will be marked absent. ` : '') + 'You can still correct marks for 24 hours.',
+      confirm: 'Finish',
+      cancel: 'Keep open',
+      onConfirm: () => {
+        setFinishError(null);
+        finish.mutate(undefined, {
+          onSuccess: () => haptics.success(),
+          onError: (e) => {
+            haptics.error();
+            setFinishError(describeError(e));
           },
-        },
-      ],
-    );
+        });
+      },
+    });
   }
 
   return (
@@ -118,83 +119,77 @@ export default function AttendanceScreen() {
       <ScrollView
         className="flex-1"
         contentInsetAdjustmentBehavior="automatic"
-        contentContainerStyle={{ paddingHorizontal: 20, paddingTop: 8, paddingBottom: 32, gap: 24 }}>
+        contentContainerStyle={{ paddingHorizontal: 16, paddingTop: 12, paddingBottom: 32, gap: 20 }}>
         {open && s.qr ? (
           <>
-            <View className="flex-row items-end justify-between gap-3">
-              <View accessible accessibilityLabel={`${attended} of ${s.counts.total} checked in`} accessibilityLiveRegion="polite">
-                <View className="flex-row items-center gap-1.5">
-                  <View style={{ width: 8, height: 8, borderRadius: 4, backgroundColor: colors.accent }} />
-                  <Text variant="subhead" style={{ color: colors.ink2, fontWeight: '500' }}>
+            <Card tint="primary">
+              <View style={{ flexDirection: 'row', alignItems: 'flex-end', justifyContent: 'space-between', gap: 12 }}>
+                <View accessible accessibilityLabel={`${attended} of ${s.counts.total} checked in`} accessibilityLiveRegion="polite">
+                  <Text variant="micro" style={{ color: colors.accent }}>
                     Checked in
                   </Text>
+                  <View style={{ flexDirection: 'row', alignItems: 'baseline', gap: 6 }}>
+                    <Text style={{ fontFamily: fonts.extraBold, fontSize: 44, lineHeight: 50, letterSpacing: -1.3, color: colors.ink, fontVariant: ['tabular-nums'] }} maxFontSizeMultiplier={1.2}>
+                      {attended}
+                    </Text>
+                    <Text style={{ fontFamily: fonts.bold, fontSize: 24, lineHeight: 30, color: colors.ink3, fontVariant: ['tabular-nums'] }} maxFontSizeMultiplier={1.2}>
+                      / {s.counts.total}
+                    </Text>
+                  </View>
                 </View>
-                <Text style={{ fontFamily: fonts.displayBold, fontSize: 44, lineHeight: 50, color: colors.ink, fontVariant: ['tabular-nums'] }} maxFontSizeMultiplier={1.2}>
-                  {attended}
-                  <Text style={{ fontFamily: fonts.displaySemiBold, fontSize: 24, color: colors.ink3 }}> / {s.counts.total}</Text>
-                </Text>
+                <View style={{ alignItems: 'flex-end', gap: 6, paddingBottom: 8 }}>
+                  {s.counts.late > 0 && <Chip tone="watch" icon={Clock} label={`${s.counts.late} late`} />}
+                  <Text variant="footnote" style={{ color: colors.ink2 }}>
+                    Late after {schoolClock(Date.parse(s.late_after))}
+                  </Text>
+                </View>
               </View>
-              <View className="flex-row items-center gap-1.5" style={{ paddingBottom: 8 }}>
-                <Icon as={Clock} size={15} color={colors.ink2} />
-                <Text variant="subhead" style={{ color: colors.ink2 }}>
-                  Late after {schoolClock(Date.parse(s.late_after))}
-                  {s.counts.late > 0 ? ` · ${s.counts.late} late` : ''}
-                </Text>
+              <View style={{ marginTop: 10 }}>
+                <ProgressBar value={s.counts.total ? attended / s.counts.total : 0} accessibilityLabel="Checked in" />
               </View>
-            </View>
+            </Card>
             <RotatingQR sessionId={s.id} secret={s.qr.secret} clockOffsetMs={clockOffsetMs} onPress={() => setFullScreen(true)} />
-            <Text variant="title3" style={{ color: colors.ink, marginBottom: -12 }} accessibilityRole="header">
-              Class
-            </Text>
           </>
         ) : (
-          <View className="gap-2">
+          <Card tint="primary">
             <Text variant="subhead" style={{ color: colors.ink2 }}>
               {formatDate(s.date)} · {schoolClock(Date.parse(s.starts_at))}–{schoolClock(Date.parse(s.ends_at))}
             </Text>
-            <View className="flex-row items-baseline gap-2" accessible accessibilityLabel={`${attended} of ${s.counts.total} attended`}>
-              <Text style={{ fontFamily: fonts.displayBold, fontSize: 44, lineHeight: 50, color: colors.ink, fontVariant: ['tabular-nums'] }} maxFontSizeMultiplier={1.2}>
-                {attended}
-                <Text style={{ fontFamily: fonts.displaySemiBold, fontSize: 24, color: colors.ink3 }}> / {s.counts.total}</Text>
-              </Text>
-              <Text variant="subhead" style={{ color: colors.ink2 }}>
-                attended
-              </Text>
+            <View style={{ flexDirection: 'row', gap: 28, marginTop: 12 }}>
+              <Stat value={attended} label={`of ${s.counts.total} attended`} size={32} />
+              <Stat value={s.counts.late} label="late" size={32} color={s.counts.late > 0 ? colors.watch : undefined} />
+              <Stat value={s.counts.absent} label="absent" size={32} color={s.counts.absent > 0 ? colors.bad : undefined} />
             </View>
-            {(s.counts.absent > 0 || s.counts.late > 0) && (
-              <Text variant="callout" style={{ fontWeight: '600' }}>
-                {s.counts.absent > 0 && <Text style={{ color: colors.bad }}>{s.counts.absent} absent</Text>}
-                {s.counts.absent > 0 && s.counts.late > 0 && <Text style={{ color: colors.ink3 }}> · </Text>}
-                {s.counts.late > 0 && <Text style={{ color: colors.watch }}>{s.counts.late} late</Text>}
-              </Text>
-            )}
-            <View className="flex-row items-center gap-2" style={{ marginTop: 6 }}>
+            <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8, marginTop: 14 }}>
               <Icon as={editable ? Pencil : Lock} size={15} color={colors.ink3} />
-              <Text variant="footnote" style={{ color: colors.ink3 }}>
-                {editable
-                  ? `Correctable until ${formatDate(schoolDate(Date.parse(s.editable_until)))} ${schoolClock(Date.parse(s.editable_until))}`
-                  : 'Final'}
+              <Text variant="footnote" style={{ flex: 1, color: colors.ink3 }}>
+                {editable ? `Tap a student to correct their mark, until ${formatDate(schoolDate(Date.parse(s.editable_until)))} ${schoolClock(Date.parse(s.editable_until))}` : 'Final: marks can no longer be changed here.'}
               </Text>
             </View>
-          </View>
+          </Card>
         )}
 
-        <View>
+        <View style={{ gap: 8 }}>
+          <Text variant="micro" accessibilityRole="header" style={{ color: colors.ink2, paddingHorizontal: 4 }}>
+            Class
+          </Text>
           {s.marks.length === 0 ? (
-            <Text variant="subhead" style={{ color: colors.ink2 }}>
+            <Text variant="subhead" style={{ color: colors.ink2, paddingHorizontal: 4 }}>
               No students on this lesson’s list.
             </Text>
           ) : (
-            ordered(s.marks, open).map((m, i) => (
-              <StudentRow
-                key={m.client_id}
-                mark={m}
-                open={open}
-                first={i === 0}
-                // A mark the office corrected stays theirs.
-                onPress={editable && m.source !== 'admin' ? () => setEditing(m) : undefined}
-              />
-            ))
+            <Card padding={0}>
+              {ordered(s.marks, open).map((m, i) => (
+                <StudentRow
+                  key={m.client_id}
+                  mark={m}
+                  open={open}
+                  first={i === 0}
+                  // A mark the office corrected stays theirs.
+                  onPress={editable && m.source !== 'admin' ? () => setEditing(m) : undefined}
+                />
+              ))}
+            </Card>
           )}
         </View>
       </ScrollView>
@@ -248,11 +243,11 @@ function KeepAwake() {
 
 // While open every state is shown (grey "Not yet" for who's missing); once
 // finished, present is silent and only Late and Absent are marked.
-const SHOWN: Record<MarkState, { icon: LucideIcon; tone: keyof Palette; strong: boolean }> = {
-  pending: { icon: CircleDashed, tone: 'ink3', strong: false },
-  present: { icon: Check, tone: 'ink3', strong: false },
-  late: { icon: Clock, tone: 'watch', strong: true },
-  absent: { icon: X, tone: 'bad', strong: true },
+const SHOWN: Record<MarkState, { icon?: LucideIcon; tone: ChipTone }> = {
+  pending: { icon: CircleDashed, tone: 'neutral' },
+  present: { icon: Check, tone: 'good' },
+  late: { icon: Clock, tone: 'watch' },
+  absent: { icon: X, tone: 'bad' },
 };
 
 function StudentRow({ mark, open, first, onPress }: { mark: AttendanceMark; open: boolean; first: boolean; onPress?: () => void }) {
@@ -267,41 +262,37 @@ function StudentRow({ mark, open, first, onPress }: { mark: AttendanceMark; open
           : null;
   const shown = SHOWN[mark.state];
   const showState = open || mark.state !== 'present';
-  return (
-    <Pressable
-      onPress={onPress}
-      disabled={!onPress}
-      accessibilityRole={onPress ? 'button' : undefined}
-      accessibilityLabel={`${normalCase(`${mark.first_name} ${mark.last_name}`)}, ${MARK_LABEL[mark.state]}`}
-      accessibilityHint={onPress ? 'Change this mark' : undefined}
-      style={({ pressed }) => ({
-        backgroundColor: pressed ? colors.surface2 : 'transparent',
-        borderTopWidth: first ? 0 : 1,
-        borderTopColor: colors.line,
-        marginHorizontal: -8,
-        paddingHorizontal: 8,
-      })}>
-      <View className="flex-row items-center gap-3" style={{ minHeight: 56, paddingVertical: 8 }}>
-        <Avatar kind="student" firstName={mark.first_name} lastName={mark.last_name} id={mark.client_id} size={34} />
-        <View className="flex-1">
-          <Text variant="body" style={{ color: colors.ink }} numberOfLines={1}>
-            {normalCase(`${mark.first_name} ${mark.last_name}`)}
+  const body = (
+    <View style={{ minHeight: 60, flexDirection: 'row', alignItems: 'center', gap: 12, paddingHorizontal: 14, paddingVertical: 8, borderTopWidth: first ? 0 : 1, borderTopColor: colors.lineSoft }}>
+      <Avatar kind="student" firstName={mark.first_name} lastName={mark.last_name} id={mark.client_id} size={36} />
+      <View style={{ flex: 1 }}>
+        <Text variant="body" style={{ color: colors.ink }} numberOfLines={1}>
+          {normalCase(`${mark.first_name} ${mark.last_name}`)}
+        </Text>
+        {detail && (
+          <Text variant="caption" weight="medium" style={{ color: colors.ink3 }}>
+            {detail}
           </Text>
-          {detail && (
-            <Text variant="caption" style={{ color: colors.ink3 }}>
-              {detail}
-            </Text>
-          )}
-        </View>
-        {showState && (
-          <View className="flex-row items-center gap-1.5">
-            <Icon as={shown.icon} size={16} color={colors[shown.tone]} strokeWidth={shown.strong ? 2 : 1.75} />
-            <Text variant="subhead" style={{ color: shown.strong ? colors[shown.tone] : colors.ink3, fontWeight: shown.strong ? '600' : '400' }}>
-              {MARK_LABEL[mark.state]}
-            </Text>
-          </View>
         )}
       </View>
-    </Pressable>
+      {showState && (
+        // (A chip keeps to the start of its own box; the box is what the row centres.)
+        <View>
+          <Chip label={MARK_LABEL[mark.state]} tone={shown.tone} icon={shown.icon} />
+        </View>
+      )}
+    </View>
+  );
+  if (!onPress) {
+    return (
+      <View accessible accessibilityLabel={`${normalCase(`${mark.first_name} ${mark.last_name}`)}, ${MARK_LABEL[mark.state]}`}>
+        {body}
+      </View>
+    );
+  }
+  return (
+    <Tappable onPress={onPress} accessibilityRole="button" accessibilityLabel={`${normalCase(`${mark.first_name} ${mark.last_name}`)}, ${MARK_LABEL[mark.state]}`} accessibilityHint="Change this mark">
+      {body}
+    </Tappable>
   );
 }

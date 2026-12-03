@@ -1,16 +1,19 @@
 import { Stack, useLocalSearchParams } from 'expo-router';
 import { Check, Clock } from 'lucide-react-native';
 import { useEffect, useState } from 'react';
-import { Platform, Pressable, ScrollView, StyleSheet, TextInput, View } from 'react-native';
+import { Platform, ScrollView, StyleSheet, TextInput, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
+import { AboveKeyboard } from '@/components/AboveKeyboard';
 import { Button } from '@/components/Button';
+import { Chip } from '@/components/Chip';
 import { Icon } from '@/components/Icon';
 import { Notice } from '@/components/Notice';
 import { Skeleton } from '@/components/States';
 import { Text } from '@/components/Text';
 import { useColors } from '@/design/colors';
 import * as haptics from '@/design/haptics';
+import { fonts } from '@/design/typography';
 import { parseClassName } from '@/lib/groups';
 import { useChildReports, useChildView, useSendReport } from '@/lib/parent/hooks';
 import { dateTimeIn, describeParentError } from '@/lib/parent/i18n';
@@ -68,6 +71,7 @@ export default function ReportScreen() {
   return (
     <View className="flex-1 bg-brand">
       <Stack.Screen options={{ title: t.reportTitle }} />
+      <AboveKeyboard>
       <ScrollView
         contentInsetAdjustmentBehavior="automatic"
         keyboardShouldPersistTaps="handled"
@@ -82,33 +86,18 @@ export default function ReportScreen() {
               {t.aboutClass}
             </Text>
             <View className="flex-row flex-wrap gap-2" accessibilityRole="radiogroup">
-              {[{ id: null, label: t.general }, ...groups.map((g) => ({ id: g.id as number | null, label: parseClassName(g.name, g.discipline).title }))].map((g) => {
-                const on = g.id === groupId;
-                return (
-                  <Pressable
-                    key={g.id ?? 'general'}
-                    onPress={() => {
-                      if (on) return;
-                      haptics.selection();
-                      setGroupId(g.id);
-                    }}
-                    accessibilityRole="radio"
-                    accessibilityState={{ checked: on }}
-                    style={({ pressed }) => ({
-                      minHeight: 44,
-                      paddingHorizontal: 16,
-                      borderRadius: 999,
-                      justifyContent: 'center',
-                      borderWidth: 1,
-                      borderColor: on ? colors.primary : colors.lineStrong,
-                      backgroundColor: on ? colors.primary : pressed ? colors.surface2 : 'transparent',
-                    })}>
-                    <Text variant="subhead" style={{ color: on ? colors.onPrimary : colors.ink2, fontWeight: '500' }}>
-                      {g.label}
-                    </Text>
-                  </Pressable>
-                );
-              })}
+              {[{ id: null, label: t.general }, ...groups.map((g) => ({ id: g.id as number | null, label: parseClassName(g.name, g.discipline).title }))].map((g) => (
+                <Chip
+                  key={g.id ?? 'general'}
+                  label={g.label}
+                  selected={g.id === groupId}
+                  onPress={() => {
+                    if (g.id === groupId) return;
+                    haptics.selection();
+                    setGroupId(g.id);
+                  }}
+                />
+              ))}
             </View>
           </View>
         )}
@@ -162,6 +151,7 @@ export default function ReportScreen() {
       <View style={{ paddingHorizontal: 20, paddingTop: 12, paddingBottom: insets.bottom + 12, borderTopWidth: 1, borderTopColor: colors.line }}>
         <Button label={t.send} onPress={submit} loading={send.isPending} disabled={!canSend && !send.isPending} />
       </View>
+      </AboveKeyboard>
     </View>
   );
 }
@@ -174,7 +164,7 @@ function Thread({ report: r, when, labels }: { report: ParentReport; when: strin
   return (
     <View className="gap-2.5">
       <View className="flex-row items-center gap-2">
-        <Text variant="caption" className="flex-1" numberOfLines={1} style={{ color: colors.ink3, fontWeight: '400' }}>
+        <Text variant="caption" className="flex-1" numberOfLines={1} weight="medium" style={{ color: colors.ink3 }}>
           {[when, r.group_name && parseClassName(r.group_name).title].filter(Boolean).join(' · ')}
         </Text>
         <Icon as={handled ? Check : Clock} size={14} color={handled ? colors.good : colors.watch} />
@@ -219,6 +209,7 @@ const styles = StyleSheet.create({
     paddingTop: 14,
     paddingBottom: 14,
     fontSize: 16,
+    fontFamily: fonts.medium,
     textAlignVertical: 'top',
   },
 });

@@ -79,7 +79,7 @@ function Sheet({ deck, settings, onClose }: Omit<ListsSheetProps, 'visible'>) {
                         {listName(l.title)}
                       </Text>
                       <Text variant="footnote" style={{ color: colors.ink3 }}>
-                        {l.words.length} words
+                        {l.words.length} {l.words.length === 1 ? 'word' : 'words'}
                       </Text>
                     </View>
                     <Pressable
@@ -110,10 +110,10 @@ function Sheet({ deck, settings, onClose }: Omit<ListsSheetProps, 'visible'>) {
 }
 
 /** Lists as chips in a three-column grid, each one tap to start it. */
-export function UnitChips({ lists, onAdd }: { lists: Deck['lists']; onAdd: (slug: string) => void }) {
+export function UnitChips({ lists, onAdd, inset = 40 }: { lists: Deck['lists']; onAdd: (slug: string) => void; /** What the page and its card take from the screen's width, both sides together. */ inset?: number }) {
   const colors = useColors();
-  // Three to a row across the screen's 20 dp gutters, 8 dp apart.
-  const chip = Math.floor((useWindowDimensions().width - 40 - 16) / 3);
+  // Three to a row across what is left of the screen, 8 dp apart.
+  const chip = Math.floor((useWindowDimensions().width - inset - 16) / 3);
   return (
     <View className="flex-row flex-wrap" style={{ gap: 8 }}>
       {lists.map((l) => (
@@ -135,7 +135,7 @@ export function UnitChips({ lists, onAdd }: { lists: Deck['lists']; onAdd: (slug
             backgroundColor: pressed ? colors.surface2 : 'transparent',
           })}>
           <Icon as={Plus} size={15} color={colors.ink3} />
-          <Text variant="subhead" style={{ color: colors.ink, fontWeight: '500' }}>
+          <Text variant="subhead" numberOfLines={1} style={{ color: colors.ink, flexShrink: 1 }}>
             {listName(l.title)}
           </Text>
         </Pressable>

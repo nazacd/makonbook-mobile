@@ -94,9 +94,9 @@ export default function GroupPracticeScreen() {
               style={{ marginBottom: 16 }}
               accessible
               accessibilityLabel={`${practicedSince(students, lesson.end)} of ${students.length} practiced since ${pastDay(lesson.end, now, true)}’s lesson`}>
-              <Text style={{ fontFamily: fonts.displayBold, fontSize: 44, lineHeight: 50, color: colors.ink, fontVariant: ['tabular-nums'] }} maxFontSizeMultiplier={1.2}>
+              <Text style={{ fontFamily: fonts.extraBold, fontSize: 44, lineHeight: 50, color: colors.ink, fontVariant: ['tabular-nums'] }} maxFontSizeMultiplier={1.2}>
                 {practicedSince(students, lesson.end)}
-                <Text style={{ fontFamily: fonts.displaySemiBold, fontSize: 24, color: colors.ink3 }}> / {students.length}</Text>
+                <Text style={{ fontFamily: fonts.bold, fontSize: 24, color: colors.ink3 }}> / {students.length}</Text>
               </Text>
               <Text variant="subhead" className="flex-1" style={{ color: colors.ink2 }}>
                 practiced since {pastDay(lesson.end, now, true)}’s lesson
@@ -186,7 +186,7 @@ function StudentRow({
           {full != null ? (
             <View className="flex-row items-baseline gap-2">
               <ScoreChange change={change} />
-              <Text style={{ fontFamily: fonts.displayBold, fontSize: 22, lineHeight: 28, color: colors.ink, fontVariant: ['tabular-nums'] }} maxFontSizeMultiplier={1.2}>
+              <Text style={{ fontFamily: fonts.extraBold, fontSize: 22, lineHeight: 28, color: colors.ink, fontVariant: ['tabular-nums'] }} maxFontSizeMultiplier={1.2}>
                 {full}
               </Text>
             </View>
@@ -234,12 +234,12 @@ function History({ attempts, now }: { attempts: ServerAttempt[]; now: number }) 
               <Text variant="subhead" style={{ color: colors.ink }}>
                 {testName(a.title)} · {full ? 'Full test' : SUBJECT_LABEL[subject]}
               </Text>
-              <Text variant="caption" style={{ color: colors.ink3, fontWeight: '400', fontVariant: ['tabular-nums'] }}>
+              <Text variant="caption" weight="medium" style={{ color: colors.ink3, fontVariant: ['tabular-nums'] }}>
                 {detail}
               </Text>
             </View>
             {full ? (
-              <Text style={{ fontFamily: fonts.displayBold, fontSize: 18, color: colors.ink, fontVariant: ['tabular-nums'] }} maxFontSizeMultiplier={1.2}>
+              <Text style={{ fontFamily: fonts.extraBold, fontSize: 18, color: colors.ink, fontVariant: ['tabular-nums'] }} maxFontSizeMultiplier={1.2}>
                 {a.total}
               </Text>
             ) : (

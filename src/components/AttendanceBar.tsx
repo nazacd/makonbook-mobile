@@ -49,7 +49,7 @@ export function AttendanceBar({ rate, onPress, label = 'Attendance', accessibili
         backgroundColor: pressed ? colors.surface2 : 'transparent',
       })}>
       {showFigure ? (
-        <Text maxFontSizeMultiplier={1.2} style={{ fontFamily: fonts.displayBold, fontSize: 20, lineHeight: 24, color: colors[TONE[attendanceBand(rate)]], fontVariant: ['tabular-nums'] }}>
+        <Text maxFontSizeMultiplier={1.2} style={{ fontFamily: fonts.extraBold, fontSize: 20, lineHeight: 24, color: colors[TONE[attendanceBand(rate)]], fontVariant: ['tabular-nums'] }}>
           {pct}%
         </Text>
       ) : (
@@ -61,7 +61,7 @@ export function AttendanceBar({ rate, onPress, label = 'Attendance', accessibili
         <View style={{ width: `${pct}%`, height: 6, borderRadius: 3, backgroundColor: colors[FILL[attendanceBand(rate)]] }} />
       </View>
       {showFigure && (
-        <Text variant="caption" maxFontSizeMultiplier={1.2} style={{ color: colors.ink3, fontWeight: '400' }}>
+        <Text variant="caption" weight="medium" maxFontSizeMultiplier={1.2} style={{ color: colors.ink3 }}>
           {label}
         </Text>
       )}

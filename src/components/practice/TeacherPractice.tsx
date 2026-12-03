@@ -31,7 +31,7 @@ export function sinceLabel(since: number, now: number): string {
 // The teacher's Practice tab: what came in since the last visit, then each
 // group with how many of its students have practised. The groups show at once
 // from the profile; each row's numbers fill in as its results arrive.
-export function TeacherPractice() {
+export function TeacherPractice({ embedded = false }: { /** Under another screen's own header: no room left for the status bar. */ embedded?: boolean }) {
   const colors = useColors();
   const insets = useSafeAreaInsets();
   const profile = useMe().data as Profile; // the signed-in layout only renders with a profile
@@ -64,7 +64,7 @@ export function TeacherPractice() {
     <ScrollView
       className="flex-1 bg-brand"
       contentInsetAdjustmentBehavior="automatic"
-      contentContainerStyle={{ paddingTop: insets.top + 16, paddingBottom: 32, paddingHorizontal: 20 }}
+      contentContainerStyle={{ paddingTop: (embedded ? 0 : insets.top) + 16, paddingBottom: 32, paddingHorizontal: 20 }}
       refreshControl={
         <RefreshControl
           refreshing={pulling}
@@ -85,7 +85,7 @@ export function TeacherPractice() {
           style={({ pressed }) => ({ marginHorizontal: -20, paddingHorizontal: 20, marginBottom: 8, backgroundColor: pressed ? colors.surface2 : 'transparent' })}>
           <View className="flex-row items-center gap-3" style={{ minHeight: 52 }}>
             <Icon as={Bell} size={20} color={colors.accent} />
-            <Text variant="body" className="flex-1" style={{ color: colors.ink, fontWeight: '500' }}>
+            <Text variant="body" className="flex-1" style={{ color: colors.ink }}>
               {fresh} new {fresh === 1 ? 'result' : 'results'} {sinceLabel(since, now)}
             </Text>
             <Icon as={ChevronRight} size={18} color={colors.ink3} />
@@ -119,15 +119,15 @@ function GroupRow({ group, summary, now, first }: { group: Group; summary?: Grou
         (practiced || fresh > 0) && (
           <View className="items-end gap-1">
             {practiced && (
-              <Text variant="subhead" style={{ color: colors.ink, fontWeight: '600', fontVariant: ['tabular-nums'] }}>
+              <Text variant="subhead" weight="semiBold" style={{ color: colors.ink, fontVariant: ['tabular-nums'] }}>
                 {practiced.count}/{summary.students}
-                <Text variant="footnote" style={{ color: colors.ink3, fontWeight: '400' }}>
+                <Text variant="footnote" style={{ color: colors.ink3 }}>
                   {' '}since {practiced.day}
                 </Text>
               </Text>
             )}
             {fresh > 0 && (
-              <Text variant="subhead" style={{ color: colors.accent, fontWeight: '600' }}>
+              <Text variant="subhead" weight="semiBold" style={{ color: colors.accent }}>
                 {fresh} new
               </Text>
             )}

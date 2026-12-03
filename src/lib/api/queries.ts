@@ -1,5 +1,7 @@
 import { focusManager, QueryClient, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import Constants from 'expo-constants';
+import { usePathname } from 'expo-router';
+import { useEffect } from 'react';
 import { AppState, Platform } from 'react-native';
 
 import { ApiError, api } from './client';
@@ -26,6 +28,34 @@ export function connectFocusManager() {
   if (Platform.OS === 'web') return () => {};
   const sub = AppState.addEventListener('change', (state) => focusManager.setFocused(state === 'active'));
   return () => sub.remove();
+}
+
+/**
+ * Brings every screen up to date whenever the person moves to another one.
+ * The navigator puts the screens under the one in front to sleep, and a
+ * sleeping screen misses what happens to its data meanwhile: finishing
+ * homework left its list showing "New" until it was pulled down; a book read
+ * left the shelf under the reader without its page. Two things, a moment
+ * after each move:
+ * - every query in use says its state again, so a screen that slept through
+ *   a fetch or a write draws what the cache holds now (nothing is fetched);
+ * - whatever is out of date is fetched: invalidated, or older than its own
+ *   staleTime. Work in progress (staleTime Infinity) is never touched.
+ */
+export function useRefreshOnNavigation() {
+  const queryClient = useQueryClient();
+  const pathname = usePathname();
+  useEffect(() => {
+    // A moment later: the screen being returned to has to wake up first.
+    const timer = setTimeout(() => {
+      // What was fetched or written while this screen slept is in the cache, fresh, and the screen still shows
+      // what it had: every query in use says its state again, and the screens that missed it draw it now.
+      // (Nothing is fetched by this; a screen already up to date sees no change.)
+      for (const query of queryClient.getQueryCache().findAll({ type: 'active' })) query.setState(query.state);
+      void queryClient.refetchQueries({ type: 'active', stale: true });
+    }, 350);
+    return () => clearTimeout(timer);
+  }, [pathname, queryClient]);
 }
 
 export function useMe(enabled = true) {

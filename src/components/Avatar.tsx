@@ -74,7 +74,7 @@ export function Avatar({ kind, firstName, lastName, id, size = 44, photoUrl }: A
   return (
     // A hairline ring keeps a navy circle visible on the dark theme's navy ground.
     <View style={[circle, { backgroundColor: bg, alignItems: 'center', justifyContent: 'center', borderWidth: 1, borderColor: colors.line }]}>
-      <Text maxFontSizeMultiplier={1} style={{ color: fg, fontFamily: fonts.displaySemiBold, fontSize: size * 0.38 }}>
+      <Text maxFontSizeMultiplier={1} style={{ color: fg, fontFamily: fonts.bold, fontSize: size * 0.38 }}>
         {initials}
       </Text>
     </View>

@@ -5,10 +5,12 @@ import { ScrollView, View } from 'react-native';
 import { Icon } from '@/components/Icon';
 import { EmptyState, Skeleton } from '@/components/States';
 import { Text } from '@/components/Text';
+import { SpeakButton } from '@/components/vocab/Game';
 import { UnitBar } from '@/components/vocab/UnitBar';
 import { useColors } from '@/design/colors';
 import { useNow } from '@/lib/clock';
-import { useDeck, useVocabState } from '@/lib/vocab/hooks';
+import { useStudyDeck } from '@/lib/api/vocabSocial';
+import { useVocabState } from '@/lib/vocab/hooks';
 import { listName, listProgress } from '@/lib/vocab/progress';
 import { formatGap, isLearned, type Cards } from '@/lib/vocab/scheduler';
 import type { VocabWord } from '@/lib/vocab/types';
@@ -21,7 +23,7 @@ export default function VocabListScreen() {
   const colors = useColors();
   const now = useNow();
   const { slug } = useLocalSearchParams<{ slug: string }>();
-  const deck = useDeck();
+  const deck = useStudyDeck();
   const state = useVocabState();
   const list = deck.data?.lists.find((l) => l.slug === slug);
   const cards: Cards = state.data?.cards ?? new Map();
@@ -69,11 +71,10 @@ export default function VocabListScreen() {
               key={w.id}
               className="flex-row items-center gap-3"
               style={{ minHeight: 60, paddingVertical: 8, borderTopWidth: i ? 1 : 0, borderTopColor: colors.line }}
-              accessible
               accessibilityLabel={`${w.word}${w.part_of_speech ? `, ${w.part_of_speech}` : ''}: ${w.definition}. ${kind === 'new' ? 'New' : back ? `Comes back ${back}` : 'Due now'}`}>
               <View className="flex-1 gap-0.5">
                 <Text variant="body" numberOfLines={1}>
-                  <Text variant="body" style={{ color: colors.ink, fontWeight: '700' }}>
+                  <Text variant="body" weight="bold" style={{ color: colors.ink }}>
                     {w.word}
                   </Text>
                   {w.part_of_speech && (
@@ -95,10 +96,11 @@ export default function VocabListScreen() {
                   </Text>
                 </View>
               ) : kind === 'learning' ? (
-                <Text variant="subhead" style={{ color: back ? colors.ink2 : colors.accent, fontWeight: back ? '400' : '600', fontVariant: ['tabular-nums'] }}>
+                <Text variant="subhead" weight={back ? 'medium' : 'semiBold'} style={{ color: back ? colors.ink2 : colors.accent, fontVariant: ['tabular-nums'] }}>
                   {back ?? 'Due'}
                 </Text>
               ) : null}
+              <SpeakButton word={w.word} size={32} />
             </View>
           );
         })}
@@ -111,7 +113,7 @@ export default function VocabListScreen() {
       <View className="gap-2">
         <UnitBar progress={p} height={8} />
         <Text variant="subhead" style={{ color: colors.ink2, fontVariant: ['tabular-nums'] }}>
-          <Text variant="subhead" style={{ color: colors.ink, fontWeight: '600' }}>
+          <Text variant="subhead" weight="semiBold" style={{ color: colors.ink }}>
             {p.learned}
           </Text>{' '}
           learned · {learning.length} learning · {fresh.length} new

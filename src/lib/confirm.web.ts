@@ -5,9 +5,11 @@ type ConfirmOptions = {
   cancel?: string;
   destructive?: boolean;
   onConfirm: () => void;
+  onCancel?: () => void;
 };
 
 // React Native Web has no Alert: the browser's own dialog (development builds).
-export function confirm({ title, message, onConfirm }: ConfirmOptions) {
+export function confirm({ title, message, onConfirm, onCancel }: ConfirmOptions) {
   if (window.confirm(`${title}\n\n${message}`)) onConfirm();
+  else onCancel?.();
 }

@@ -38,4 +38,7 @@ export type GroupVocabStudent = {
   learned: number;
   reviews_week: number;
   last_review: string | null;
+  /** Word games played this week, and the month's leaderboard points. */
+  games_week?: number;
+  points_month?: number;
 };
