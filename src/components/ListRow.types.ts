@@ -15,4 +15,6 @@ export type ListRowProps = {
   separator?: boolean;
   /** Shown at the end in place of the chevron: a switch, a badge. */
   accessory?: ReactNode;
+  /** Makes the row a switch (the switch itself goes in `accessory`): screen readers say on or off, and a press anywhere on the row flips it through `onPress`. */
+  checked?: boolean;
 };

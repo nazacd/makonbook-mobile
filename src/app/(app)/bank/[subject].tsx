@@ -1,13 +1,14 @@
 import { Stack, useLocalSearchParams } from 'expo-router';
 import { Check, Timer, X } from 'lucide-react-native';
 import { useState } from 'react';
-import { Modal, Pressable, ScrollView, View } from 'react-native';
+import { Pressable, ScrollView, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { Button } from '@/components/Button';
 import { Card } from '@/components/Card';
 import { Chip } from '@/components/Chip';
 import { Icon } from '@/components/Icon';
+import { ModalSheet } from '@/components/ModalSheet';
 import { Notice } from '@/components/Notice';
 import { ErrorState, Skeleton } from '@/components/States';
 import { Tappable } from '@/components/Tappable';
@@ -174,11 +175,9 @@ function ModeSheet({ subject, available, onClose, onStart }: { subject: Subject;
   const pace = SAT_PACE[subject];
   const ownPace = Math.min(available, OWN_PACE_MAX);
   return (
-    <Modal visible transparent animationType="slide" onRequestClose={onClose} statusBarTranslucent>
-      <Pressable style={{ flex: 1, backgroundColor: 'rgba(0,0,0,0.45)' }} onPress={onClose} accessibilityLabel="Close" />
-      <View style={{ backgroundColor: colors.surface, borderTopLeftRadius: 20, borderTopRightRadius: 20, paddingTop: 10, paddingHorizontal: 20, paddingBottom: insets.bottom + 20, gap: 12 }}>
-        <View style={{ alignSelf: 'center', width: 36, height: 4, borderRadius: 2, backgroundColor: colors.lineStrong }} />
-        <Text variant="title3" accessibilityRole="header" style={{ color: colors.ink, marginTop: 4 }}>
+    <ModalSheet onClose={onClose} paddingBottom={insets.bottom + 20}>
+      <View style={{ paddingHorizontal: 20, gap: 12 }}>
+        <Text variant="title3" accessibilityRole="header" style={{ color: colors.ink, marginTop: 8 }}>
           How would you like to practise?
         </Text>
         <View style={{ borderRadius: 16, backgroundColor: colors.surface2, padding: 16, gap: 4 }}>
@@ -205,6 +204,6 @@ function ModeSheet({ subject, available, onClose, onStart }: { subject: Subject;
           <Button label="Continue" variant="tonal" icon={Timer} onPress={() => onStart('rush', Math.max(1, Math.min(rushCount, available)))} disabled={available === 0} style={{ marginTop: 10 }} />
         </View>
       </View>
-    </Modal>
+    </ModalSheet>
   );
 }

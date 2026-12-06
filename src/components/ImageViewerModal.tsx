@@ -4,6 +4,7 @@ import { Gesture, GestureDetector, GestureHandlerRootView } from 'react-native-g
 import Animated, { useAnimatedStyle, useSharedValue, withTiming } from 'react-native-reanimated';
 import { X } from 'lucide-react-native';
 import { Icon } from '@/components/Icon';
+import { ModalSafeArea } from '@/components/ModalSafeArea';
 
 type ImageViewerModalProps = {
   visible: boolean;
@@ -83,30 +84,32 @@ export function ImageViewerModal({ visible, source, onClose }: ImageViewerModalP
 
   return (
     <Modal visible={visible} animationType="fade" onRequestClose={onClose}>
-      <GestureHandlerRootView style={{ flex: 1 }}>
-        <View className="flex-1 bg-black">
-          <GestureDetector gesture={composedGesture}>
-            <Animated.View style={{ flex: 1, alignItems: 'center', justifyContent: 'center' }}>
-              <Animated.Image
-                source={source}
-                style={[{ width, height: height * 0.85 }, animatedStyle]}
-                resizeMode="contain"
-              />
-            </Animated.View>
-          </GestureDetector>
+      <ModalSafeArea>
+        <GestureHandlerRootView style={{ flex: 1 }}>
+          <View className="flex-1 bg-black">
+            <GestureDetector gesture={composedGesture}>
+              <Animated.View style={{ flex: 1, alignItems: 'center', justifyContent: 'center' }}>
+                <Animated.Image
+                  source={source}
+                  style={[{ width, height: height * 0.85 }, animatedStyle]}
+                  resizeMode="contain"
+                />
+              </Animated.View>
+            </GestureDetector>
 
-          <SafeAreaView style={{ position: 'absolute', top: 0, right: 0 }}>
-            <Pressable
-              onPress={onClose}
-              accessibilityRole="button"
-              accessibilityLabel="Close the picture"
-              hitSlop={10}
-              className="m-3 h-11 w-11 items-center justify-center rounded-full bg-black/50">
-              <Icon as={X} size={18} color="#ffffff" strokeWidth={2.25} />
-            </Pressable>
-          </SafeAreaView>
-        </View>
-      </GestureHandlerRootView>
+            <SafeAreaView style={{ position: 'absolute', top: 0, right: 0 }}>
+              <Pressable
+                onPress={onClose}
+                accessibilityRole="button"
+                accessibilityLabel="Close the picture"
+                hitSlop={10}
+                className="m-3 h-11 w-11 items-center justify-center rounded-full bg-black/50">
+                <Icon as={X} size={18} color="#ffffff" strokeWidth={2.25} />
+              </Pressable>
+            </SafeAreaView>
+          </View>
+        </GestureHandlerRootView>
+      </ModalSafeArea>
     </Modal>
   );
 }

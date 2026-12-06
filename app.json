@@ -76,7 +76,16 @@
         }
       ],
       "expo-image",
-      "expo-apple-authentication"
+      "expo-apple-authentication",
+      "./plugins/with-scene-lifecycle",
+      [
+        "expo-audio",
+        {
+          "microphonePermission": false,
+          "recordAudioAndroid": false,
+          "enableBackgroundPlayback": false
+        }
+      ]
     ],
     "experiments": {
       "typedRoutes": true,

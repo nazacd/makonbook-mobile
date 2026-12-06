@@ -2,8 +2,10 @@ import { useQueries } from '@tanstack/react-query';
 import { Check, ChevronLeft, ChevronRight, Clock, RotateCw, Trash2, X } from 'lucide-react-native';
 import { useState } from 'react';
 import { KeyboardAvoidingView, Modal, Platform, Pressable, RefreshControl, ScrollView, View } from 'react-native';
+import { useReducedMotion } from 'react-native-reanimated';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
+import { ModalSafeArea } from '@/components/ModalSafeArea';
 import { Button } from '@/components/Button';
 import { Card } from '@/components/Card';
 import { Chip } from '@/components/Chip';
@@ -243,6 +245,7 @@ function Focus({ ids, start, items, found, onClose }: { ids: string[]; start: nu
   const item = list[i];
   const [fix, setFix] = useState(item?.fix ?? '');
   const save = useSaveParked();
+  const reduceMotion = useReducedMotion();
   if (!item) return null;
   const f = found(item);
   const q = f.question;
@@ -261,88 +264,90 @@ function Focus({ ids, start, items, found, onClose }: { ids: string[]; start: nu
   };
 
   return (
-    <Modal visible animationType="slide" onRequestClose={onClose}>
-      <View style={{ flex: 1, backgroundColor: colors.paper }}>
-        <SafeAreaView style={{ flex: 1 }}>
-          <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : undefined} style={{ flex: 1 }}>
-            <View style={{ height: 56, flexDirection: 'row', alignItems: 'center', gap: 8, paddingLeft: 16, paddingRight: 4, borderBottomWidth: 1, borderBottomColor: colors.line }}>
-              <View style={{ flex: 1 }}>
-                <Text variant="micro" numberOfLines={1} style={{ color: colors.info }}>
-                  {item.folder}
-                </Text>
-                <Text variant="caption" weight="medium" style={{ color: item.status === 'sorted' ? colors.good : colors.ink3, fontVariant: ['tabular-nums'] }}>
-                  {i + 1} of {list.length}
-                  {item.status === 'sorted' ? ' · Sorted' : ''}
-                </Text>
-              </View>
-              <Pressable onPress={() => go(i - 1)} disabled={i === 0} hitSlop={4} accessibilityRole="button" accessibilityLabel="Previous question" style={{ width: 44, height: 44, alignItems: 'center', justifyContent: 'center', opacity: i === 0 ? 0.3 : 1 }}>
-                <Icon as={ChevronLeft} size={22} color={colors.ink} />
-              </Pressable>
-              <Pressable onPress={() => go(i + 1)} disabled={i === list.length - 1} hitSlop={4} accessibilityRole="button" accessibilityLabel="Next question" style={{ width: 44, height: 44, alignItems: 'center', justifyContent: 'center', opacity: i === list.length - 1 ? 0.3 : 1 }}>
-                <Icon as={ChevronRight} size={22} color={colors.ink} />
-              </Pressable>
-              <Pressable onPress={onClose} hitSlop={4} accessibilityRole="button" accessibilityLabel="Close" style={{ width: 44, height: 44, alignItems: 'center', justifyContent: 'center' }}>
-                <Icon as={X} size={22} color={colors.ink} />
-              </Pressable>
-            </View>
-
-            <ScrollView key={item.id} style={{ flex: 1 }} contentContainerStyle={{ padding: 16, gap: 14 }} keyboardShouldPersistTaps="handled">
-              <View style={{ gap: 2 }}>
-                <Text variant="title3" accessibilityRole="header" style={{ color: colors.ink }}>
-                  {parkReasonLabel(item.reason)}
-                </Text>
-                {!!item.note && (
-                  <Text variant="footnote" style={{ color: colors.ink2, fontStyle: 'italic' }}>
-                    {item.note}
+    <Modal visible animationType={reduceMotion ? 'none' : 'slide'} onRequestClose={onClose}>
+      <ModalSafeArea>
+        <View style={{ flex: 1, backgroundColor: colors.paper }}>
+          <SafeAreaView style={{ flex: 1 }}>
+            <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : undefined} style={{ flex: 1 }}>
+              <View style={{ height: 56, flexDirection: 'row', alignItems: 'center', gap: 8, paddingLeft: 16, paddingRight: 4, borderBottomWidth: 1, borderBottomColor: colors.line }}>
+                <View style={{ flex: 1 }}>
+                  <Text variant="micro" numberOfLines={1} style={{ color: colors.info }}>
+                    {item.folder}
                   </Text>
-                )}
+                  <Text variant="caption" weight="medium" style={{ color: item.status === 'sorted' ? colors.good : colors.ink3, fontVariant: ['tabular-nums'] }}>
+                    {i + 1} of {list.length}
+                    {item.status === 'sorted' ? ' · Sorted' : ''}
+                  </Text>
+                </View>
+                <Pressable onPress={() => go(i - 1)} disabled={i === 0} hitSlop={4} accessibilityRole="button" accessibilityLabel="Previous question" style={{ width: 44, height: 44, alignItems: 'center', justifyContent: 'center', opacity: i === 0 ? 0.3 : 1 }}>
+                  <Icon as={ChevronLeft} size={22} color={colors.ink} />
+                </Pressable>
+                <Pressable onPress={() => go(i + 1)} disabled={i === list.length - 1} hitSlop={4} accessibilityRole="button" accessibilityLabel="Next question" style={{ width: 44, height: 44, alignItems: 'center', justifyContent: 'center', opacity: i === list.length - 1 ? 0.3 : 1 }}>
+                  <Icon as={ChevronRight} size={22} color={colors.ink} />
+                </Pressable>
+                <Pressable onPress={onClose} hitSlop={4} accessibilityRole="button" accessibilityLabel="Close" style={{ width: 44, height: 44, alignItems: 'center', justifyContent: 'center' }}>
+                  <Icon as={X} size={22} color={colors.ink} />
+                </Pressable>
               </View>
-              {q && f.pkg ? (
-                <>
-                  {!!q.passage && (
-                    <View style={{ borderRadius: 12, backgroundColor: colors.paper2, padding: 14 }}>
-                      <RichContent text={q.passage} images={f.pkg.images} />
-                    </View>
-                  )}
-                  <RichContent text={q.stem} images={f.pkg.images} fontSize={17} />
-                  {q.type === 'mcq' && q.choices && (
-                    <View style={{ gap: 8 }} accessibilityLabel="Answer choices">
-                      {LETTERS.filter((l) => q.choices![l] != null).map((l) => (
-                        <View key={l} style={{ minHeight: 48, flexDirection: 'row', alignItems: 'center', gap: 12, borderRadius: 12, borderWidth: 1, borderColor: colors.lineStrong, paddingHorizontal: 12, paddingVertical: 8 }}>
-                          <View style={{ width: 26, height: 26, borderRadius: 13, alignItems: 'center', justifyContent: 'center', borderWidth: 1.5, borderColor: colors.ink2 }}>
-                            <Text variant="footnote" weight="bold" style={{ color: colors.ink }}>
-                              {l}
-                            </Text>
-                          </View>
-                          <View style={{ flex: 1 }}>
-                            <RichContent text={q.choices![l]} images={f.pkg!.images} displayMath />
-                          </View>
-                        </View>
-                      ))}
-                    </View>
-                  )}
-                </>
-              ) : f.loading ? (
-                <Skeleton height={160} radius={12} />
-              ) : (
-                <Notice tone="info" message={`The question itself isn’t on this phone: download ${title} under Practice to see it here.`} />
-              )}
-              <Text variant="caption" weight="medium" style={{ color: colors.ink3 }}>
-                {questionPlace({ title, subject: item.subject, module: item.module, position: item.position })}
-              </Text>
-            </ScrollView>
 
-            <View style={{ gap: 10, padding: 16, backgroundColor: colors.bar, borderTopWidth: 1, borderTopColor: colors.line }}>
-              {save.isError && <Notice tone="error" message={describeError(save.error)} />}
-              <TextField label="The fix, in one line" value={fix} onChangeText={setFix} maxLength={300} returnKeyType="done" onSubmitEditing={gotIt} on="surface" />
-              <View style={{ flexDirection: 'row', gap: 10 }}>
-                <Button label="Still stuck" variant="secondary" icon={RotateCw} onPress={stillStuck} disabled={save.isPending} style={{ flex: 1 }} />
-                <Button label="I get it now" icon={Check} onPress={gotIt} loading={save.isPending} style={{ flex: 1 }} />
+              <ScrollView key={item.id} style={{ flex: 1 }} contentContainerStyle={{ padding: 16, gap: 14 }} keyboardShouldPersistTaps="handled">
+                <View style={{ gap: 2 }}>
+                  <Text variant="title3" accessibilityRole="header" style={{ color: colors.ink }}>
+                    {parkReasonLabel(item.reason)}
+                  </Text>
+                  {!!item.note && (
+                    <Text variant="footnote" style={{ color: colors.ink2, fontStyle: 'italic' }}>
+                      {item.note}
+                    </Text>
+                  )}
+                </View>
+                {q && f.pkg ? (
+                  <>
+                    {!!q.passage && (
+                      <View style={{ borderRadius: 12, backgroundColor: colors.paper2, padding: 14 }}>
+                        <RichContent text={q.passage} images={f.pkg.images} />
+                      </View>
+                    )}
+                    <RichContent text={q.stem} images={f.pkg.images} fontSize={17} />
+                    {q.type === 'mcq' && q.choices && (
+                      <View style={{ gap: 8 }} accessibilityLabel="Answer choices">
+                        {LETTERS.filter((l) => q.choices![l] != null).map((l) => (
+                          <View key={l} style={{ minHeight: 48, flexDirection: 'row', alignItems: 'center', gap: 12, borderRadius: 12, borderWidth: 1, borderColor: colors.lineStrong, paddingHorizontal: 12, paddingVertical: 8 }}>
+                            <View style={{ width: 26, height: 26, borderRadius: 13, alignItems: 'center', justifyContent: 'center', borderWidth: 1.5, borderColor: colors.ink2 }}>
+                              <Text variant="footnote" weight="bold" style={{ color: colors.ink }}>
+                                {l}
+                              </Text>
+                            </View>
+                            <View style={{ flex: 1 }}>
+                              <RichContent text={q.choices![l]} images={f.pkg!.images} displayMath />
+                            </View>
+                          </View>
+                        ))}
+                      </View>
+                    )}
+                  </>
+                ) : f.loading ? (
+                  <Skeleton height={160} radius={12} />
+                ) : (
+                  <Notice tone="info" message={`The question itself isn’t on this phone: download ${title} under Practice to see it here.`} />
+                )}
+                <Text variant="caption" weight="medium" style={{ color: colors.ink3 }}>
+                  {questionPlace({ title, subject: item.subject, module: item.module, position: item.position })}
+                </Text>
+              </ScrollView>
+
+              <View style={{ gap: 10, padding: 16, backgroundColor: colors.bar, borderTopWidth: 1, borderTopColor: colors.line }}>
+                {save.isError && <Notice tone="error" message={describeError(save.error)} />}
+                <TextField label="The fix, in one line" value={fix} onChangeText={setFix} maxLength={300} returnKeyType="done" onSubmitEditing={gotIt} on="surface" />
+                <View style={{ flexDirection: 'row', gap: 10 }}>
+                  <Button label="Still stuck" variant="secondary" icon={RotateCw} onPress={stillStuck} disabled={save.isPending} style={{ flex: 1 }} />
+                  <Button label="I get it now" icon={Check} onPress={gotIt} loading={save.isPending} style={{ flex: 1 }} />
+                </View>
               </View>
-            </View>
-          </KeyboardAvoidingView>
-        </SafeAreaView>
-      </View>
+            </KeyboardAvoidingView>
+          </SafeAreaView>
+        </View>
+      </ModalSafeArea>
     </Modal>
   );
 }

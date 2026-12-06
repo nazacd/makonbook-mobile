@@ -366,7 +366,7 @@ function Runner({ initial, pkg }: { initial: Run; pkg: NonNullable<ReturnType<ty
                 {moduleLabel}
               </Text>
               <Fact icon={ListChecks} text={`${questions.length} questions`} />
-              <Fact icon={TimerIcon} text={`${minutes} minutes`} />
+              <Fact icon={TimerIcon} text={`${minutes} ${minutes === 1 ? 'minute' : 'minutes'}`} />
               {stage.subject === 'math' && <Fact icon={Calculator} text="Calculator allowed" />}
               {run.stage === 0 && fullTest ? (
                 <Note icon={Coffee} text="Module 2 follows straight on; a 10-minute break comes before Math." />

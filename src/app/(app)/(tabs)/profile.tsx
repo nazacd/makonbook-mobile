@@ -1,7 +1,6 @@
 import { router } from 'expo-router';
-import { Armchair, AtSign, CalendarDays, Camera, KeyRound, LogOut, Mail, Medal, Moon, Palette, Phone, Share2, ShieldAlert, SlidersHorizontal, Smartphone, Sun, Target, Trash2, UserRound, Users } from 'lucide-react-native';
+import { Armchair, AtSign, CalendarDays, Camera, KeyRound, LogOut, Mail, Medal, Moon, Palette, Phone, Share2, ShieldAlert, SlidersHorizontal, Smartphone, Sun, Target, Trash2, UserRound, Users, Volume2, VolumeX } from 'lucide-react-native';
 import { Pressable, ScrollView, Share, View } from 'react-native';
-import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { Avatar } from '@/components/Avatar';
 import { Card } from '@/components/Card';
@@ -11,7 +10,9 @@ import { Icon } from '@/components/Icon';
 import { ListRow } from '@/components/ListRow';
 import { Section } from '@/components/Section';
 import { SegmentedControl } from '@/components/SegmentedControl';
+import { useTabBottomPadding, useTabTopPadding } from '@/components/shell/AppTabs';
 import { Text } from '@/components/Text';
+import { Toggle } from '@/components/Toggle';
 import { useColors } from '@/design/colors';
 import { fonts } from '@/design/typography';
 import { canDeleteAccount, formatUzPhone } from '@/lib/api/accounts';
@@ -26,6 +27,7 @@ import { useAuth } from '@/lib/auth/session';
 import { useNow } from '@/lib/clock';
 import { normalCase, parseClassName } from '@/lib/groups';
 import { formatDate, schoolDate } from '@/lib/schedule';
+import { canPlaySounds, chime, useSounds } from '@/lib/sounds';
 
 // The message the share sheet sends: the code, and where parents enter it, in
 // both languages parents' screens use.
@@ -45,10 +47,15 @@ const formatPhone = (phone: string) => (phone.startsWith('+998') ? `+998 ${forma
 // Me (teachers: More): who you are, with your picture; the parent code
 // (students); your SAT goal; then settings as lists, in each platform's own
 // style: you, your study, your groups, appearance, and the way out.
-export default function ProfileScreen() {
+export default function ProfileTab() {
+  // Nothing without the profile: it is gone for an instant while this is still mounted (signing out, a hot reload).
+  const profile = useMe().data;
+  if (!profile) return null;
+  return <ProfileScreen profile={profile} />;
+}
+
+function ProfileScreen({ profile }: { profile: Profile }) {
   const colors = useColors();
-  const insets = useSafeAreaInsets();
-  const profile = useMe().data as Profile; // the signed-in layout only renders with a profile
   const { signOut } = useAuth();
   const appearance = useAppearance();
   const student = profile.kind === 'student';
@@ -63,6 +70,8 @@ export default function ProfileScreen() {
   // An account made with Google or Telegram may have no password yet.
   const firstPassword = profile.has_password === false && !profile.must_change_password;
   const waiting = toCheck.data?.filter((d) => !d.hidden).length ?? 0;
+  const padBottom = useTabBottomPadding(110);
+  const padTop = useTabTopPadding(20);
   const edit = () => router.push('/edit-profile');
 
   return (
@@ -70,7 +79,7 @@ export default function ProfileScreen() {
       className="flex-1 bg-brand"
       contentInsetAdjustmentBehavior="automatic"
       // Bottom room for the Home button, which stands above the bar, and the Scan button.
-      contentContainerStyle={{ paddingTop: insets.top + 20, paddingBottom: 110, paddingHorizontal: 16, gap: 22 }}>
+      contentContainerStyle={{ paddingTop: padTop, paddingBottom: padBottom, paddingHorizontal: 16, gap: 22 }}>
       <View style={{ alignItems: 'center', gap: 10 }}>
         <Pressable onPress={edit} accessibilityRole="button" accessibilityLabel={profile.photo_url ? 'Your photo. Edit your profile' : 'Edit your profile'} style={({ pressed }) => ({ opacity: pressed ? 0.8 : 1 })}>
           <Avatar kind={profile.kind} firstName={profile.first_name} lastName={profile.last_name} id={profile.id} size={104} photoUrl={apiUrl(profile.photo_url)} />
@@ -147,6 +156,7 @@ export default function ProfileScreen() {
             ]}
           />
         </View>
+        {canPlaySounds() && <SoundsRow />}
         {__DEV__ && <ListRow icon={Palette} label="Design kit" separator onPress={() => router.push('/kit')} />}
       </Section>
 
@@ -162,6 +172,17 @@ export default function ProfileScreen() {
       </View>
     </ScrollView>
   );
+}
+
+// The achievement chime, on or off for this phone (the web's Sounds). Turning
+// it on plays it once, so the person hears what they chose.
+function SoundsRow() {
+  const [on, setOn] = useSounds();
+  const set = (next: boolean) => {
+    setOn(next);
+    if (next) setTimeout(() => chime('achievement'), 50);
+  };
+  return <ListRow icon={on ? Volume2 : VolumeX} label="Sounds" subtitle="A short chime when an achievement unlocks or a quest is done." separator checked={on} onPress={() => set(!on)} accessory={<Toggle value={on} onChange={set} />} />;
 }
 
 // The five digits parents enter on their own phone, large, and a button that

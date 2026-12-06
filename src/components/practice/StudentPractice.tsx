@@ -2,10 +2,10 @@ import { router, useNavigation } from 'expo-router';
 import { ArrowDown, ArrowRight, ArrowUp, BookOpen, ChevronDown, ChevronUp, CloudUpload, Download, Lock, RefreshCw, WifiOff } from 'lucide-react-native';
 import { useEffect, useState, type ReactNode } from 'react';
 import { Pressable, RefreshControl, ScrollView, View } from 'react-native';
-import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import Svg, { Circle, Polyline } from 'react-native-svg';
 
 import { SectionHeading, Shortcuts } from '@/components/home/launch';
+import { useTabBottomPadding, useTabTopPadding } from '@/components/shell/AppTabs';
 import { SECTIONS } from '@/components/shell/sections';
 import { ConnectionLine } from '@/components/ConnectionLine';
 import { Icon } from '@/components/Icon';
@@ -43,7 +43,6 @@ type Node = TestNode | { kind: 'fold'; tests: TestNode[] };
 // the end. (Teachers get TeacherPractice.)
 export function StudentPractice() {
   const colors = useColors();
-  const insets = useSafeAreaInsets();
   const catalog = useCatalog();
   const downloads = useDownloads();
   const runs = useRuns();
@@ -110,12 +109,14 @@ export function StudentPractice() {
   const nodes = unfolded && foldHead ? testNodes : folded;
   const fresh = mine.length === 0 && Object.keys(runs.data ?? {}).length === 0;
   const startHere = fresh ? testNodes.find((n) => !n.done)?.test.code : undefined;
+  const padBottom = useTabBottomPadding(96);
+  const padTop = useTabTopPadding(12);
 
   return (
     <ScrollView
       className="flex-1 bg-brand"
       contentInsetAdjustmentBehavior="automatic"
-      contentContainerStyle={{ paddingTop: insets.top + 12, paddingBottom: 96, paddingHorizontal: 20 }}
+      contentContainerStyle={{ paddingTop: padTop, paddingBottom: padBottom, paddingHorizontal: 20 }}
       refreshControl={
         <RefreshControl
           refreshing={pulling}

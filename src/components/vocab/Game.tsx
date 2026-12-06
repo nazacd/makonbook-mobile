@@ -2,7 +2,7 @@ import { router } from 'expo-router';
 import { RotateCcw, Trophy, Volume2, X } from 'lucide-react-native';
 import { useEffect, type ReactNode } from 'react';
 import { Pressable, ScrollView, View } from 'react-native';
-import { useAnimatedStyle, useSharedValue, withSequence, withTiming } from 'react-native-reanimated';
+import { useAnimatedStyle, useReducedMotion, useSharedValue, withSequence, withTiming } from 'react-native-reanimated';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { Button } from '@/components/Button';
@@ -129,11 +129,12 @@ export function SpeakButton({ word, size = 40 }: { word: string; size?: number }
 
 /** A short shake for a wrong answer: a few steps, then still. (Nothing moves with Reduce Motion on.) */
 export function useShake(on: boolean) {
+  const reduceMotion = useReducedMotion();
   const x = useSharedValue(0);
   const style = useAnimatedStyle(() => ({ transform: [{ translateX: x.get() }] }));
   useEffect(() => {
-    if (on) x.set(withSequence(withTiming(-7, { duration: 50 }), withTiming(7, { duration: 70 }), withTiming(-5, { duration: 70 }), withTiming(0, { duration: 60 })));
-  }, [on, x]);
+    if (on && !reduceMotion) x.set(withSequence(withTiming(-7, { duration: 50 }), withTiming(7, { duration: 70 }), withTiming(-5, { duration: 70 }), withTiming(0, { duration: 60 })));
+  }, [on, reduceMotion, x]);
   return style;
 }
 

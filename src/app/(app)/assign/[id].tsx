@@ -1,7 +1,7 @@
 import { router, useLocalSearchParams } from 'expo-router';
 import { Check, Clock, Lock, LockOpen, Pencil, Trash2, X } from 'lucide-react-native';
 import { useState, type ReactNode } from 'react';
-import { Modal, Pressable, ScrollView, View } from 'react-native';
+import { Pressable, ScrollView, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { KIND_HUE, KIND_ICON } from '@/components/assignments/AssignmentCard';
@@ -10,19 +10,20 @@ import { Avatar } from '@/components/Avatar';
 import { Button } from '@/components/Button';
 import { Chip } from '@/components/Chip';
 import { Icon } from '@/components/Icon';
+import { ModalSheet } from '@/components/ModalSheet';
 import { Notice } from '@/components/Notice';
 import { ProgressBar } from '@/components/Progress';
 import { SegmentedControl } from '@/components/SegmentedControl';
 import { EmptyState, Skeleton } from '@/components/States';
 import { Tappable } from '@/components/Tappable';
 import { Text } from '@/components/Text';
-import { TextField } from '@/components/TextField';
+import { fieldTopRoom, TextField } from '@/components/TextField';
 import { useColors } from '@/design/colors';
 import * as haptics from '@/design/haptics';
 import { KIND, useAssignment, useAssignmentResults, useDeleteAssignment, useStudentWork, useUpdateAssignment, type AssignmentDetail, type AssignmentQuestion, type AssignmentResults, type QuestionStats, type StudentResult } from '@/lib/api/assignments';
 import { ApiError } from '@/lib/api/client';
 import { describeError } from '@/lib/api/errors';
-import { dueLong, dueRelative } from '@/lib/assignments/format';
+import { agoRelative, dueLong, dueRelative } from '@/lib/assignments/format';
 import { useNow } from '@/lib/clock';
 import { confirm } from '@/lib/confirm';
 import { normalCase, parseClassName, teacherTitle } from '@/lib/groups';
@@ -210,7 +211,7 @@ function Students({ r, onOpen, now }: { r: AssignmentResults; onOpen: (s: Studen
                 {name}
               </Text>
               <Text variant="caption" weight="medium" numberOfLines={1} style={{ color: st.late && done ? colors.bad : colors.ink3 }}>
-                {state === t.detail ? state : `${state} · ${done ? `${dueRelative(st.finished_at!, now)} · ` : ''}${t.detail}`}
+                {done ? `${state} · ${agoRelative(st.finished_at!, now)} · ${t.detail}` : t.detail}
               </Text>
             </View>
             <View style={{ alignItems: 'flex-end' }}>
@@ -361,31 +362,27 @@ function Sheet({ title, subtitle, onClose, footer, children }: { title: string; 
   const colors = useColors();
   const insets = useSafeAreaInsets();
   return (
-    <Modal visible transparent animationType="slide" onRequestClose={onClose} statusBarTranslucent>
-      <Pressable style={{ flex: 1, backgroundColor: 'rgba(0,0,0,0.45)' }} onPress={onClose} accessibilityLabel="Close" />
-      <View style={{ maxHeight: '88%', backgroundColor: colors.surface, borderTopLeftRadius: 20, borderTopRightRadius: 20, paddingTop: 10 }}>
-        <View style={{ alignSelf: 'center', width: 36, height: 4, borderRadius: 2, backgroundColor: colors.lineStrong }} />
-        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12, paddingHorizontal: 16, paddingVertical: 8 }}>
-          <View style={{ flex: 1 }}>
-            <Text variant="title3" accessibilityRole="header" numberOfLines={1} style={{ color: colors.ink }}>
-              {title}
+    <ModalSheet onClose={onClose} maxHeight="88%">
+      <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12, paddingHorizontal: 16, paddingVertical: 8 }}>
+        <View style={{ flex: 1 }}>
+          <Text variant="title3" accessibilityRole="header" numberOfLines={1} style={{ color: colors.ink }}>
+            {title}
+          </Text>
+          {subtitle && (
+            <Text variant="footnote" numberOfLines={2} style={{ color: colors.ink2 }}>
+              {subtitle}
             </Text>
-            {subtitle && (
-              <Text variant="footnote" numberOfLines={2} style={{ color: colors.ink2 }}>
-                {subtitle}
-              </Text>
-            )}
-          </View>
-          <Pressable onPress={onClose} hitSlop={8} accessibilityRole="button" accessibilityLabel="Close" style={{ width: 40, height: 40, alignItems: 'center', justifyContent: 'center' }}>
-            <Icon as={X} size={20} color={colors.ink2} />
-          </Pressable>
+          )}
         </View>
-        <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={{ paddingHorizontal: 16, paddingBottom: footer ? 16 : insets.bottom + 24, gap: 14 }}>
-          {children}
-        </ScrollView>
-        {footer && <View style={{ flexDirection: 'row', gap: 10, paddingHorizontal: 16, paddingTop: 10, paddingBottom: insets.bottom + 14, borderTopWidth: 1, borderTopColor: colors.line }}>{footer}</View>}
+        <Pressable onPress={onClose} hitSlop={8} accessibilityRole="button" accessibilityLabel="Close" style={{ width: 40, height: 40, alignItems: 'center', justifyContent: 'center' }}>
+          <Icon as={X} size={20} color={colors.ink2} />
+        </Pressable>
       </View>
-    </Modal>
+      <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={{ paddingHorizontal: 16, paddingBottom: footer ? 16 : insets.bottom + 24, gap: 14 }}>
+        {children}
+      </ScrollView>
+      {footer && <View style={{ flexDirection: 'row', gap: 10, paddingHorizontal: 16, paddingTop: 10, paddingBottom: insets.bottom + 14, borderTopWidth: 1, borderTopColor: colors.line }}>{footer}</View>}
+    </ModalSheet>
   );
 }
 
@@ -416,7 +413,9 @@ function EditSheet({ d, onClose }: { d: AssignmentDetail; onClose: () => void })
           </View>
         </>
       }>
-      <TextField label="Title" value={title} onChangeText={setTitle} maxLength={120} on="surface" />
+      <View style={{ paddingTop: fieldTopRoom }}>
+        <TextField label="Title" value={title} onChangeText={setTitle} maxLength={120} on="surface" />
+      </View>
       <TextField label="Instructions" value={instructions} onChangeText={setInstructions} maxLength={2000} multiline on="surface" />
       {label('Opens')}
       <WhenPicker value={opensAt} onChange={setOpensAt} today={today} />

@@ -1,11 +1,12 @@
 import { router, type Href } from 'expo-router';
-import { ScrollView, View } from 'react-native';
+import { View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { Icon } from '@/components/Icon';
 import { SectionTile } from '@/components/shell/SectionTile';
 import { linksFor, sectionsFor } from '@/components/shell/sections';
 import { SheetHeader } from '@/components/SheetHeader';
+import { SheetScroll } from '@/components/SheetScroll';
 import { Tappable } from '@/components/Tappable';
 import { Text } from '@/components/Text';
 import { useColors } from '@/design/colors';
@@ -30,7 +31,7 @@ export default function SectionsSheet() {
   return (
     <View style={{ flex: 1 }}>
       <SheetHeader title="Everything" onClose={() => router.back()} />
-      <ScrollView contentContainerStyle={{ paddingHorizontal: 12, paddingBottom: insets.bottom + 24, gap: 8 }}>
+      <SheetScroll contentContainerStyle={{ paddingHorizontal: 12, paddingBottom: insets.bottom + 24, gap: 8 }}>
         {sectionsFor(me).map((group) => (
           <View key={group.title} style={{ gap: 4 }}>
             <Text variant="micro" accessibilityRole="header" style={{ color: colors.ink3, paddingHorizontal: 8, paddingTop: 8 }}>
@@ -59,7 +60,7 @@ export default function SectionsSheet() {
             </Tappable>
           ))}
         </View>
-      </ScrollView>
+      </SheetScroll>
     </View>
   );
 }

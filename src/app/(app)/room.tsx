@@ -35,9 +35,9 @@ export default function RoomScreen() {
   const room = useRoom();
   if (room.data) return <Loaded room={room.data} />;
   return (
-    <View style={{ flex: 1, backgroundColor: colors.bg, padding: 16, justifyContent: room.isError ? 'center' : 'flex-start' }}>
+    <ScrollView style={{ flex: 1, backgroundColor: colors.bg }} contentInsetAdjustmentBehavior="automatic" contentContainerStyle={{ flexGrow: 1, padding: 16, justifyContent: room.isError ? 'center' : 'flex-start' }}>
       {room.isPending ? <Skeleton height={360} radius={24} /> : <ErrorState title="The room didn’t load" message={describeError(room.error)} onRetry={() => void room.refetch()} retrying={room.isFetching} />}
-    </View>
+    </ScrollView>
   );
 }
 
@@ -272,7 +272,7 @@ function Loaded({ room }: { room: Room }) {
                 surfaceStyle={{ flexDirection: 'row', alignItems: 'center', gap: 12, padding: 8, borderWidth: item.equipped ? 2 : 1, borderColor: item.equipped ? colors.accent : colors.line, backgroundColor: colors.surface }}
                 accessibilityRole="button"
                 accessibilityState={{ selected: item.equipped }}
-                accessibilityLabel={`${item.name}${fresh.has(item.code) ? ', new' : ''}. ${locked ? `Locked: ${r.label}, ${xp(r.progress)} of ${xp(r.target)}` : item.blurb}${item.equipped ? '. In the room' : ''}`}>
+                accessibilityLabel={`${item.name}${fresh.has(item.code) ? ', new' : ''}. ${locked ? `Locked: ${r.label}, ${xp(r.progress)} of ${xp(r.target)}` : item.blurb.replace(/\.$/, '')}${item.equipped ? '. In the room' : ''}`}>
                 <View style={{ width: 88, height: 64, borderRadius: 10, overflow: 'hidden', backgroundColor: colors.surface2, opacity: item.unlocked ? 1 : 0.5 }}>
                   <RoomThumb slot={slot.key} code={item.code} width={88} height={64} />
                 </View>

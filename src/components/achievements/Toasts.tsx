@@ -13,6 +13,7 @@ import { useGamification, type Gamification } from '@/lib/api/gamification';
 import { useMe } from '@/lib/api/queries';
 import { ICON, iconOf } from '@/lib/gamification/catalogue';
 import { usePerson } from '@/lib/practice/hooks';
+import { chime } from '@/lib/sounds';
 
 import { headColor, Slab, SlabText, useSlabColors, type SlabKind } from './Slab';
 
@@ -21,8 +22,10 @@ import { headColor, Slab, SlabText, useSlabColors, type SlabKind } from './Slab'
 // waits its turn. One fires for every achievement unlocked and every quest
 // done since this phone last looked, so work finished on the web shows up
 // here too. The first look on a phone marks everything as seen without a
-// toast; more than four at once are summed up. Pressing a toast opens Progress. (The chime waits for a build with
-// sound; the phone's own tap of success marks the moment until then.)
+// toast; more than four at once are summed up. Pressing a toast opens Progress.
+// Each unlock comes with the phone's own tap of success and, unless sounds are
+// off in Me, the web's chime (lib/sounds); the evening nudge has the quest's
+// chime and no tap, and the cobweb is silent.
 
 type Toast = { id: string; kind: SlabKind | 'nudge'; title: string; icon: AchievementItem };
 type Seen = { achievements: Record<string, string>; quests: Record<string, string> };
@@ -133,7 +136,10 @@ function ToastSlab({ toast, onGone, onOpen }: { toast: Toast; onGone: () => void
 
   useEffect(() => {
     shown.value = reduceMotion ? withTiming(1, { duration: 200 }) : withSpring(1, springs.default);
-    if (toast.kind === 'achievement' || toast.kind === 'challenge' || toast.kind === 'quest') haptics.success();
+    if (toast.kind === 'achievement' || toast.kind === 'challenge' || toast.kind === 'quest') {
+      haptics.success();
+      chime(toast.kind);
+    } else if (toast.kind === 'nudge') chime('quest');
     const out = setTimeout(() => {
       shown.value = withTiming(0, { duration: LEAVE });
     }, HOLD);

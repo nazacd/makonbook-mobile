@@ -11,6 +11,11 @@ import type { TextFieldProps } from './TextField.types';
 
 const HEIGHT = 56;
 
+// The raised label sits on the outline, half of it above the field's own box.
+// A field that is the first thing in a scroll view (which cuts what leaves it)
+// needs this much room above it, or the label loses its top.
+export const fieldTopRoom = 8;
+
 // Android: Material 3's outlined field. The label rests inside like a
 // placeholder and rises onto the outline once the field has focus or text;
 // the outline turns accent with focus and red with an error.

@@ -1,26 +1,36 @@
 import { router, Stack } from 'expo-router';
-import { ActivityIndicator, View } from 'react-native';
+import type { ReactNode } from 'react';
+import { ActivityIndicator, Platform, View } from 'react-native';
 
 import { AchievementToasts } from '@/components/achievements/Toasts';
 import { Button } from '@/components/Button';
+import { ModalSafeArea } from '@/components/ModalSafeArea';
 import { Notice } from '@/components/Notice';
 import { StartHandOff } from '@/components/start/HandOff';
 import { useColors } from '@/design/colors';
 import { useFormSheetOptions, useHeaderOptions, useSheetOptions } from '@/design/navigation';
 import { canDeleteAccount, needsPhone } from '@/lib/api/accounts';
+import { useRetryOnReconnect } from '@/lib/api/connection';
 import { describeError } from '@/lib/api/errors';
 import { useMe, useRefreshOnNavigation } from '@/lib/api/queries';
 import { useAuth } from '@/lib/auth/session';
 
+// A full-screen modal route gets a safe-area provider of its own (on iOS, where it needs one: ModalSafeArea).
+function modalSafeArea({ children, options }: { children: ReactNode; options: { presentation?: string } }) {
+  return options.presentation === 'fullScreenModal' ? <ModalSafeArea>{children}</ModalSafeArea> : <>{children}</>;
+}
+
 export default function SignedInLayout() {
   const colors = useColors();
   const headerOptions = useHeaderOptions();
-  const sheetOptions = useSheetOptions();
+  const closeSheet = Platform.OS === 'ios' ? () => <Button label="Cancel" variant="plain" onPress={() => router.back()} /> : undefined;
+  const sheetOptions = { ...useSheetOptions(), headerRight: closeSheet };
   const tallSheet = useFormSheetOptions([0.6, 1]);
   const goalsSheet = useFormSheetOptions([0.75, 1]);
   const me = useMe();
   const { signOut } = useAuth();
   useRefreshOnNavigation();
+  useRetryOnReconnect();
 
   // A cold start with a saved session: wait for the profile before showing
   // anything that depends on it. Once loaded it is kept, so a failed refetch
@@ -54,7 +64,7 @@ export default function SignedInLayout() {
 
   return (
     <View style={{ flex: 1 }}>
-      <Stack screenOptions={{ headerShown: false, contentStyle: { backgroundColor: colors.bg } }}>
+      <Stack screenLayout={modalSafeArea} screenOptions={{ headerShown: false, contentStyle: { backgroundColor: colors.bg } }}>
         <Stack.Protected guard={!mustChange && !mustProvePhone}>
           <Stack.Screen name="(tabs)" />
           <Stack.Screen name="password" options={{ ...sheetOptions, title: 'Change password' }} />

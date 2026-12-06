@@ -215,49 +215,50 @@ export function CalculatorWidget({ visible, onClose }: CalculatorWidgetProps) {
           display: visible ? 'flex' : 'none',
           shadowColor: '#000',
           shadowOffset: { width: 0, height: 8 },
-          shadowOpacity: 0.4,
+          shadowOpacity: 0.3,
           shadowRadius: 16,
           elevation: 12,
         },
         animatedStyle,
-      ]}
-      className="overflow-hidden rounded-2xl border border-line bg-surface">
-      <GestureDetector gesture={dragGesture}>
-        <View style={{ height: DRAG_HANDLE_HEIGHT }} className="items-center justify-center">
-          <View className="h-1 w-10 rounded-full bg-line-strong" />
-        </View>
-      </GestureDetector>
+      ]}>
+      <View className="flex-1 overflow-hidden rounded-2xl border border-line bg-surface">
+        <GestureDetector gesture={dragGesture}>
+          <View style={{ height: DRAG_HANDLE_HEIGHT }} className="items-center justify-center">
+            <View className="h-1 w-10 rounded-full bg-line-strong" />
+          </View>
+        </GestureDetector>
 
-      <View className="flex-1">
-        <WebView
-          originWhitelist={['*']}
-          source={{ html: buildCalculatorHtml(DESMOS_API_KEY, colors) }}
-          // Matches the page background so there's no white flash while the
-          // WebView itself starts up, before the page's spinner is painted.
-          style={{ flex: 1, backgroundColor: colors.surface }}
-          scrollEnabled={false}
-          bounces={false}
-          onShouldStartLoadWithRequest={(request) =>
-            request.url === 'about:blank' || request.url.startsWith('data:')
-          }
-        />
+        <View className="flex-1">
+          <WebView
+            originWhitelist={['*']}
+            source={{ html: buildCalculatorHtml(DESMOS_API_KEY, colors) }}
+            // Matches the page background so there's no white flash while the
+            // WebView itself starts up, before the page's spinner is painted.
+            style={{ flex: 1, backgroundColor: colors.surface }}
+            scrollEnabled={false}
+            bounces={false}
+            onShouldStartLoadWithRequest={(request) =>
+              request.url === 'about:blank' || request.url.startsWith('data:')
+            }
+          />
+        </View>
+
+        <Pressable
+          onPress={onClose}
+          hitSlop={8}
+          style={{ position: 'absolute', top: 4, right: 4 }}
+          className="h-7 w-7 items-center justify-center rounded-full bg-surface-2">
+          <Icon as={X} size={14} strokeWidth={2.25} />
+        </Pressable>
+
+        <GestureDetector gesture={resizeGesture}>
+          <View
+            style={{ position: 'absolute', right: 0, bottom: 0, width: 28, height: 28 }}
+            className="items-end justify-end p-1.5">
+            <ResizeGripIcon color={colors.ink3} />
+          </View>
+        </GestureDetector>
       </View>
-
-      <Pressable
-        onPress={onClose}
-        hitSlop={8}
-        style={{ position: 'absolute', top: 4, right: 4 }}
-        className="h-7 w-7 items-center justify-center rounded-full bg-surface-2">
-        <Icon as={X} size={14} strokeWidth={2.25} />
-      </Pressable>
-
-      <GestureDetector gesture={resizeGesture}>
-        <View
-          style={{ position: 'absolute', right: 0, bottom: 0, width: 28, height: 28 }}
-          className="items-end justify-end p-1.5">
-          <ResizeGripIcon color={colors.ink3} />
-        </View>
-      </GestureDetector>
     </Animated.View>
   );
 }

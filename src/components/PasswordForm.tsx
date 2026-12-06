@@ -77,6 +77,7 @@ export function PasswordForm({ forced, onDone }: PasswordFormProps) {
     <ScrollView
       className="flex-1 bg-brand"
       contentInsetAdjustmentBehavior="automatic"
+      automaticallyAdjustKeyboardInsets
       keyboardShouldPersistTaps="handled"
       contentContainerClassName="gap-5 px-5 pb-10 pt-4">
       {forced && (

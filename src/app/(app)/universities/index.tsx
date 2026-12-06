@@ -1,12 +1,13 @@
 import { router } from 'expo-router';
 import { ArrowRight, Bookmark, Check, SlidersHorizontal, Star } from 'lucide-react-native';
 import { useMemo, useState, type ReactNode } from 'react';
-import { FlatList, Modal, Pressable, ScrollView, View } from 'react-native';
+import { FlatList, Pressable, ScrollView, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { Button } from '@/components/Button';
 import { Chip } from '@/components/Chip';
 import { Icon } from '@/components/Icon';
+import { ModalSheet } from '@/components/ModalSheet';
 import { CountryFlag } from '@/components/roadmap/Medallion';
 import { SegmentedControl } from '@/components/SegmentedControl';
 import { EmptyState, ErrorState, Skeleton } from '@/components/States';
@@ -341,55 +342,51 @@ function FilterSheet({ filters, onChange, results, onClose }: { filters: Filters
     </View>
   );
   return (
-    <Modal visible transparent animationType="slide" onRequestClose={onClose} statusBarTranslucent>
-      <Pressable style={{ flex: 1, backgroundColor: 'rgba(0,0,0,0.45)' }} onPress={onClose} accessibilityLabel="Close" />
-      <View style={{ maxHeight: '82%', backgroundColor: colors.surface, borderTopLeftRadius: 20, borderTopRightRadius: 20, paddingTop: 10 }}>
-        <View style={{ alignSelf: 'center', width: 36, height: 4, borderRadius: 2, backgroundColor: colors.lineStrong }} />
-        <Text variant="title3" accessibilityRole="header" style={{ color: colors.ink, paddingHorizontal: 20, paddingVertical: 10 }}>
-          Filters
-        </Text>
-        <ScrollView contentContainerStyle={{ paddingHorizontal: 20 }}>
-          {group(
-            'Tuition a year',
-            <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }} accessibilityRole="radiogroup">
-              {BUDGETS.map((b) => (
-                <Chip key={b.value} label={b.label} selected={filters.budget === b.value} onPress={() => onChange({ ...filters, budget: b.value })} />
-              ))}
-            </View>,
-          )}
-          {group('Money help', MONEY.map(check))}
-          {group('Admissions', ADMISSIONS.map(check))}
-          {group(
-            'Type',
-            <View style={{ flexDirection: 'row', gap: 8 }} accessibilityRole="radiogroup">
-              {(
-                [
-                  ['', 'Any'],
-                  ['public', 'Public'],
-                  ['private', 'Private'],
-                ] as const
-              ).map(([value, label]) => (
-                <Chip key={label} label={label} selected={filters.type === value} onPress={() => onChange({ ...filters, type: value })} />
-              ))}
-            </View>,
-          )}
-          {group(
-            'Profile',
-            <>
-              {check(FULL)}
-              <Text variant="caption" weight="medium" style={{ color: colors.ink3 }}>
-                Costs, admissions and aid researched in full. The rest have their basics so far.
-              </Text>
-            </>,
-          )}
-        </ScrollView>
-        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10, paddingHorizontal: 20, paddingTop: 10, paddingBottom: insets.bottom + 14, borderTopWidth: 1, borderTopColor: colors.line }}>
-          <Button label="Clear all" variant="plain" onPress={() => onChange(NO_FILTERS)} disabled={count === 0} />
-          <View style={{ flex: 1 }}>
-            <Button label={`Show ${results.length.toLocaleString('en-US')} ${results.length === 1 ? 'university' : 'universities'}`} onPress={onClose} />
-          </View>
+    <ModalSheet onClose={onClose} maxHeight="82%">
+      <Text variant="title3" accessibilityRole="header" style={{ color: colors.ink, paddingHorizontal: 20, paddingVertical: 10 }}>
+        Filters
+      </Text>
+      <ScrollView contentContainerStyle={{ paddingHorizontal: 20 }}>
+        {group(
+          'Tuition a year',
+          <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }} accessibilityRole="radiogroup">
+            {BUDGETS.map((b) => (
+              <Chip key={b.value} label={b.label} selected={filters.budget === b.value} onPress={() => onChange({ ...filters, budget: b.value })} />
+            ))}
+          </View>,
+        )}
+        {group('Money help', MONEY.map(check))}
+        {group('Admissions', ADMISSIONS.map(check))}
+        {group(
+          'Type',
+          <View style={{ flexDirection: 'row', gap: 8 }} accessibilityRole="radiogroup">
+            {(
+              [
+                ['', 'Any'],
+                ['public', 'Public'],
+                ['private', 'Private'],
+              ] as const
+            ).map(([value, label]) => (
+              <Chip key={label} label={label} selected={filters.type === value} onPress={() => onChange({ ...filters, type: value })} />
+            ))}
+          </View>,
+        )}
+        {group(
+          'Profile',
+          <>
+            {check(FULL)}
+            <Text variant="caption" weight="medium" style={{ color: colors.ink3 }}>
+              Costs, admissions and aid researched in full. The rest have their basics so far.
+            </Text>
+          </>,
+        )}
+      </ScrollView>
+      <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10, paddingHorizontal: 20, paddingTop: 10, paddingBottom: insets.bottom + 14, borderTopWidth: 1, borderTopColor: colors.line }}>
+        <Button label="Clear all" variant="plain" onPress={() => onChange(NO_FILTERS)} disabled={count === 0} />
+        <View style={{ flex: 1 }}>
+          <Button label={`Show ${results.length.toLocaleString('en-US')} ${results.length === 1 ? 'university' : 'universities'}`} onPress={onClose} />
         </View>
       </View>
-    </Modal>
+    </ModalSheet>
   );
 }

@@ -61,6 +61,7 @@ export default function UsernameScreen() {
     <ScrollView
       className="flex-1 bg-brand"
       contentInsetAdjustmentBehavior="automatic"
+      automaticallyAdjustKeyboardInsets
       keyboardShouldPersistTaps="handled"
       contentContainerClassName="gap-6 px-5 pb-10 pt-6">
       <TextField

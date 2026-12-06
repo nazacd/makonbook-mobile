@@ -3,6 +3,7 @@ import { router, type Href } from 'expo-router';
 import { ArrowRight, Bell, Compass, Flame, X } from 'lucide-react-native';
 import { useEffect, useId, useRef, useState, type ReactNode } from 'react';
 import { Pressable, ScrollView, View } from 'react-native';
+import { useReducedMotion } from 'react-native-reanimated';
 import Svg, { Defs, LinearGradient, Rect, Stop } from 'react-native-svg';
 
 import { Avatar } from '@/components/Avatar';
@@ -170,6 +171,7 @@ export function Banner({ slides }: { slides: Slide[] }) {
   const [width, setWidth] = useState(0);
   const [page, setPage] = useState(0);
   const [turning, setTurning] = useState(true);
+  const reduceMotion = useReducedMotion();
   const gradient = useId();
   const count = slides.length;
 
@@ -179,10 +181,11 @@ export function Banner({ slides }: { slides: Slide[] }) {
       const next = page + 1;
       // Back at the first after the last, and that was the one turn.
       if (next >= count) setTurning(false);
-      pager.current?.scrollTo({ x: (next % count) * width, animated: true });
+      // With Reduce Motion on, the next slide takes the place of this one without sliding in.
+      pager.current?.scrollTo({ x: (next % count) * width, animated: !reduceMotion });
     }, TURN_MS);
     return () => clearTimeout(timer);
-  }, [turning, width, count, page]);
+  }, [turning, width, count, page, reduceMotion]);
 
   if (!count) return null;
   const open = (s: Slide) => (s.to ? (s.tab ? router.navigate(s.to) : router.push(s.to)) : s.onPress?.());
@@ -310,16 +313,18 @@ export function Shortcuts({ items }: { items: Shortcut[] }) {
           onPress={() => open(to ?? section.href, to ? tab : section.tab)}
           radius={20}
           style={{ flexGrow: 1, flexBasis: '45%' }}
-          surfaceStyle={{ height: 116, borderWidth: 1, borderColor: colors.line, backgroundColor: colors.surface, padding: 14 }}
+          surfaceStyle={{ flex: 1, minHeight: 116, borderWidth: 1, borderColor: colors.line, backgroundColor: colors.surface, padding: 14, justifyContent: 'space-between', gap: 8 }}
           accessibilityRole="button"
           accessibilityLabel={`${title ?? section.label}. ${line}`}>
-          <Text variant="headline" numberOfLines={2} style={{ color: colors.ink }}>
-            {title ?? section.label}
-          </Text>
-          <Text variant="footnote" numberOfLines={2} style={{ color: colors.ink2, marginTop: 2 }}>
-            {line}
-          </Text>
-          <View style={{ position: 'absolute', right: 12, bottom: 12 }}>
+          <View>
+            <Text variant="headline" numberOfLines={2} style={{ color: colors.ink }}>
+              {title ?? section.label}
+            </Text>
+            <Text variant="footnote" numberOfLines={2} style={{ color: colors.ink2, marginTop: 2 }}>
+              {line}
+            </Text>
+          </View>
+          <View style={{ alignSelf: 'flex-end', marginRight: -2, marginBottom: -2 }}>
             <SectionTile icon={section.icon} hue={section.hue} size={40} />
           </View>
         </Tappable>

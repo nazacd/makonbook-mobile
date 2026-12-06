@@ -7,6 +7,9 @@ import { useColors } from '@/design/colors';
 import { FieldInput } from './TextField.shared';
 import type { TextFieldProps } from './TextField.types';
 
+// The label is above the field, inside its own box: nothing has to be left above it. (See the Android file.)
+export const fieldTopRoom = 0;
+
 // iOS: a filled, rounded field with its label above. The ring appears only
 // with focus (accent) or an error (red).
 export function TextField({ label, error, hint, secure = false, prefix, on: _on, ref, onFocus, onBlur, ...props }: TextFieldProps) {

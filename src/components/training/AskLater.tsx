@@ -1,12 +1,13 @@
 import * as Crypto from 'expo-crypto';
 import { CircleHelp, Hand, X } from 'lucide-react-native';
 import { useState } from 'react';
-import { KeyboardAvoidingView, Modal, Platform, Pressable, ScrollView, View } from 'react-native';
+import { Pressable, ScrollView, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { Button } from '@/components/Button';
 import { Chip } from '@/components/Chip';
 import { Icon } from '@/components/Icon';
+import { ModalSheet } from '@/components/ModalSheet';
 import { Notice } from '@/components/Notice';
 import { Text } from '@/components/Text';
 import { TextField } from '@/components/TextField';
@@ -94,60 +95,54 @@ function AskLaterSheet({ item, folders, current, onClose }: { item: Answered; fo
     );
 
   return (
-    <Modal visible transparent animationType="slide" onRequestClose={onClose} statusBarTranslucent>
-      <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : undefined} style={{ flex: 1 }}>
-        <Pressable style={{ flex: 1, backgroundColor: 'rgba(0,0,0,0.45)' }} onPress={onClose} accessibilityLabel="Close" />
-        <View style={{ maxHeight: '86%', backgroundColor: colors.surface, borderTopLeftRadius: 20, borderTopRightRadius: 20, paddingTop: 10, paddingBottom: insets.bottom + 16 }}>
-          <View style={{ alignSelf: 'center', width: 36, height: 4, borderRadius: 2, backgroundColor: colors.lineStrong }} />
-          <View style={{ flexDirection: 'row', alignItems: 'center', paddingLeft: 20, paddingRight: 8, paddingTop: 6 }}>
-            <View style={{ flex: 1 }}>
-              <Text variant="title3" accessibilityRole="header" style={{ color: colors.ink }}>
-                Ask later
-              </Text>
-              <Text variant="caption" weight="medium" numberOfLines={1} style={{ color: colors.ink3 }}>
-                {questionPlace(item)}
-              </Text>
-            </View>
-            <Pressable onPress={onClose} hitSlop={8} accessibilityRole="button" accessibilityLabel="Close" style={{ width: 44, height: 44, alignItems: 'center', justifyContent: 'center' }}>
-              <Icon as={X} size={22} color={colors.ink2} />
-            </Pressable>
-          </View>
-          <ScrollView contentContainerStyle={{ paddingHorizontal: 20, paddingTop: 8, paddingBottom: 8, gap: 14 }} keyboardShouldPersistTaps="handled">
-            <View style={{ gap: 8 }}>
-              <Text variant="micro" style={{ color: colors.ink3 }}>
-                What happened?
-              </Text>
-              <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
-                {PARK_REASONS.map((r) => (
-                  <Chip key={r.value} label={r.label} selected={reason === r.value} onPress={() => setReason(reason === r.value ? null : r.value)} />
-                ))}
-              </View>
-            </View>
-            <View style={{ gap: 8 }}>
-              <Text variant="micro" style={{ color: colors.ink3 }}>
-                Folder
-              </Text>
-              <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
-                {chips.map((f) => (
-                  <Chip
-                    key={f}
-                    label={f}
-                    selected={!newFolder.trim() && sameFolder(f, folder)}
-                    onPress={() => {
-                      setFolder(f);
-                      setNewFolder('');
-                    }}
-                  />
-                ))}
-              </View>
-              <TextField label="Or a new folder" value={newFolder} onChangeText={setNewFolder} maxLength={40} on="surface" />
-            </View>
-            <TextField label="A note for yourself (optional)" value={note} onChangeText={setNote} maxLength={300} multiline on="surface" />
-            {save.isError && <Notice tone="error" message={describeError(save.error)} />}
-            <Button label={current ? 'Save' : 'Park it'} onPress={park} loading={save.isPending} />
-          </ScrollView>
+    <ModalSheet onClose={onClose} maxHeight="86%" paddingBottom={insets.bottom + 16}>
+      <View style={{ flexDirection: 'row', alignItems: 'center', paddingLeft: 20, paddingRight: 8, paddingTop: 6 }}>
+        <View style={{ flex: 1 }}>
+          <Text variant="title3" accessibilityRole="header" style={{ color: colors.ink }}>
+            Ask later
+          </Text>
+          <Text variant="caption" weight="medium" numberOfLines={1} style={{ color: colors.ink3 }}>
+            {questionPlace(item)}
+          </Text>
         </View>
-      </KeyboardAvoidingView>
-    </Modal>
+        <Pressable onPress={onClose} hitSlop={8} accessibilityRole="button" accessibilityLabel="Close" style={{ width: 44, height: 44, alignItems: 'center', justifyContent: 'center' }}>
+          <Icon as={X} size={22} color={colors.ink2} />
+        </Pressable>
+      </View>
+      <ScrollView contentContainerStyle={{ paddingHorizontal: 20, paddingTop: 8, paddingBottom: 8, gap: 14 }} keyboardShouldPersistTaps="handled">
+        <View style={{ gap: 8 }}>
+          <Text variant="micro" style={{ color: colors.ink3 }}>
+            What happened?
+          </Text>
+          <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
+            {PARK_REASONS.map((r) => (
+              <Chip key={r.value} label={r.label} selected={reason === r.value} onPress={() => setReason(reason === r.value ? null : r.value)} />
+            ))}
+          </View>
+        </View>
+        <View style={{ gap: 8 }}>
+          <Text variant="micro" style={{ color: colors.ink3 }}>
+            Folder
+          </Text>
+          <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
+            {chips.map((f) => (
+              <Chip
+                key={f}
+                label={f}
+                selected={!newFolder.trim() && sameFolder(f, folder)}
+                onPress={() => {
+                  setFolder(f);
+                  setNewFolder('');
+                }}
+              />
+            ))}
+          </View>
+          <TextField label="Or a new folder" value={newFolder} onChangeText={setNewFolder} maxLength={40} on="surface" />
+        </View>
+        <TextField label="A note for yourself (optional)" value={note} onChangeText={setNote} maxLength={300} multiline on="surface" />
+        {save.isError && <Notice tone="error" message={describeError(save.error)} />}
+        <Button label={current ? 'Save' : 'Park it'} onPress={park} loading={save.isPending} />
+      </ScrollView>
+    </ModalSheet>
   );
 }

@@ -18,3 +18,8 @@ export function confirm({ title, message, confirm, cancel = 'Cancel', destructiv
     { text: confirm, style: destructive ? 'destructive' : 'default', onPress: onConfirm },
   ]);
 }
+
+/** Says something that needs no answer: one button. (A question with two buttons that do the same is `confirm` misused.) */
+export function notify({ title, message, ok = 'OK' }: { title: string; message: string; ok?: string }) {
+  Alert.alert(title, message, [{ text: ok }]);
+}

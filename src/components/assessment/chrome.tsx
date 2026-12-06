@@ -1,15 +1,17 @@
 import { Bookmark, ChevronUp, Strikethrough, Timer, X, type LucideIcon } from 'lucide-react-native';
 import { useState, type ReactNode } from 'react';
-import { Modal, Pressable, ScrollView, View } from 'react-native';
+import { Pressable, ScrollView, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { Icon } from '@/components/Icon';
+import { ModalSheet } from '@/components/ModalSheet';
 import { Text } from '@/components/Text';
 import { useColors } from '@/design/colors';
 import { fonts } from '@/design/typography';
 import { formatRemainingTime } from '@/lib/timer';
 
 import { GridLegend, QuestionGrid, type NavItem } from './QuestionGrid';
+import { timeLeftLabel } from './RunClock';
 
 // What every test screen is framed with (MOBILE-DESIGN, "Test screens"): the
 // top bar, the strip a question starts with, the bottom bar and the question
@@ -57,7 +59,7 @@ export function TestClock({ remainingMs }: { remainingMs: number }) {
   const s = Math.ceil(Math.max(0, remainingMs) / 1000);
   const shown = !hidden || low;
   return (
-    <Pressable onPress={() => setHidden((h) => !h)} hitSlop={8} accessibilityRole="timer" accessibilityLabel={shown ? `${Math.floor(s / 60)} minutes ${s % 60} seconds left` : 'Time hidden'} accessibilityHint={shown ? 'Hides the time' : 'Shows the time'} style={{ minWidth: 64, height: 36, alignItems: 'center', justifyContent: 'center' }}>
+    <Pressable onPress={() => setHidden((h) => !h)} hitSlop={8} accessibilityRole="timer" accessibilityLabel={shown ? timeLeftLabel(s) : 'Time hidden'} accessibilityHint={shown ? 'Hides the time' : 'Shows the time'} style={{ minWidth: 64, height: 36, alignItems: 'center', justifyContent: 'center' }}>
       {shown ? (
         <Text allowFontScaling={false} style={{ fontFamily: fonts.bold, fontSize: 21, lineHeight: 28, color: low ? colors.bad : colors.ink, fontVariant: ['tabular-nums'] }}>
           {formatRemainingTime(remainingMs)}
@@ -175,30 +177,27 @@ export function TestBottomBar({ index, total, answered, onBack, onList, next, di
 export function QuestionListSheet({ visible, title, subtitle, items, current, onGo, onClose, checked = false, footer }: { visible: boolean; title: string; subtitle: string; items: NavItem[]; /** The question on screen, from 1. */ current: number; onGo: (n: number) => void; onClose: () => void; /** Cells say right or wrong (answers are checked one by one). */ checked?: boolean; footer?: ReactNode }) {
   const colors = useColors();
   const insets = useSafeAreaInsets();
+  if (!visible) return null;
   return (
-    <Modal visible={visible} transparent animationType="slide" onRequestClose={onClose} statusBarTranslucent>
-      <Pressable style={{ flex: 1, backgroundColor: 'rgba(0,0,0,0.45)' }} onPress={onClose} accessibilityLabel="Close" />
-      <View style={{ maxHeight: '75%', backgroundColor: colors.paper, borderTopLeftRadius: 20, borderTopRightRadius: 20, paddingTop: 10, paddingBottom: insets.bottom + 16 }}>
-        <View style={{ alignSelf: 'center', width: 36, height: 4, borderRadius: 2, backgroundColor: colors.lineStrong }} />
-        <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingHorizontal: 20, paddingTop: 12 }}>
-          <View style={{ flex: 1 }}>
-            <Text variant="title3" accessibilityRole="header" numberOfLines={1} style={{ color: colors.ink }}>
-              {title}
-            </Text>
-            <Text variant="caption" weight="medium" style={{ color: colors.ink2 }}>
-              {subtitle}
-            </Text>
-          </View>
-          <Pressable onPress={onClose} hitSlop={8} accessibilityRole="button" accessibilityLabel="Close" style={{ width: 44, height: 44, alignItems: 'center', justifyContent: 'center' }}>
-            <Icon as={X} size={22} color={colors.ink2} />
-          </Pressable>
+    <ModalSheet onClose={onClose} maxHeight="75%" backgroundColor={colors.paper} paddingBottom={insets.bottom + 16}>
+      <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingHorizontal: 20, paddingTop: 12 }}>
+        <View style={{ flex: 1 }}>
+          <Text variant="title3" accessibilityRole="header" numberOfLines={1} style={{ color: colors.ink }}>
+            {title}
+          </Text>
+          <Text variant="caption" weight="medium" style={{ color: colors.ink2 }}>
+            {subtitle}
+          </Text>
         </View>
-        <ScrollView contentContainerStyle={{ paddingHorizontal: 20, paddingVertical: 14, gap: 16 }}>
-          <QuestionGrid items={items} current={current} onGo={onGo} />
-          <GridLegend checked={checked} />
-        </ScrollView>
-        {footer && <View style={{ paddingHorizontal: 20, paddingTop: 4 }}>{footer}</View>}
+        <Pressable onPress={onClose} hitSlop={8} accessibilityRole="button" accessibilityLabel="Close" style={{ width: 44, height: 44, alignItems: 'center', justifyContent: 'center' }}>
+          <Icon as={X} size={22} color={colors.ink2} />
+        </Pressable>
       </View>
-    </Modal>
+      <ScrollView contentContainerStyle={{ paddingHorizontal: 20, paddingVertical: 14, gap: 16 }}>
+        <QuestionGrid items={items} current={current} onGo={onGo} />
+        <GridLegend checked={checked} />
+      </ScrollView>
+      {footer && <View style={{ paddingHorizontal: 20, paddingTop: 10, borderTopWidth: 1, borderTopColor: colors.line }}>{footer}</View>}
+    </ModalSheet>
   );
 }

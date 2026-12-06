@@ -19,7 +19,7 @@ import { LEVEL_LABEL } from '@/lib/api/roadmaps';
 import { countryName, satRange, useUniversities } from '@/lib/api/universities';
 import { useNow } from '@/lib/clock';
 import { SAT_DATES } from '@/lib/satDates';
-import { formatDate } from '@/lib/schedule';
+import { formatDate, schoolDate } from '@/lib/schedule';
 import { clamp, derive, levelFor, round10, type Draft, type QuestionName } from '@/lib/start/draft';
 
 import { MakoSays } from './MakoSays';
@@ -136,7 +136,8 @@ export function QuestionStep({ name, draft, answer, next }: { name: QuestionName
           <Question title="When will you sit the SAT?" hint="Pick every date you might sit it." />
           <MakoSays {...mako} />
           <View style={{ gap: 10 }}>
-            {SAT_DATES.filter(({ date }) => Date.parse(`${date}T23:59:59Z`) >= now).map(({ date, expected }) => {
+            {/* The days still ahead by the school's calendar, as on the goal sheet (by UTC, yesterday's test stayed until five in the morning). */}
+            {SAT_DATES.filter(({ date }) => date >= schoolDate(now)).map(({ date, expected }) => {
               const on = !!dates?.includes(date);
               const weeks = Math.max(0, Math.round((Date.parse(`${date}T00:00:00Z`) - now) / (7 * 86_400_000)));
               return (

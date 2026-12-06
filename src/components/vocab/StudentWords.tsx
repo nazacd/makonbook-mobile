@@ -3,7 +3,6 @@ import { router, type Href } from 'expo-router';
 import { ArrowRight, BookOpen, Check, CircleHelp, Clock, CloudUpload, Flame, Globe2, Layers, Library, Play, Plus, Shuffle, SlidersHorizontal, Target, TextCursorInput, Trophy, Type, type LucideIcon } from 'lucide-react-native';
 import { useState } from 'react';
 import { Pressable, RefreshControl, ScrollView, View } from 'react-native';
-import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { Avatar } from '@/components/Avatar';
 import { Card } from '@/components/Card';
@@ -13,6 +12,7 @@ import { ConnectionLine } from '@/components/ConnectionLine';
 import { SectionHeading } from '@/components/home/launch';
 import { Icon } from '@/components/Icon';
 import { ProgressRing } from '@/components/Progress';
+import { useTabBottomPadding, useTabTopPadding } from '@/components/shell/AppTabs';
 import { SectionTile } from '@/components/shell/SectionTile';
 import { EmptyState, ErrorState, Skeleton } from '@/components/States';
 import { Tappable } from '@/components/Tappable';
@@ -46,7 +46,6 @@ import { activeLists, formatGap, newToday, queue } from '@/lib/vocab/scheduler';
 // sliders. Studying and the games work offline once the deck is here.
 export function StudentWords() {
   const colors = useColors();
-  const insets = useSafeAreaInsets();
   const nowMs = useNow();
   const now = new Date(nowMs);
   const person = usePerson();
@@ -115,13 +114,15 @@ export function StudentWords() {
   const wordsToPlay = studying.reduce((n, l) => n + l.words.length, 0);
   const locked = wordsToPlay < MIN_WORDS;
   const hasLists = !!deck.data && deck.data.lists.length > 0;
+  const padBottom = useTabBottomPadding(110);
+  const padTop = useTabTopPadding(12);
 
   return (
     <>
       <ScrollView
         className="flex-1 bg-brand"
         contentInsetAdjustmentBehavior="automatic"
-        contentContainerStyle={{ paddingTop: insets.top + 12, paddingBottom: 110, paddingHorizontal: 16, gap: 14 }}
+        contentContainerStyle={{ paddingTop: padTop, paddingBottom: padBottom, paddingHorizontal: 16, gap: 14 }}
         refreshControl={
           <RefreshControl
             refreshing={pulling}

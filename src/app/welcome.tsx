@@ -50,7 +50,7 @@ export default function WelcomeScreen() {
               accessibilityHint="Placement test for new students. No account needed."
             />
             {/* Parents: the child's code, then their screens in Uzbek or Russian. */}
-            <View style={{ flexDirection: 'row', justifyContent: 'center' }}>
+            <View style={{ flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'center' }}>
               <Button label="Ota-onalar uchun" variant="plain" onPress={() => router.push('/parent-code')} accessibilityHint="Farzandingizning 5 xonali kodi bilan kirish" />
               {__DEV__ && <Button label="Design kit" variant="plain" onPress={() => router.push('/kit')} />}
               {/* For reviewing the first run again without clearing the app's storage. */}

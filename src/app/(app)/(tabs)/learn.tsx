@@ -1,6 +1,5 @@
 import { router } from 'expo-router';
 import { RefreshControl, ScrollView, View } from 'react-native';
-import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { assignedHref, KIND_ICON } from '@/components/assignments/AssignmentCard';
 import { Button } from '@/components/Button';
@@ -11,6 +10,7 @@ import { Section } from '@/components/Section';
 import { SECTIONS } from '@/components/shell/sections';
 import { RoadmapCard, UnlockRoadmap } from '@/components/roadmap/RoadmapCard';
 import { Skeleton } from '@/components/States';
+import { useTabBottomPadding, useTabTopPadding } from '@/components/shell/AppTabs';
 import { Text } from '@/components/Text';
 import { useColors } from '@/design/colors';
 import { isDue, KIND, useMyAssignments, type AssignmentKind } from '@/lib/api/assignments';
@@ -27,7 +27,6 @@ const KINDS: AssignmentKind[] = ['homework', 'level_check', 'exam'];
 
 export default function LearnTab() {
   const colors = useColors();
-  const insets = useSafeAreaInsets();
   const me = useMe().data;
   const now = useNow();
   const inGroup = !!me && me.kind === 'student' && me.status !== 'registered' && me.groups.length > 0;
@@ -37,12 +36,14 @@ export default function LearnTab() {
   const free = student && me.status === 'registered';
   const needsOnboarding = free && me.onboarded === false;
   const roadmaps = useRoadmaps(student && !needsOnboarding);
+  const padBottom = useTabBottomPadding(96);
+  const padTop = useTabTopPadding(16);
 
   return (
     <ScrollView
       style={{ flex: 1, backgroundColor: colors.bg }}
       contentInsetAdjustmentBehavior="automatic"
-      contentContainerStyle={{ paddingTop: insets.top + 16, paddingBottom: 96, paddingHorizontal: 16, gap: 20 }}
+      contentContainerStyle={{ paddingTop: padTop, paddingBottom: padBottom, paddingHorizontal: 16, gap: 20 }}
       refreshControl={
         <RefreshControl
           refreshing={list.isRefetching || roadmaps.isRefetching}
@@ -93,7 +94,7 @@ export default function LearnTab() {
           const mine = all.filter((a) => a.kind === kind);
           const due = mine.filter(isDue);
           const late = due.filter((a) => Date.parse(a.due_at) < now).length;
-          const subtitle = !inGroup ? undefined : list.isPending ? 'Loading…' : mine.length === 0 ? 'Nothing set yet' : due.length === 0 ? 'All done' : `${due.length} to do${late ? ` · ${late} overdue` : ''}`;
+          const subtitle = !inGroup ? undefined : list.isPending ? 'Loading…' : list.isError && !list.data ? 'Didn’t load' : mine.length === 0 ? 'Nothing set yet' : due.length === 0 ? 'All done' : `${due.length} to do${late ? ` · ${late} overdue` : ''}`;
           return (
             <ListRow
               key={kind}

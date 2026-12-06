@@ -24,6 +24,31 @@ const HOME = 60;
 /** How far the Home button stands above the bar's top edge. */
 const LIFT = 14;
 
+/**
+ * Bottom padding for a tab screen's scroll content: on Android the bar sits in
+ * the page's flow (`useBarColor()` is non-null); on iOS the glass bar floats
+ * over the bottom of the screen so content scrolls under it.
+ */
+export function useTabBottomPadding(aboveBar = 96): number {
+  const insets = useSafeAreaInsets();
+  const bar = useBarColor();
+  return bar ? aboveBar : insets.bottom + BAR_HEIGHT + aboveBar;
+}
+
+/**
+ * Top padding for a tab screen's scroll content, which starts under the status
+ * bar. On iOS the scroll view takes that inset itself
+ * (`contentInsetAdjustmentBehavior="automatic"`, which also keeps the refresh
+ * spinner below the status bar), so only `extra` is added: adding the inset
+ * here as well left its height empty above every tab. Android's scroll view
+ * adjusts nothing, so there the inset is part of the padding.
+ */
+export function useTabTopPadding(extra = 8): number {
+  const insets = useSafeAreaInsets();
+  const bar = useBarColor();
+  return bar ? insets.top + extra : extra;
+}
+
 /** Android: the keyboard pushes the window up, and the bar with it; it steps aside while someone types. */
 function useKeyboardShown() {
   const [shown, setShown] = useState(false);

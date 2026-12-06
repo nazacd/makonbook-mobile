@@ -1,8 +1,9 @@
+import AsyncStorage from '@react-native-async-storage/async-storage';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 
 import { usePerson } from '@/lib/practice/hooks';
 
-import { api, API_URL, authHeaders, buildPath } from './client';
+import { api, API_URL, ApiError, authHeaders, buildPath } from './client';
 import type { components } from './schema';
 
 // The Library (makonbook-api docs/platform-spec.md §25): SAT MAKON's own
@@ -17,9 +18,37 @@ export const SUBJECT_LABEL: Record<Book['subject'], string> = { math: 'Math', en
 
 const libraryKey = (person: string) => ['library', person] as const;
 
+// The shelf is kept on the phone too: a book read once opens with no connection, and the shelf is the
+// way to it. (It carries the reader's own pages, so it is kept per person.)
+const stored = (person: string) => `@makonbook/library/${person}/shelf`;
+
+async function readStored(person: string): Promise<Book[] | undefined> {
+  try {
+    const raw = await AsyncStorage.getItem(stored(person));
+    return raw ? (JSON.parse(raw) as Book[]) : undefined;
+  } catch {
+    return undefined;
+  }
+}
+
 export function useLibrary(enabled = true) {
   const person = usePerson();
-  return useQuery({ queryKey: libraryKey(person), enabled, queryFn: async () => (await api.GET('/v1/library')).books });
+  return useQuery({
+    queryKey: libraryKey(person),
+    enabled,
+    queryFn: async () => {
+      try {
+        const books = (await api.GET('/v1/library')).books;
+        AsyncStorage.setItem(stored(person), JSON.stringify(books)).catch(() => {});
+        return books;
+      } catch (e) {
+        // Offline: the shelf as it last was, so the books on this phone can still be opened.
+        const kept = e instanceof ApiError && e.transient ? await readStored(person) : undefined;
+        if (kept) return kept;
+        throw e;
+      }
+    },
+  });
 }
 
 /**

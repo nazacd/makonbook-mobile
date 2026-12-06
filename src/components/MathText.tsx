@@ -1,25 +1,13 @@
-import { MathJaxSvg } from 'react-native-mathjax-html-to-svg';
+import type { ReactNode } from 'react';
+import { View } from 'react-native';
 
+import { TexSvg } from '@/components/TexSvg';
 import { Text } from '@/components/Text';
 import { useColors } from '@/design/colors';
 import type { FontWeightName } from '@/design/typography';
 
 const LATEX_DELIMITER_PATTERN = /\\\(|\\\[/;
-
-/**
- * MathJaxSvg parses its children as HTML before extracting TeX segments, so
- * raw `<`/`>`/`&` (common in inequality LaTeX like `\(x>2\)`) must be escaped
- * to entities first or they get misread as markup instead of text. HTML also
- * collapses plain `\n`, unlike RN's `<Text>`, so newlines are turned into
- * `<br/>` afterward to keep authored line breaks visible in both paths.
- */
-function escapeForMathJax(input: string): string {
-  return input
-    .replace(/&/g, '&amp;')
-    .replace(/</g, '&lt;')
-    .replace(/>/g, '&gt;')
-    .replace(/\n/g, '<br/>');
-}
+const INLINE_MATH = /(\\\([\s\S]*?\\\)|\\\[[\s\S]*?\\\])/;
 
 type MathTextProps = {
   text: string | null | undefined;
@@ -27,13 +15,7 @@ type MathTextProps = {
   fontSize?: number;
   /** The weight of the plain text (formulas are drawn by MathJax and keep theirs). */
   weight?: FontWeightName;
-  /**
-   * Opens up spacing between lines — useful for multi-step explanations.
-   * MathJaxSvg lays each `<br/>`-separated line out as its own wrapped flex
-   * row rather than a single Text block, so RN's `lineHeight` (which the
-   * plain-text path below uses) has no effect there; `rowGap` on its
-   * container is the equivalent knob for that path.
-   */
+  /** Opens up spacing between lines — useful for multi-step explanations. */
   looseLineHeight?: boolean;
 };
 
@@ -62,13 +44,45 @@ export function MathText({ text, className, fontSize, weight, looseLineHeight = 
     );
   }
 
+  const size = fontSize ?? 16;
+  const lineHeight = Math.round(size * 1.45);
+  const formulaColor = className?.includes('text-ink-2') ? colors.ink2 : colors.ink;
+  const lines = text.split('\n');
+
   return (
-    <MathJaxSvg
-      fontSize={fontSize ?? 16}
-      color={colors.ink}
-      fontCache
-      style={looseLineHeight ? { rowGap: (fontSize ?? 16) * 0.6 } : undefined}>
-      {escapeForMathJax(text)}
-    </MathJaxSvg>
+    <View style={looseLineHeight ? { gap: Math.round(size * 0.45) } : undefined}>
+      {lines.map((line, rowIndex) => {
+        const nodes: ReactNode[] = [];
+        line.split(INLINE_MATH).forEach((part, k) => {
+          if (!part) return;
+          if (k % 2 === 0) {
+            for (const w of part.match(/\S+\s*|\s+/g) ?? []) {
+              nodes.push(
+                <Text key={`${nodes.length}`} weight={weight} className={className} style={{ fontSize: size, lineHeight }}>
+                  {w}
+                </Text>,
+              );
+            }
+          } else if (part.startsWith('\\[')) {
+            nodes.push(
+              <View key={`${nodes.length}`} style={{ width: '100%', alignItems: 'center', paddingVertical: 4 }}>
+                <TexSvg tex={part.slice(2, -2)} display fontSize={size} color={formulaColor} />
+              </View>,
+            );
+          } else {
+            nodes.push(
+              <View key={`${nodes.length}`} style={{ minHeight: lineHeight, justifyContent: 'center', marginRight: 2 }}>
+                <TexSvg tex={part.slice(2, -2)} fontSize={size} color={formulaColor} />
+              </View>,
+            );
+          }
+        });
+        return (
+          <View key={rowIndex} style={{ flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center' }}>
+            {nodes}
+          </View>
+        );
+      })}
+    </View>
   );
 }

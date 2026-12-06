@@ -63,68 +63,72 @@ export function Result({ a }: { a: Assessment }) {
             : 'Its mistakes are below, with explanations.';
 
   return (
-    <ScrollView style={{ flex: 1, backgroundColor: colors.bg }} contentContainerStyle={{ paddingTop: insets.top + 12, paddingBottom: insets.bottom + 32, paddingHorizontal: 16, gap: 14 }}>
-      <View style={{ flexDirection: 'row' }}>
-        <Pressable onPress={done} hitSlop={8} accessibilityRole="button" accessibilityLabel="Close" style={({ pressed }) => ({ width: 44, height: 44, borderRadius: 22, alignItems: 'center', justifyContent: 'center', backgroundColor: pressed ? colors.surface2 : 'transparent' })}>
-          <Icon as={X} size={22} color={colors.ink} />
-        </Pressable>
-      </View>
-      <Card tint={!level || r.passed ? 'green' : 'primary'}>
-        <View style={{ alignItems: 'center', gap: 6 }}>
-          <Text variant="micro" style={{ color: colors.ink3 }}>
-            {comp ? comp.title : practice ? 'Practice set complete' : level ? 'Level check complete' : 'Homework complete'}
-          </Text>
-          <View style={{ marginTop: 10 }}>
-            <ProgressRing value={r.percent / 100} size={132} stroke={10} fill={!level || r.passed ? 'fillGood' : 'primary'} accessibilityLabel={`${r.percent}%`}>
-              <Text maxFontSizeMultiplier={1.2} style={{ fontFamily: fonts.extraBold, fontSize: 34, letterSpacing: -1, color: colors.ink, fontVariant: ['tabular-nums'] }}>
-                {r.percent}%
-              </Text>
-            </ProgressRing>
-          </View>
-          <Text variant="title" accessibilityRole="header" style={{ color: colors.title, marginTop: 6 }}>
-            {verdict}
-          </Text>
-          <Text variant="subhead" style={{ color: colors.ink2, textAlign: 'center' }}>
-            {r.correct} of {r.total} right. {line}
-          </Text>
+    // The status bar's strip stays the screen's own colour: this screen has no bar of its own, and the
+    // answers scrolled up under the clock and the battery.
+    <View style={{ flex: 1, backgroundColor: colors.bg, paddingTop: insets.top }}>
+      <ScrollView style={{ flex: 1 }} contentContainerStyle={{ paddingTop: 12, paddingBottom: insets.bottom + 32, paddingHorizontal: 16, gap: 14 }}>
+        <View style={{ flexDirection: 'row' }}>
+          <Pressable onPress={done} hitSlop={8} accessibilityRole="button" accessibilityLabel="Close" style={({ pressed }) => ({ width: 44, height: 44, borderRadius: 22, alignItems: 'center', justifyContent: 'center', backgroundColor: pressed ? colors.surface2 : 'transparent' })}>
+            <Icon as={X} size={22} color={colors.ink} />
+          </Pressable>
         </View>
-        <View style={{ gap: 8, marginTop: 18 }}>
-          <Button label="Done" onPress={done} />
-          {!comp && !practice && ((level && !r.passed) || a.assignment) && <Button label="Try again" variant="secondary" icon={RotateCcw} onPress={retake} loading={retaking} />}
-          {practice && a.practice && a.questions.length > 1 && (
-            <Button
-              label="New set, same topics"
-              variant="secondary"
-              icon={RotateCcw}
-              loading={practiceAgain.busy}
-              onPress={() => {
-                const p = a.practice!;
-                done();
-                practiceAgain.begin({ subject: p.subject, skills: p.skills, difficulty: p.difficulty, count: Math.min(a.questions.length, p.mode === 'own_pace' ? 200 : 50), seconds_per_question: p.seconds_per_question, mode: p.mode });
-              }}
-            />
-          )}
-          {practiceAgain.error && <Notice tone="error" message={practiceAgain.error} />}
-          {retakeError && <Notice tone="error" message={describeError(retakeError)} />}
-        </View>
-      </Card>
-
-      <Text variant="title3" accessibilityRole="header" style={{ color: colors.ink, marginTop: 8 }}>
-        Your answers
-      </Text>
-      {hidden ? (
-        <Card>
-          <View style={{ flexDirection: 'row', gap: 12 }}>
-            <Icon as={Lock} size={18} color={colors.ink3} />
-            <Text variant="subhead" style={{ flex: 1, color: colors.ink2 }}>
-              Others are still taking part, so the answers stay closed until {dueLong(comp!.ends_at)}.
+        <Card tint={!level || r.passed ? 'green' : 'primary'}>
+          <View style={{ alignItems: 'center', gap: 6 }}>
+            <Text variant="micro" style={{ color: colors.ink3 }}>
+              {comp ? comp.title : practice ? 'Practice set complete' : level ? 'Level check complete' : 'Homework complete'}
+            </Text>
+            <View style={{ marginTop: 10 }}>
+              <ProgressRing value={r.percent / 100} size={132} stroke={10} fill={!level || r.passed ? 'fillGood' : 'primary'} accessibilityLabel={`${r.percent}%`}>
+                <Text maxFontSizeMultiplier={1.2} style={{ fontFamily: fonts.extraBold, fontSize: 34, letterSpacing: -1, color: colors.ink, fontVariant: ['tabular-nums'] }}>
+                  {r.percent}%
+                </Text>
+              </ProgressRing>
+            </View>
+            <Text variant="title" accessibilityRole="header" style={{ color: colors.title, marginTop: 6 }}>
+              {verdict}
+            </Text>
+            <Text variant="subhead" style={{ color: colors.ink2, textAlign: 'center' }}>
+              {r.correct} of {r.total} right. {line}
             </Text>
           </View>
+          <View style={{ gap: 8, marginTop: 18 }}>
+            <Button label="Done" onPress={done} />
+            {!comp && !practice && ((level && !r.passed) || a.assignment) && <Button label="Try again" variant="secondary" icon={RotateCcw} onPress={retake} loading={retaking} />}
+            {practice && a.practice && a.questions.length > 1 && (
+              <Button
+                label="New set, same topics"
+                variant="secondary"
+                icon={RotateCcw}
+                loading={practiceAgain.busy}
+                onPress={() => {
+                  const p = a.practice!;
+                  done();
+                  practiceAgain.begin({ subject: p.subject, skills: p.skills, difficulty: p.difficulty, count: Math.min(a.questions.length, p.mode === 'own_pace' ? 200 : 50), seconds_per_question: p.seconds_per_question, mode: p.mode });
+                }}
+              />
+            )}
+            {practiceAgain.error && <Notice tone="error" message={practiceAgain.error} />}
+            {retakeError && <Notice tone="error" message={describeError(retakeError)} />}
+          </View>
         </Card>
-      ) : (
-        a.questions.map((q, k) => <Review key={q.id} q={q} n={k + 1} item={r.items.find((x) => x.question_id === q.id)} images={images} links={links} />)
-      )}
-    </ScrollView>
+
+        <Text variant="title3" accessibilityRole="header" style={{ color: colors.ink, marginTop: 8 }}>
+          Your answers
+        </Text>
+        {hidden ? (
+          <Card>
+            <View style={{ flexDirection: 'row', gap: 12 }}>
+              <Icon as={Lock} size={18} color={colors.ink3} />
+              <Text variant="subhead" style={{ flex: 1, color: colors.ink2 }}>
+                Others are still taking part, so the answers stay closed until {dueLong(comp!.ends_at)}.
+              </Text>
+            </View>
+          </Card>
+        ) : (
+          a.questions.map((q, k) => <Review key={q.id} q={q} n={k + 1} item={r.items.find((x) => x.question_id === q.id)} images={images} links={links} />)
+        )}
+      </ScrollView>
+    </View>
   );
 }
 

@@ -13,6 +13,13 @@ import { useFastNow } from '@/lib/clock';
 // and can be paused. Pressing the time hides it (and shows it again), except
 // in a countdown's last minute.
 
+const count = (n: number, word: string) => `${n} ${word}${n === 1 ? '' : 's'}`;
+
+/** How a countdown is said aloud: "1 minute 52 seconds left". */
+export function timeLeftLabel(seconds: number): string {
+  return `${count(Math.floor(seconds / 60), 'minute')} ${count(seconds % 60, 'second')} left`;
+}
+
 function digits(seconds: number): string {
   const s = Math.max(0, Math.round(seconds));
   const h = Math.floor(s / 3600);
@@ -66,7 +73,7 @@ function Countdown({ deadline, onEnd, hidden, onToggle }: { deadline: number; on
   }, [left]);
   const s = Math.ceil(left / 1000);
   const low = s <= 60;
-  return <Face text={digits(s)} label={`${Math.floor(s / 60)} minutes ${s % 60} seconds left`} color={low ? colors.bad : colors.ink} hidden={hidden && !low} onToggle={onToggle} />;
+  return <Face text={digits(s)} label={timeLeftLabel(s)} color={low ? colors.bad : colors.ink} hidden={hidden && !low} onToggle={onToggle} />;
 }
 
 /** Time spent, counted while it runs and the app is in front. */

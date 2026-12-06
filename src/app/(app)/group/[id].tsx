@@ -23,7 +23,7 @@ import { parkReasonLabel, useGroupParked } from '@/lib/api/learning';
 import { useMe } from '@/lib/api/queries';
 import { useNow } from '@/lib/clock';
 import { dayLetters, normalCase } from '@/lib/groups';
-import { formatDate } from '@/lib/schedule';
+import { formatDate, schoolDate } from '@/lib/schedule';
 
 // A group's hub (teachers; the web's "/groups/:id"): its students and how
 // far each is along the roadmap, its assignments, the roadmap lesson by
@@ -163,8 +163,9 @@ function Parked({ groupId }: { groupId: number }) {
             <Text variant="subhead" weight="bold" numberOfLines={1} style={{ color: colors.ink, flexShrink: 1 }}>
               {normalCase(`${p.student.first_name} ${p.student.last_name}`)}
             </Text>
+            {/* The school's day, not the day in UTC: a question parked after midnight in Tashkent is today's. */}
             <Text variant="caption" weight="medium" style={{ color: colors.ink3 }}>
-              {formatDate(p.created_at.slice(0, 10))}
+              {formatDate(schoolDate(Date.parse(p.created_at)))}
             </Text>
           </View>
           <Text variant="footnote" style={{ color: colors.ink }}>

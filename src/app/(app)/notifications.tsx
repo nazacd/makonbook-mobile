@@ -1,13 +1,14 @@
 import { router } from 'expo-router';
 import { BookOpenCheck, CheckCheck } from 'lucide-react-native';
 import { useState } from 'react';
-import { ScrollView, View } from 'react-native';
+import { View } from 'react-native';
 
 import { assignedHref, kindOfSlug } from '@/components/assignments/AssignmentCard';
 import { Button } from '@/components/Button';
 import { Icon } from '@/components/Icon';
 import { SegmentedControl } from '@/components/SegmentedControl';
 import { SheetHeader } from '@/components/SheetHeader';
+import { SheetScroll } from '@/components/SheetScroll';
 import { EmptyState, ErrorState, Skeleton } from '@/components/States';
 import { Tappable } from '@/components/Tappable';
 import { Text } from '@/components/Text';
@@ -47,19 +48,21 @@ export default function NotificationsSheet() {
 
   return (
     <View style={{ flex: 1 }}>
-      <SheetHeader title="Notifications" onClose={() => router.back()} />
-      <View style={{ paddingHorizontal: 16, paddingBottom: 10, gap: 10 }}>
-        <SegmentedControl
-          accessibilityLabel="Filter notifications"
-          value={filter}
-          onChange={setFilter}
-          options={[
-            { value: 'all', label: 'All' },
-            { value: 'unread', label: 'Unread', count: unread || undefined },
-          ]}
-        />
+      <View collapsable={false}>
+        <SheetHeader title="Notifications" onClose={() => router.back()} />
+        <View style={{ paddingHorizontal: 16, paddingBottom: 10, gap: 10 }}>
+          <SegmentedControl
+            accessibilityLabel="Filter notifications"
+            value={filter}
+            onChange={setFilter}
+            options={[
+              { value: 'all', label: 'All' },
+              { value: 'unread', label: 'Unread', count: unread || undefined },
+            ]}
+          />
+        </View>
       </View>
-      <ScrollView contentContainerStyle={{ paddingHorizontal: 8, paddingBottom: 32 }} nestedScrollEnabled>
+      <SheetScroll contentContainerStyle={{ paddingHorizontal: 8, paddingBottom: 32 }}>
         {list.isPending ? (
           <View style={{ gap: 8, padding: 8 }}>
             {[0, 1, 2].map((i) => (
@@ -114,7 +117,7 @@ export default function NotificationsSheet() {
             )}
           </>
         )}
-      </ScrollView>
+      </SheetScroll>
     </View>
   );
 }

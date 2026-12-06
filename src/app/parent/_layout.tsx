@@ -1,15 +1,20 @@
-import { Stack } from 'expo-router';
+import { router, Stack } from 'expo-router';
+import { Platform } from 'react-native';
 
+import { Button } from '@/components/Button';
 import { useColors } from '@/design/colors';
 import { useHeaderOptions, useSheetOptions } from '@/design/navigation';
+import { useParent } from '@/lib/parent/session';
 
 // A parent's screens: read only, for the children added on this phone. Shown
 // only while at least one child is saved and no student is signed in (the
 // root layout's guards).
 export default function ParentLayout() {
   const colors = useColors();
+  const { t } = useParent();
   const headerOptions = useHeaderOptions();
-  const sheetOptions = useSheetOptions();
+  const closeSheet = Platform.OS === 'ios' ? () => <Button label={t.cancel} variant="plain" onPress={() => router.back()} /> : undefined;
+  const sheetOptions = { ...useSheetOptions(), headerRight: closeSheet };
   return (
     <Stack screenOptions={{ headerShown: false, contentStyle: { backgroundColor: colors.bg } }}>
       <Stack.Screen name="index" />

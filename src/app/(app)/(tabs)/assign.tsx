@@ -8,6 +8,7 @@ import { TeacherAssignmentRow } from '@/components/assignments/teacher';
 import { Button } from '@/components/Button';
 import { Chip } from '@/components/Chip';
 import { SegmentedControl } from '@/components/SegmentedControl';
+import { useTabBottomPadding } from '@/components/shell/AppTabs';
 import { EmptyState, ErrorState, Skeleton } from '@/components/States';
 import { groupTitle } from '@/components/TeacherGroupRow';
 import { Text } from '@/components/Text';
@@ -53,12 +54,13 @@ export default function AssignTab() {
   const shown = by(tab).sort((a, b) => (tab === 'active' ? a.due_at.localeCompare(b.due_at) : b.due_at.localeCompare(a.due_at)));
   const groups = me?.groups ?? [];
   const count = (t: Tab) => (list.isPending ? '' : ` · ${by(t).length}`);
+  const padBottom = useTabBottomPadding(96);
 
   return (
     <ScrollView
       style={{ flex: 1, backgroundColor: colors.bg }}
       keyboardShouldPersistTaps="handled"
-      contentContainerStyle={{ paddingTop: insets.top + 12, paddingHorizontal: 16, paddingBottom: 96, gap: 12 }}
+      contentContainerStyle={{ paddingTop: insets.top + 12, paddingHorizontal: 16, paddingBottom: padBottom, gap: 12 }}
       refreshControl={
         <RefreshControl
           refreshing={pulling}

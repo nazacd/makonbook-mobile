@@ -16,6 +16,7 @@ import { LangSwitch } from '@/components/parent/LangSwitch';
 import { ProgressBar } from '@/components/Progress';
 import { Section } from '@/components/Section';
 import { SegmentedControl } from '@/components/SegmentedControl';
+import { useTabTopPadding } from '@/components/shell/AppTabs';
 import { EmptyState, ErrorState, Skeleton } from '@/components/States';
 import { Tappable } from '@/components/Tappable';
 import { Text } from '@/components/Text';
@@ -40,6 +41,8 @@ import { nextClass, type Occurrence } from '@/lib/schedule';
 export default function ParentHome() {
   const colors = useColors();
   const insets = useSafeAreaInsets();
+  // Like a tab's root: on iOS the scroll view takes the status bar's inset itself (AGENTS.md, gotcha 13).
+  const padTop = useTabTopPadding(8);
   const { t, lang, kids, selected: kid, select, removeChild } = useParent();
   const view = useChildView(kid);
   const attendance = useChildAttendance(kid);
@@ -57,119 +60,123 @@ export default function ParentHome() {
   const next = nextClass(groups, now);
 
   return (
-    <ScrollView
-      className="flex-1 bg-brand"
-      contentInsetAdjustmentBehavior="automatic"
-      contentContainerStyle={{ paddingTop: insets.top + 8, paddingBottom: insets.bottom + 40, paddingHorizontal: 16, gap: 14 }}
-      refreshControl={
-        <RefreshControl
-          refreshing={pulling}
-          onRefresh={() => {
-            setPulling(true);
-            Promise.all([view.refetch(), attendance.refetch(), reports.refetch()]).finally(() => setPulling(false));
-          }}
-          tintColor={colors.ink2}
-          colors={[colors.accent]}
-          progressBackgroundColor={colors.surface}
-        />
-      }>
-      <View className="flex-row items-center justify-between" style={{ minHeight: 44 }}>
-        <View className="flex-row items-center gap-2" accessible accessibilityRole="header" accessibilityLabel={`SATMAKON, ${t.parentMode}`}>
-          <ShieldMark size={28} />
-          <Text maxFontSizeMultiplier={1.2} style={{ fontFamily: fonts.extraBold, fontSize: 18, letterSpacing: -0.5, color: colors.accent }}>
-            SATMAKON
-          </Text>
-        </View>
-        <LangSwitch />
-      </View>
-
-      {kids.length > 1 ? (
-        <View style={{ gap: 12, marginTop: 6 }}>
-          <Children kids={kids} selected={kid} onSelect={select} addLabel={t.addChild} />
-          <Text variant="title" style={{ color: colors.ink }} accessibilityRole="header">
-            {name}
-          </Text>
-        </View>
-      ) : (
-        <View className="flex-row items-center gap-3.5" style={{ marginTop: 6 }}>
-          <Avatar kind="student" firstName={child.first_name} lastName={child.last_name} id={child.client_id} size={60} />
-          <View style={{ flex: 1 }}>
-            <Text variant="micro" style={{ color: colors.ink3 }}>
-              {t.parentMode}
+    <View style={{ flex: 1 }}>
+      <ScrollView
+        className="flex-1 bg-brand"
+        contentInsetAdjustmentBehavior="automatic"
+        contentContainerStyle={{ paddingTop: padTop, paddingBottom: insets.bottom + 40, paddingHorizontal: 16, gap: 14 }}
+        refreshControl={
+          <RefreshControl
+            refreshing={pulling}
+            onRefresh={() => {
+              setPulling(true);
+              Promise.all([view.refetch(), attendance.refetch(), reports.refetch()]).finally(() => setPulling(false));
+            }}
+            tintColor={colors.ink2}
+            colors={[colors.accent]}
+            progressBackgroundColor={colors.surface}
+          />
+        }>
+        <View className="flex-row items-center justify-between" style={{ minHeight: 44 }}>
+          <View className="flex-row items-center gap-2" accessible accessibilityRole="header" accessibilityLabel={`SATMAKON, ${t.parentMode}`}>
+            <ShieldMark size={28} />
+            <Text maxFontSizeMultiplier={1.2} style={{ fontFamily: fonts.extraBold, fontSize: 18, letterSpacing: -0.5, color: colors.accent }}>
+              SATMAKON
             </Text>
+          </View>
+          <LangSwitch />
+        </View>
+
+        {kids.length > 1 ? (
+          <View style={{ gap: 12, marginTop: 6 }}>
+            <Children kids={kids} selected={kid} onSelect={select} addLabel={t.addChild} />
             <Text variant="title" style={{ color: colors.ink }} accessibilityRole="header">
               {name}
             </Text>
           </View>
-        </View>
-      )}
+        ) : (
+          <View className="flex-row items-center gap-3.5" style={{ marginTop: 6 }}>
+            <Avatar kind="student" firstName={child.first_name} lastName={child.last_name} id={child.client_id} size={60} />
+            <View style={{ flex: 1 }}>
+              <Text variant="micro" style={{ color: colors.ink3 }}>
+                {t.parentMode}
+              </Text>
+              <Text variant="title" style={{ color: colors.ink }} accessibilityRole="header">
+                {name}
+              </Text>
+            </View>
+          </View>
+        )}
 
-      {next && <NextCard next={next} now={now} t={t} lang={lang} />}
+        {next && <NextCard next={next} now={now} t={t} lang={lang} />}
 
-      {view.isPending ? (
-        <View className="gap-3">
-          <Skeleton height={150} radius={20} />
-          <Skeleton height={150} radius={20} />
-        </View>
-      ) : view.isError && !view.data ? (
-        <ErrorState title={t.loadFailed} message={describeParentError(t, view.error)} onRetry={() => view.refetch()} retrying={view.isFetching} retryLabel={t.tryAgain} />
-      ) : groups.length === 0 ? (
-        <EmptyState icon={CalendarX} title={t.noClasses} message={t.noClassesBody} />
-      ) : (
-        <>
-          <SectionHeading>{t.classes}</SectionHeading>
-          {groups.map((group) => (
-            <ClassCard
-              key={`${kid.client_id}-${group.id}`}
-              group={group}
-              t={t}
-              lang={lang}
-              attendance={attendance.data?.groups.find((g) => g.group_id === group.id)}
-              onAttendance={() => router.push({ pathname: '/parent/attendance/[groupId]', params: { groupId: String(group.id), child: String(kid.client_id) } })}
-            />
-          ))}
-        </>
-      )}
+        {view.isPending ? (
+          <View className="gap-3">
+            <Skeleton height={150} radius={20} />
+            <Skeleton height={150} radius={20} />
+          </View>
+        ) : view.isError && !view.data ? (
+          <ErrorState title={t.loadFailed} message={describeParentError(t, view.error)} onRetry={() => view.refetch()} retrying={view.isFetching} retryLabel={t.tryAgain} />
+        ) : groups.length === 0 ? (
+          <EmptyState icon={CalendarX} title={t.noClasses} message={t.noClassesBody} />
+        ) : (
+          <>
+            <SectionHeading>{t.classes}</SectionHeading>
+            {groups.map((group) => (
+              <ClassCard
+                key={`${kid.client_id}-${group.id}`}
+                group={group}
+                t={t}
+                lang={lang}
+                attendance={attendance.data?.groups.find((g) => g.group_id === group.id)}
+                onAttendance={() => router.push({ pathname: '/parent/attendance/[groupId]', params: { groupId: String(group.id), child: String(kid.client_id) } })}
+              />
+            ))}
+          </>
+        )}
 
-      <Section title={t.settings} style={{ marginTop: 10 }}>
-        <ListRow
-          icon={MessageSquareText}
-          label={t.report}
-          onPress={() => router.push({ pathname: '/parent/report', params: { child: String(kid.client_id) } })}
-          accessory={unseen.length > 0 ? <Chip label={t.answer} tone="primary" /> : undefined}
-        />
-        <ListRow icon={UserPlus} label={t.addChild} separator onPress={() => router.push('/parent/add')} />
-        {/* The same setting as the student's Me: saved on the phone, for everyone using it. */}
-        <View style={{ padding: 12, borderTopWidth: 1, borderTopColor: colors.line }}>
-          <SegmentedControl
-            accessibilityLabel={t.theme}
-            value={appearance.mode}
-            onChange={appearance.setMode}
-            options={[
-              { value: 'system', label: t.themeSystem, icon: Smartphone },
-              { value: 'light', label: t.themeLight, icon: Sun },
-              { value: 'dark', label: t.themeDark, icon: Moon },
-            ]}
+        <Section title={t.settings} style={{ marginTop: 10 }}>
+          <ListRow
+            icon={MessageSquareText}
+            label={t.report}
+            onPress={() => router.push({ pathname: '/parent/report', params: { child: String(kid.client_id) } })}
+            accessory={unseen.length > 0 ? <Chip label={t.answer} tone="primary" /> : undefined}
           />
-        </View>
-        <ListRow
-          icon={LogOut}
-          label={kids.length > 1 ? `${t.remove}: ${normalCase(kid.first_name)}` : t.remove}
-          separator
-          destructive
-          onPress={() =>
-            confirm({
-              title: t.removeTitle(normalCase(`${kid.first_name} ${kid.last_name}`)),
-              message: t.removeBody,
-              confirm: t.removeConfirm,
-              cancel: t.cancel,
-              destructive: true,
-              onConfirm: () => void removeChild(kid.client_id),
-            })
-          }
-        />
-      </Section>
-    </ScrollView>
+          <ListRow icon={UserPlus} label={t.addChild} separator onPress={() => router.push('/parent/add')} />
+          {/* The same setting as the student's Me: saved on the phone, for everyone using it. */}
+          <View style={{ padding: 12, borderTopWidth: 1, borderTopColor: colors.line }}>
+            <SegmentedControl
+              accessibilityLabel={t.theme}
+              value={appearance.mode}
+              onChange={appearance.setMode}
+              options={[
+                { value: 'system', label: t.themeSystem, icon: Smartphone },
+                { value: 'light', label: t.themeLight, icon: Sun },
+                { value: 'dark', label: t.themeDark, icon: Moon },
+              ]}
+            />
+          </View>
+          <ListRow
+            icon={LogOut}
+            label={kids.length > 1 ? `${t.remove}: ${normalCase(kid.first_name)}` : t.remove}
+            separator
+            destructive
+            onPress={() =>
+              confirm({
+                title: t.removeTitle(normalCase(`${kid.first_name} ${kid.last_name}`)),
+                message: t.removeBody,
+                confirm: t.removeConfirm,
+                cancel: t.cancel,
+                destructive: true,
+                onConfirm: () => void removeChild(kid.client_id),
+              })
+            }
+          />
+        </Section>
+      </ScrollView>
+      {/* This screen has no navigation bar: without this, what scrolls up shows through the status bar's clock and icons (as under the tabs). */}
+      <View pointerEvents="none" style={{ position: 'absolute', top: 0, left: 0, right: 0, height: insets.top, backgroundColor: colors.bg }} />
+    </View>
   );
 }
 

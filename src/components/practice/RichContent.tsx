@@ -1,8 +1,8 @@
 import { memo, useState, type ReactNode } from 'react';
 import { Image, Pressable, View, type TextStyle } from 'react-native';
-import { MathJaxSvg } from 'react-native-mathjax-html-to-svg';
 
 import { ImageViewerModal } from '@/components/ImageViewerModal';
+import { TexSvg } from '@/components/TexSvg';
 import { Text } from '@/components/Text';
 import { useColors } from '@/design/colors';
 import { imageUri } from '@/lib/practice/files';
@@ -50,17 +50,9 @@ function atoms(src: string, style: Style = {}): Atom[] {
   return out;
 }
 
-// MathJaxSvg reads its input as HTML first.
-const escapeHtml = (s: string) => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
-
-const Formula = memo(function Formula({ tex, display, fontSize, color }: { tex: string; display: boolean; fontSize: number; color: string }) {
+const Formula = memo(function Formula({ tex, display, inlineStyle, fontSize, color }: { tex: string; display?: boolean; inlineStyle?: boolean; fontSize: number; color: string }) {
   // Choices and display formulas draw fractions full size, as Bluebook does.
-  const body = display ? `\\displaystyle ${tex}` : tex;
-  return (
-    <MathJaxSvg fontSize={fontSize} color={color} fontCache>
-      {`\\(${escapeHtml(body)}\\)`}
-    </MathJaxSvg>
-  );
+  return <TexSvg tex={tex} display={display} inlineStyle={inlineStyle} fontSize={fontSize} color={color} />;
 });
 
 type Ctx = {
@@ -132,7 +124,7 @@ function Inline({ src, ctx }: { src: string; ctx: Ctx }) {
     } else if (a.kind === 'math' && !a.display) {
       line.push(
         <View key={i} style={{ minHeight: lineHeight, justifyContent: 'center', marginRight: 3 }}>
-          <Formula tex={a.tex} display={ctx.displayMath} fontSize={ctx.fontSize} color={ctx.color} />
+          <Formula tex={a.tex} inlineStyle={ctx.displayMath} fontSize={ctx.fontSize} color={ctx.color} />
         </View>,
       );
     } else if (a.kind === 'math') {

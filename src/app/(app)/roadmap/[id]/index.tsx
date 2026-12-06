@@ -14,7 +14,7 @@ import { fonts } from '@/design/typography';
 import { describeError } from '@/lib/api/errors';
 import { useGoals } from '@/lib/api/learning';
 import { useRoadmap, type Roadmap } from '@/lib/api/roadmaps';
-import { confirm } from '@/lib/confirm';
+import { notify } from '@/lib/confirm';
 import { GOAL, GROUND, layout, pathBetween, REGION_COLORS, segment, type Region, type Stop } from '@/lib/roadmap/journey';
 
 // The journey (the web's RoadmapMap): a night map scrolled bottom to top: the
@@ -79,12 +79,9 @@ function Journey({ r }: { r: Roadmap }) {
 
   const open = (s: Stop) => {
     if (s.unit.lock === 'enrolled_only') {
-      confirm({
+      notify({
         title: 'The rest of the journey is locked',
         message: 'Free accounts travel through the first country. Enrol at SATMAKON to continue the journey, with every lesson, level check and homework.',
-        confirm: 'OK',
-        cancel: 'Close',
-        onConfirm: () => {},
       });
     } else if (s.unit.status !== 'locked') router.push({ pathname: '/roadmap/[id]/unit/[unitId]', params: { id: r.id, unitId: s.unit.id } });
   };

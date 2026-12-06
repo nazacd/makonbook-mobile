@@ -24,6 +24,16 @@ export function dueRelative(iso: string, now: number): string {
   return ms >= 0 ? `in ${amount}` : `${amount} ago`;
 }
 
+/**
+ * The same for something that has happened ("2 hours ago"). The moment may be a
+ * little ahead of `now`, which ticks every half minute and follows the phone's
+ * clock, not the server's: it is still "less than an hour ago", never "in less
+ * than an hour".
+ */
+export function agoRelative(iso: string, now: number): string {
+  return dueRelative(iso, Math.max(now, Date.parse(iso) + 1));
+}
+
 /** "12 Nov, 18:00": short enough for half a card. */
 export function dueLong(iso: string): string {
   const d = school(iso);

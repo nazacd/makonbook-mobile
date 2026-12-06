@@ -1,7 +1,7 @@
 import { router, useLocalSearchParams } from 'expo-router';
 import { ArrowLeft, Check, Minus, Plus, Replace, Shuffle, Trash2, X } from 'lucide-react-native';
 import { useState, type ReactNode } from 'react';
-import { ActivityIndicator, Modal, Pressable, ScrollView, View } from 'react-native';
+import { ActivityIndicator, Pressable, ScrollView, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { KIND_HUE, KIND_ICON } from '@/components/assignments/AssignmentCard';
@@ -9,13 +9,14 @@ import { QuestionTags, QuestionView, tashkent, useRichImages, WhenPicker, type R
 import { Button } from '@/components/Button';
 import { Chip } from '@/components/Chip';
 import { Icon } from '@/components/Icon';
+import { ModalSheet } from '@/components/ModalSheet';
 import { Notice } from '@/components/Notice';
 import { SegmentedControl } from '@/components/SegmentedControl';
 import { Skeleton } from '@/components/States';
 import { groupTitle } from '@/components/TeacherGroupRow';
 import { Tappable } from '@/components/Tappable';
 import { Text } from '@/components/Text';
-import { TextField } from '@/components/TextField';
+import { fieldTopRoom, TextField } from '@/components/TextField';
 import { useColors } from '@/design/colors';
 import * as haptics from '@/design/haptics';
 import { drawQuestions, useCreateAssignment, useTeacherCurriculum, useTeacherQuestions, useTeacherTaxonomy, type AssignmentKind, type AssignmentQuestion, type CurriculumCourse, type DrawInput, type ImageLinks, type Mix } from '@/lib/api/assignments';
@@ -316,7 +317,9 @@ export default function NewAssignment() {
 
         {step === 4 && (
           <>
-            <TextField label="Title" value={title} onChangeText={setTitle} maxLength={120} placeholder={defaultTitle} error={fields?.title} on="bg" />
+            <View style={{ paddingTop: fieldTopRoom }}>
+              <TextField label="Title" value={title} onChangeText={setTitle} maxLength={120} placeholder={defaultTitle} error={fields?.title} on="bg" />
+            </View>
             <TextField label="Instructions (optional)" value={instructions} onChangeText={setInstructions} maxLength={2000} multiline on="bg" />
             <Section title="Opens">
               <SegmentedControl
@@ -573,48 +576,44 @@ function QuestionPicker({ subject, skill, difficulty: startDifficulty, exclude, 
   const list = useTeacherQuestions({ subject, ...(skill ? { skill } : {}), ...(difficulty ? { difficulty } : {}), ...(q.trim().length >= 2 ? { q: q.trim() } : {}) });
   const found = (list.data?.questions ?? []).filter((x) => !exclude.includes(x.id));
   return (
-    <Modal visible transparent animationType="slide" onRequestClose={onClose} statusBarTranslucent>
-      <Pressable style={{ flex: 1, backgroundColor: 'rgba(0,0,0,0.45)' }} onPress={onClose} accessibilityLabel="Close" />
-      <View style={{ height: '80%', backgroundColor: colors.surface, borderTopLeftRadius: 20, borderTopRightRadius: 20, paddingTop: 10 }}>
-        <View style={{ alignSelf: 'center', width: 36, height: 4, borderRadius: 2, backgroundColor: colors.lineStrong }} />
-        <View style={{ paddingHorizontal: 16, paddingVertical: 10, gap: 10 }}>
-          <Text variant="title3" accessibilityRole="header" style={{ color: colors.ink }}>
-            {title}
+    <ModalSheet onClose={onClose} height="80%">
+      <View style={{ paddingHorizontal: 16, paddingVertical: 10, gap: 10 }}>
+        <Text variant="title3" accessibilityRole="header" style={{ color: colors.ink }}>
+          {title}
+        </Text>
+        {skill && (
+          <Text variant="footnote" style={{ color: colors.ink2 }}>
+            {skill}
           </Text>
-          {skill && (
-            <Text variant="footnote" style={{ color: colors.ink2 }}>
-              {skill}
-            </Text>
-          )}
-          <TextField label="Search the questions" value={q} onChangeText={setQ} autoCapitalize="none" autoCorrect={false} on="surface" />
-          <View style={{ flexDirection: 'row', gap: 8 }}>
-            <Chip label="Any" selected={!difficulty} onPress={() => setDifficulty(undefined)} />
-            {(['easy', 'medium', 'hard'] as const).map((d) => (
-              <Chip key={d} label={d[0]!.toUpperCase() + d.slice(1)} selected={difficulty === d} onPress={() => setDifficulty(d)} />
-            ))}
-          </View>
+        )}
+        <TextField label="Search the questions" value={q} onChangeText={setQ} autoCapitalize="none" autoCorrect={false} on="surface" />
+        <View style={{ flexDirection: 'row', gap: 8 }}>
+          <Chip label="Any" selected={!difficulty} onPress={() => setDifficulty(undefined)} />
+          {(['easy', 'medium', 'hard'] as const).map((d) => (
+            <Chip key={d} label={d[0]!.toUpperCase() + d.slice(1)} selected={difficulty === d} onPress={() => setDifficulty(d)} />
+          ))}
         </View>
-        <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={{ paddingHorizontal: 16, paddingBottom: insets.bottom + 24, gap: 8 }}>
-          {list.isPending ? (
-            <Skeleton height={160} radius={16} />
-          ) : list.isError ? (
-            <Notice tone="error" message={describeError(list.error)} />
-          ) : found.length === 0 ? (
-            <Text variant="subhead" style={{ color: colors.ink2, paddingVertical: 16 }}>
-              No other approved question matches.
-            </Text>
-          ) : (
-            found.map((x) => (
-              <Tappable key={x.id} onPress={() => onPick(x.id)} radius={14} surfaceStyle={{ borderWidth: 1, borderColor: colors.line, padding: 12, gap: 4 }} accessibilityRole="button" accessibilityLabel={`${x.skill}. ${x.preview}`}>
-                <QuestionTags q={x} />
-                <Text variant="subhead" numberOfLines={3} style={{ color: colors.ink }}>
-                  {x.preview}
-                </Text>
-              </Tappable>
-            ))
-          )}
-        </ScrollView>
       </View>
-    </Modal>
+      <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={{ paddingHorizontal: 16, paddingBottom: insets.bottom + 24, gap: 8 }}>
+        {list.isPending ? (
+          <Skeleton height={160} radius={16} />
+        ) : list.isError ? (
+          <Notice tone="error" message={describeError(list.error)} />
+        ) : found.length === 0 ? (
+          <Text variant="subhead" style={{ color: colors.ink2, paddingVertical: 16 }}>
+            No other approved question matches.
+          </Text>
+        ) : (
+          found.map((x) => (
+            <Tappable key={x.id} onPress={() => onPick(x.id)} radius={14} surfaceStyle={{ borderWidth: 1, borderColor: colors.line, padding: 12, gap: 4 }} accessibilityRole="button" accessibilityLabel={`${x.skill}. ${x.preview}`}>
+              <QuestionTags q={x} />
+              <Text variant="subhead" numberOfLines={3} style={{ color: colors.ink }}>
+                {x.preview}
+              </Text>
+            </Tappable>
+          ))
+        )}
+      </ScrollView>
+    </ModalSheet>
   );
 }

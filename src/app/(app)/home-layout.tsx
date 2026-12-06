@@ -1,11 +1,12 @@
 import { router } from 'expo-router';
 import { ChevronDown, ChevronUp, CircleMinus, CirclePlus, type LucideIcon } from 'lucide-react-native';
-import { Pressable, ScrollView, View } from 'react-native';
+import { Pressable, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { Button } from '@/components/Button';
 import { SectionTile } from '@/components/shell/SectionTile';
 import { SheetHeader } from '@/components/SheetHeader';
+import { SheetScroll } from '@/components/SheetScroll';
 import { Text } from '@/components/Text';
 import { Icon } from '@/components/Icon';
 import { useColors } from '@/design/colors';
@@ -48,9 +49,9 @@ export default function HomeLayoutScreen() {
   const show = (key: WidgetKey) => change({ order: [...layout.order.filter((k) => k !== key), key], hidden: layout.hidden.filter((k) => k !== key) });
 
   return (
-    <View style={{ flex: 1, backgroundColor: colors.surface }}>
+    <View style={{ flex: 1 }}>
       <SheetHeader title="Dashboard layout" onClose={() => router.back()} />
-      <ScrollView contentContainerStyle={{ paddingHorizontal: 16, paddingBottom: insets.bottom + 24, gap: 8 }}>
+      <SheetScroll contentContainerStyle={{ paddingHorizontal: 16, paddingBottom: insets.bottom + 24, gap: 8 }}>
         <Text variant="subhead" style={{ color: colors.ink2, marginBottom: 6 }}>
           Choose what Home shows and in what order. Your name, Mako’s line and the bell always stay at the top.
         </Text>
@@ -85,7 +86,7 @@ export default function HomeLayoutScreen() {
         )}
 
         {!isDefault(layout) && <Button label="Back to the usual layout" variant="plain" onPress={() => change(DEFAULT_LAYOUT)} style={{ marginTop: 10 }} />}
-      </ScrollView>
+      </SheetScroll>
     </View>
   );
 }

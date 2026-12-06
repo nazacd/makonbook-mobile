@@ -7,6 +7,7 @@ import { Chip } from '@/components/Chip';
 import { Icon } from '@/components/Icon';
 import { BookCover } from '@/components/library/BookCover';
 import { ProgressBar } from '@/components/Progress';
+import { ConnectionLine } from '@/components/ConnectionLine';
 import { EmptyState, ErrorState, Skeleton } from '@/components/States';
 import { Tappable } from '@/components/Tappable';
 import { Text } from '@/components/Text';
@@ -61,6 +62,7 @@ export default function LibraryScreen() {
       <Text variant="subhead" style={{ color: colors.ink2 }}>
         {library.data ? `${books.length} ${books.length === 1 ? 'book' : 'books'} from SATMAKON, free to read and keep.` : 'SATMAKON’s own books, free to read and keep.'}
       </Text>
+      <ConnectionLine detail="books on this phone still open" />
       <TextField label="Search books" value={query} onChangeText={setQuery} autoCapitalize="none" autoCorrect={false} returnKeyType="search" on="bg" />
       <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{ marginHorizontal: -16 }} contentContainerStyle={{ paddingHorizontal: 16, gap: 8 }}>
         <Chip label={library.data ? `All · ${books.length}` : 'All'} selected={filter === 'all'} onPress={() => setFilter('all')} />

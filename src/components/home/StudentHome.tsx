@@ -3,9 +3,9 @@ import { router } from 'expo-router';
 import { SlidersHorizontal } from 'lucide-react-native';
 import { Fragment, useEffect, useState, type ReactNode } from 'react';
 import { Pressable, RefreshControl, ScrollView } from 'react-native';
-import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { ConnectionLine } from '@/components/ConnectionLine';
+import { useTabBottomPadding, useTabTopPadding } from '@/components/shell/AppTabs';
 import { Icon } from '@/components/Icon';
 import { Text } from '@/components/Text';
 import { SECTIONS } from '@/components/shell/sections';
@@ -62,7 +62,6 @@ function usePlanPutAway(person: number, today: string) {
 
 export function StudentHome({ profile }: { profile: Profile }) {
   const colors = useColors();
-  const insets = useSafeAreaInsets();
   const me = useMe();
   const now = useNow();
   const enrolled = profile.status !== 'registered';
@@ -203,6 +202,8 @@ export function StudentHome({ profile }: { profile: Profile }) {
   const shown = layout.order.filter((k) => !hidden.has(k) && widgets[k] != null);
   // "Your numbers" is said once, above the first of its cards wherever they were put.
   const firstNumber = shown.find((k) => WIDGETS[k].numbers);
+  const padBottom = useTabBottomPadding(96);
+  const padTop = useTabTopPadding(8);
 
   const refresh = async () => {
     setPulling(true);
@@ -215,7 +216,7 @@ export function StudentHome({ profile }: { profile: Profile }) {
       style={{ flex: 1, backgroundColor: colors.bg }}
       contentInsetAdjustmentBehavior="automatic"
       // Bottom room for the Home button, which stands above the bar, and the Scan button.
-      contentContainerStyle={{ paddingTop: insets.top + 8, paddingBottom: 96, paddingHorizontal: 16, gap: 14 }}
+      contentContainerStyle={{ paddingTop: padTop, paddingBottom: padBottom, paddingHorizontal: 16, gap: 14 }}
       refreshControl={<RefreshControl refreshing={pulling} onRefresh={refresh} tintColor={colors.ink2} colors={[colors.accent]} progressBackgroundColor={colors.surface} />}>
       <StudentHeader profile={profile} level={g ? `Level ${g.level} · ${g.level_title}` : undefined} streak={g?.streak.current} atRisk={g?.streak.at_risk} />
       <ConnectionLine />

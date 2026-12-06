@@ -5,6 +5,7 @@ import { Pressable, RefreshControl, ScrollView, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { ConnectionLine } from '@/components/ConnectionLine';
+import { useTabBottomPadding } from '@/components/shell/AppTabs';
 import { Icon } from '@/components/Icon';
 import { groupTitle, TeacherGroupRow } from '@/components/TeacherGroupRow';
 import { EmptyState } from '@/components/States';
@@ -59,12 +60,13 @@ export function TeacherPractice({ embedded = false }: { /** Under another screen
   );
 
   const fresh = summary.fresh.length;
+  const tabBottom = useTabBottomPadding(48);
 
   return (
     <ScrollView
       className="flex-1 bg-brand"
       contentInsetAdjustmentBehavior="automatic"
-      contentContainerStyle={{ paddingTop: (embedded ? 0 : insets.top) + 16, paddingBottom: 32, paddingHorizontal: 20 }}
+      contentContainerStyle={{ paddingTop: (embedded ? 0 : insets.top) + 16, paddingBottom: embedded ? tabBottom : 32, paddingHorizontal: 20 }}
       refreshControl={
         <RefreshControl
           refreshing={pulling}

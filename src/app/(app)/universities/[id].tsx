@@ -98,6 +98,8 @@ const ROUND: { [round: string]: string } = {
   ucas_main: 'UCAS main deadline',
   main: 'Application deadline',
 };
+// A round the table doesn't know yet is still written in words, not as the record's key.
+const roundName = (round: string) => ROUND[round] ?? round.replace(/_/g, ' ').replace(/^./, (c) => c.toUpperCase());
 const SYSTEM: { [s: string]: string } = { common_app: 'Common App', ucas: 'UCAS', coalition: 'Coalition', uni_assist: 'uni-assist', direct: 'On the university’s own site' };
 const INTERVIEW: { [s: string]: string } = { required: 'Required', by_invitation: 'By invitation', optional: 'Optional', none: 'None' };
 // The languages the records name (the phone has no list of its own).
@@ -246,7 +248,7 @@ export default function UniversityScreen() {
         <Tile label="Tuition a year" value={money(r.tuition, '', false)} note={r.tuition?.year ?? undefined} />
         <Tile label="Admitted" value={a.acceptance_rate ? `${Math.max(1, Math.round(a.acceptance_rate.value * 100))}%` : null} note={a.acceptance_rate?.year ? `of applicants, ${a.acceptance_rate.year}` : undefined} />
         <Tile label="SAT, middle 50%" value={range ? `${range.p25}–${range.p75}` : min != null ? `${min}+ minimum` : u.sat && u.sat.policy !== 'unknown' ? SAT_POLICY[u.sat.policy] : null} note={u.sat && (range || min != null) ? SAT_POLICY[u.sat.policy] : undefined} />
-        <Tile label="Next deadline" value={next ? day(next.date) : null} note={next ? (ROUND[next.round] ?? next.round) : undefined} />
+        <Tile label="Next deadline" value={next ? day(next.date) : null} note={next ? roundName(next.round) : undefined} />
       </View>
 
       {student && (
@@ -281,7 +283,7 @@ export default function UniversityScreen() {
               return (
                 <View key={`${d.round}-${d.date}`} style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 12, borderRadius: 12, paddingHorizontal: 12, paddingVertical: 8, backgroundColor: passed ? colors.surface2 : colors.accentTint }}>
                   <Text variant="subhead" style={{ color: passed ? colors.ink3 : colors.ink, flex: 1 }}>
-                    {ROUND[d.round] ?? d.round}
+                    {roundName(d.round)}
                   </Text>
                   <Text variant="subhead" weight="bold" style={{ color: passed ? colors.ink3 : colors.ink, fontVariant: ['tabular-nums'] }}>
                     {day(d.date)}
@@ -415,7 +417,8 @@ function Tile({ label, value, note }: { label: string; value: string | null; not
       </Text>
       {value ? (
         <Text variant="title3" style={{ color: colors.ink, marginTop: 2, fontVariant: ['tabular-nums'] }}>
-          {value}
+          {/* A range too long for the tile breaks after its dash, not inside a number (Android broke "$93,8 / 22"). */}
+          {value.replace('–', '–\u200B')}
         </Text>
       ) : (
         <Text variant="subhead" style={{ color: colors.ink3, marginTop: 4 }}>

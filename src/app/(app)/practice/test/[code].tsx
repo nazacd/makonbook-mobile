@@ -143,7 +143,8 @@ export default function PracticeTestScreen() {
 
   return (
     <View style={{ flex: 1, backgroundColor: colors.bg }}>
-      <Stack.Screen options={{ title: '', headerRight: () => <MoreMenu items={menu} /> }} />
+      {/* No menu, no button: iOS 26 gives even an empty one its circle of glass. */}
+      <Stack.Screen options={{ title: '', headerRight: menu.length > 0 ? () => <MoreMenu items={menu} /> : undefined }} />
       <ScrollView contentInsetAdjustmentBehavior="automatic" contentContainerStyle={{ paddingHorizontal: 16, paddingTop: 8, paddingBottom: 24, gap: 14 }}>
         {/* What it is, before anything is asked: the mark, the kind, the name. */}
         <View style={{ alignItems: 'center', gap: 10, paddingVertical: 8 }}>

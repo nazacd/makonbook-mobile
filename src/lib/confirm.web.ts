@@ -13,3 +13,7 @@ export function confirm({ title, message, onConfirm, onCancel }: ConfirmOptions)
   if (window.confirm(`${title}\n\n${message}`)) onConfirm();
   else onCancel?.();
 }
+
+export function notify({ title, message }: { title: string; message: string; ok?: string }) {
+  window.alert(`${title}\n\n${message}`);
+}

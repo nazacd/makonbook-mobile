@@ -7,6 +7,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Icon } from '@/components/Icon';
 import { TeacherPractice } from '@/components/practice/TeacherPractice';
 import { SegmentedControl } from '@/components/SegmentedControl';
+import { useTabBottomPadding } from '@/components/shell/AppTabs';
 import { EmptyState } from '@/components/States';
 import { groupTitle } from '@/components/TeacherGroupRow';
 import { Tappable } from '@/components/Tappable';
@@ -26,6 +27,7 @@ export default function GroupsTab() {
   const groups = useMe().data?.groups ?? [];
   const assignments = useTeacherAssignments();
   const [view, setView] = useState<'groups' | 'practice' | 'words'>('groups');
+  const padBottom = useTabBottomPadding(96);
   const open = (id: number) => (assignments.data ?? []).filter((a) => a.group_id === id && (a.status === 'open' || a.status === 'overdue')).length;
   return (
     <View style={{ flex: 1, backgroundColor: colors.bg, paddingTop: insets.top + 8 }}>
@@ -46,7 +48,7 @@ export default function GroupsTab() {
       ) : view === 'words' ? (
         <TeacherWords embedded />
       ) : (
-        <ScrollView contentContainerStyle={{ padding: 16, paddingBottom: 96, gap: 10 }}>
+        <ScrollView contentContainerStyle={{ padding: 16, paddingBottom: padBottom, gap: 10 }}>
           {groups.length === 0 ? (
             <EmptyState picture="emptyClasses" title="No groups yet" message="Your groups appear here once you teach one in HolliHop." />
           ) : (

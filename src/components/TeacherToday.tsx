@@ -2,7 +2,6 @@ import { router } from 'expo-router';
 import { ChevronLeft, ChevronRight, DoorOpen, Users, type LucideIcon } from 'lucide-react-native';
 import { useState } from 'react';
 import { Pressable, RefreshControl, ScrollView, View } from 'react-native';
-import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { ConnectionLine } from '@/components/ConnectionLine';
 import { Button } from '@/components/Button';
@@ -10,6 +9,7 @@ import { Card } from '@/components/Card';
 import { Chip } from '@/components/Chip';
 import type { ChipTone } from '@/components/Chip.types';
 import { HomeHeader } from '@/components/home/HomeHeader';
+import { useTabBottomPadding, useTabTopPadding } from '@/components/shell/AppTabs';
 import { Icon } from '@/components/Icon';
 import { Notice } from '@/components/Notice';
 import { EmptyState, ErrorState, Skeleton } from '@/components/States';
@@ -53,7 +53,6 @@ function relativeDay(offset: number): string | null {
 // The teacher's home: the day as a timeline, each lesson a stop on the rail.
 export function TeacherToday({ profile }: { profile: Profile }) {
   const colors = useColors();
-  const insets = useSafeAreaInsets();
   const now = useNow();
   const [offset, setOffset] = useState(0);
   const [startError, setStartError] = useState<{ groupId: number; message: string } | null>(null);
@@ -85,12 +84,14 @@ export function TeacherToday({ profile }: { profile: Profile }) {
   // "Now" sits before the first lesson that hasn't ended, on today only.
   const nowIndex = offset === 0 ? list.findIndex((l) => Date.parse(l.ends_at) > now) : -1;
   const inProgress = nowIndex >= 0 && Date.parse(list[nowIndex].starts_at) <= now;
+  const padBottom = useTabBottomPadding(48);
+  const padTop = useTabTopPadding(8);
 
   return (
     <ScrollView
       className="flex-1 bg-brand"
       contentInsetAdjustmentBehavior="automatic"
-      contentContainerStyle={{ paddingTop: insets.top + 8, paddingBottom: 48, paddingHorizontal: 16, gap: 20 }}
+      contentContainerStyle={{ paddingTop: padTop, paddingBottom: padBottom, paddingHorizontal: 16, gap: 20 }}
       refreshControl={
         <RefreshControl
           refreshing={lessons.isRefetching}
