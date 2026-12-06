@@ -605,7 +605,8 @@ export interface paths {
          *     and every sign-in); the HolliHop sync never changes them. Teachers,
          *     admins and parents keep seeing the names in HolliHop. null clears one,
          *     back to HolliHop's — only for people in HolliHop: a registered student
-         *     needs both.
+         *     needs both. A name typed here goes through the automatic check (spec
+         *     33): `422 name_not_allowed` when it is unfit to show other students.
          */
         put: operations["saveProfile"];
         post?: never;
@@ -1427,10 +1428,11 @@ export interface paths {
          *     - sets the goals (`/v1/me/goals`): `target_math`, `target_rw` (so
          *       `target_total`), and `exam_date`, the first of `sat_dates` from
          *       today (Tashkent) on, or null;
-         *     - gives a roadmap per subject in `focus`, at the level of that
-         *       section's current score: below 450 Foundation, 450–590 Pre-SAT,
-         *       600 and up Advanced; a total counts half for each section; no
-         *       score, Foundation.
+         *     - gives a roadmap per subject in `focus`: at the level `placement`
+         *       gives that subject (the phone app's Level Check), when it gives
+         *       one; otherwise at the level of that section's current score: below
+         *       500 Foundation, 500–690 Pre-SAT, 700 and up Advanced; a total
+         *       counts half for each section; no score, Foundation.
          *     Sending again replaces the answers and the roadmaps onboarding gave;
          *     progress is kept (by lesson). A course not imported yet gives no
          *     roadmap until it is. Scores are multiples of 10; `target.total`
@@ -1887,6 +1889,630 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/me/exams": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * The student's mid-term and final exam sittings
+         * @description Spec 35.5. Newest first. A result shows once its sitting is
+         *     published. 403 `enrolled_only` for registered students.
+         */
+        get: operations["myExams"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/me/exams/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** One of the student's sittings, with each question's mark once published */
+        get: operations["myExam"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/me/exams/{id}/appeal": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Ask for a published result to be checked again
+         * @description Spec 35.6. Once per paper, within three days of publication, for a
+         *     checked paper. The paper's group teachers and the room's teacher are
+         *     told. 409 `appeal_closed` otherwise; 422 `invalid_exam` for an empty
+         *     or too long reason.
+         */
+        post: operations["appealExam"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/me/support": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * The student's support lessons page
+         * @description Spec 36.3. The support teachers of the student's branches (HolliHop's
+         *     and their groups' now), with their weekly hours and the planned
+         *     sessions a new request would join now; the topics; the student's
+         *     requests, newest first. A session nobody closed is closed as done a
+         *     day after it ends. Enrolled students only: 403 `enrolled_only`.
+         */
+        get: operations["mySupport"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/me/support/requests": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Ask a support teacher for a topic
+         * @description Spec 36.3. Joins a planned session of the topic at once when one is
+         *     open with a seat, starts after the teacher's notice and isn't at a
+         *     time the student is booked elsewhere (`status: booked`); otherwise it
+         *     waits for the teacher to plan one. The teacher is told. 404 for a
+         *     teacher outside the student's branches or turned off; 409
+         *     `support_requested` (open for this teacher and topic already),
+         *     `support_too_many` (`open_limit` open requests); 422 `invalid_support`.
+         */
+        post: operations["requestSupport"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/me/support/requests/{id}/cancel": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Take back a support request
+         * @description A waiting request at any time; a booked one until `cancel_until`
+         *     (409 `support_too_late`: they tell the teacher instead). 409
+         *     `support_closed` once done, missed or cancelled. The teacher is told.
+         */
+        post: operations["cancelSupportRequest"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/me/support/requests/{id}/rating": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Rate a support lesson the student had
+         * @description Once, 1 to 5, after the session ends and while it's `done` for them
+         *     (409 `support_closed` otherwise). Private: the office reads it with
+         *     the student's name, the teacher without.
+         */
+        post: operations["rateSupportLesson"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/me/rating": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * The student's rating for a month, with the board
+         * @description Spec 29. Teachers rate each lesson on five things; a month's ratings
+         *     make a figure per group (each new rating weighs `rules.alpha`), and
+         *     the groups with at least `rules.min_ratings` ratings count. With
+         *     `rules.min_groups` such groups the student has a place on the board,
+         *     which shows the first `rules.top` by a first name and an initial.
+         *     Enrolled students only: a registered account answers 403
+         *     `enrolled_only`.
+         */
+        get: operations["myRating"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/teacher/rating/board": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** A month's board, for teachers */
+        get: operations["ratingBoard"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/teacher/rating/missed": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * A teacher's fines for ratings that were due and not given
+         * @description Spec 29.8. Each is one student of one lesson. A fine of a lesson with
+         *     several teachers is split between them (`share_uzs`).
+         */
+        get: operations["missedRatings"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/teacher/exam-sessions": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * The exam sittings with papers the teacher checks
+         * @description Spec 35.3. A sitting shows when the teacher keeps its room or a
+         *     paper is of a group they teach (or taught). Newest first.
+         */
+        get: operations["teacherExamSessions"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/teacher/exam-sessions/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * A sitting's answer sheet
+         * @description The teacher's papers (every paper for the room's teacher), the key
+         *     and each paper's marks once the sitting is over, and the journal.
+         */
+        get: operations["teacherExamSheet"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/teacher/exam-sessions/{id}/seats": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Save typed papers
+         * @description Each paper's answers (by question number) and status. Opens when the
+         *     sitting is over (409 `exam_not_over`) and closes at publication (409
+         *     `exam_published`: correct a paper instead). A changed answer of a
+         *     paper typed before, and every status change, go to the journal;
+         *     `annulled` needs a reason (422 `invalid_exam`); a blank paper marked
+         *     checked counts as typed. 403 for a paper that isn't the teacher's.
+         */
+        put: operations["saveExamSheet"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/teacher/exam-sessions/{id}/checked": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Mark the teacher's typed, pending papers checked */
+        post: operations["checkExamPapers"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/teacher/exam-seats/{id}/correction": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Correct a published paper
+         * @description Spec 35.4. With a reason (journalled); the term grade follows (a paper
+         *     no longer checked takes it back, unless another published paper of
+         *     the student in the exam's subject gives it); the student is told; an
+         *     open re-check of the paper is answered with the reason, accepted.
+         *     409 `exam_not_published` before publication; 422 `invalid_exam` with
+         *     no reason or nothing changed.
+         */
+        post: operations["correctExamPaper"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/teacher/exam-appeals": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Re-checks of the teacher's papers, open first */
+        get: operations["teacherExamAppeals"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/teacher/exam-appeals/{id}/keep": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Answer a re-check, keeping the result
+         * @description The student reads the answer. A re-check that changes the result is
+         *     answered by correcting the paper. 409 `appeal_answered` when answered.
+         */
+        post: operations["keepExamResult"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/teacher/support": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * The support teacher's planner
+         * @description Spec 36.4. Their record, weekly hours and topics; the requests
+         *     waiting, by topic (the most asked first); their planned sessions with
+         *     the students; the past ones of 60 days; the ratings without names.
+         *     403 `not_support_teacher` for the other teachers (`me.support`).
+         */
+        get: operations["supportPlanner"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/teacher/support/profile": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Change what students read about the support teacher */
+        put: operations["saveSupportProfile"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/teacher/support/hours": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Replace the support teacher's weekly hours
+         * @description Windows in school time, 30 minutes at least, none overlapping another of its day, 21 at most. Sessions already planned stay.
+         */
+        put: operations["saveSupportHours"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/teacher/support/sessions": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Plan a session of a topic
+         * @description Spec 36.4. Inside the teacher's weekly hours, within 60 days, not
+         *     over another of their sessions (409 `support_clash`). The requests
+         *     waiting for the topic join it, oldest first, while seats are left,
+         *     unless the student is booked elsewhere then (they keep waiting); each
+         *     is told. With `open`, later requests join it too. An empty room or
+         *     link takes the teacher's own.
+         */
+        post: operations["planSupportSession"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/teacher/support/sessions/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Change a planned session
+         * @description Seats (not fewer than taken), room, link, note, open. Its students are told when the room, the link or the note changes. 409 `support_closed` once over or cancelled.
+         */
+        put: operations["changeSupportSession"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/teacher/support/sessions/{id}/done": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Close a session that has started
+         * @description Its booked students had it; those marked missed stay missed. 409 `support_closed` before it starts or once closed.
+         */
+        post: operations["closeSupportSession"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/teacher/support/sessions/{id}/cancel": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Cancel a planned session
+         * @description Its booked requests wait for a new time again (or are cancelled, when the student asked again meanwhile); the students are told, with the reason.
+         */
+        post: operations["cancelSupportSession"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/teacher/support/requests/{id}/cancel": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Turn down a request, or take a student out of a planned session
+         * @description The student is told, with the reason. 409 `support_closed` once the lesson is over.
+         */
+        post: operations["teacherCancelSupportRequest"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/teacher/support/requests/{id}/missed": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Mark a booked student as not come, or take it back
+         * @description From the session's start until a week after its end (409 `support_closed` otherwise).
+         */
+        put: operations["setSupportMissed"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/teacher/groups/{id}/ratings": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * A group's lesson to rate
+         * @description The group's students now, each with that lesson's rating if there is
+         *     one, what the app's attendance says of the lesson (to suggest a score
+         *     from) and the student's month in this group. A lesson can be rated on
+         *     its own day and for `rules.edit_days` after (by default none: until
+         *     midnight, school time), and only on a day the group has a lesson;
+         *     anything else reads with `editable` false. Opening today's sheet of a
+         *     lesson that must be rated writes what is due for it. 403 for a group
+         *     the teacher doesn't teach.
+         */
+        get: operations["ratingSheet"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/teacher/groups/{id}/ratings/{date}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Save a lesson's ratings
+         * @description New ratings and changed ones, any number of the group's students at
+         *     once; the rest stay as they are. A student rated for the first time
+         *     for that lesson gets a notification. 422 `invalid_rating` for a score
+         *     that isn't 0 to 10 in halves, a comment over 500 characters or a
+         *     student not in the group; 409 `rating_closed` for a lesson in the
+         *     future or past its time; 409 `not_lesson_day` for a day the group has
+         *     no lesson on.
+         */
+        put: operations["saveRatings"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/teacher/groups/{id}/ratings/{date}/{client_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /**
+         * Take back one student's rating for a lesson
+         * @description While the lesson can still be changed (409 `rating_closed` after, `not_lesson_day` for a day without a lesson). 404 if there was none.
+         */
+        delete: operations["removeRating"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/me/room": {
         parameters: {
             query?: never;
@@ -2020,6 +2646,201 @@ export interface paths {
          */
         put: operations["saveAssessmentAnswers"];
         post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/me/tutor": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Whether Mako the tutor is here for the reader, and today's allowance (spec 34; the demo student has none, and is never short) */
+        get: operations["tutorStatus"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/me/tutor/questions/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Open Mako on a question
+         * @description How far Mako may go here (`guide`: the answer held back while work is
+         *     open or a question isn't checked; `full`: the work is over), his
+         *     tools, today's allowance, the hints already opened in this set, and
+         *     earlier conversations. `403 tutor_off` in a Question Rush, an exam or
+         *     a competition still being played; `403 enrolled_only` for free
+         *     accounts and teachers.
+         */
+        get: operations["tutorOpen"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/me/tutor/questions/{id}/hints": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Open the hints up to n (1 to 3); they come all at once
+         * @description Free (not counted against the allowance). In homework and level checks the teacher sees how many were opened.
+         */
+        post: operations["tutorHints"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/me/tutor/messages": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Write to Mako, or press one of his buttons
+         * @description Server-sent events: `thread` ({thread_id}) at once, `delta` ({text})
+         *     as the words come (asked questions on work that is over), then `done`
+         *     (TutorSent), or `error` ({code, message}) if it fails after the first
+         *     event. A failure before any event is a plain JSON error. Buttons
+         *     (`chip`) cost nothing: `explain`, `why:<letter>`, and in Solve
+         *     together `start` and `stuck`; typed messages use the day's allowance
+         *     (`429 tutor_limit`; `429 tutor_busy` when the school's cap for the
+         *     day is reached).
+         */
+        post: operations["tutorSend"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/me/tutor/threads/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** An earlier conversation with Mako */
+        get: operations["tutorThread"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/me/tutor/questions/{id}/remix": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * A remix of a question the reader is done with
+         * @description A new question on the same skill, without its key, whether or not
+         *     the question was answered (a new question says nothing of this
+         *     one's answer). From the kept
+         *     remixes the reader hasn't had (free), else made now, checked by a
+         *     blind solve, within the reader's allowance: one new remix in any 15
+         *     days, and three tries a day that didn't come out (`429 remix_limit`,
+         *     with Retry-After in seconds until a new one may be made). `403
+         *     tutor_off` in a Question Rush or a competition being played; `422
+         *     not_remixable` for a question with a figure; `503 remix_failed` when
+         *     a good one didn't come out.
+         */
+        post: operations["tutorRemix"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/me/tutor/remixes/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** A remix the reader was given */
+        get: operations["tutorGetRemix"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/me/tutor/remixes/{id}/check": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Answer a remix (once); its key and explanation come back */
+        post: operations["tutorCheckRemix"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/me/assessments/{id}/reports": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Report an issue with a question of a set (students)
+         * @description "Report an issue" from a set of bank questions (a practice set,
+         *     homework, a level check, a competition): as `POST /v1/practice/reports`
+         *     for a test's question, with the set and the question instead of a
+         *     test and a place. The device makes the id: sending it again answers
+         *     200 with the same id. The set must be the student's own and the
+         *     question one of its questions. The admins see it in the panel, next
+         *     to the reports from tests.
+         */
+        post: operations["sendSetReport"];
         delete?: never;
         options?: never;
         head?: never;
@@ -2648,6 +3469,29 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/parent/rating": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * The child's month of teachers' ratings and term grades
+         * @description Spec 29.11. What the student sees at `GET /v1/me/rating` (the figure
+         *     and the place, the five things, the groups, each lesson with its
+         *     comment, the term grades), with `board` always empty: a parent sees
+         *     their child, not the other children.
+         */
+        get: operations["parentRating"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/parent/reports": {
         parameters: {
             query?: never;
@@ -2697,6 +3541,767 @@ export interface paths {
         put?: never;
         /** Mark a parent's report handled, with an optional answer the parent sees */
         post: operations["adminHandleParentReport"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/admin/arena/moderation": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** The automatic check's setting and what waits for the office (spec 33) */
+        get: operations["adminArenaModeration"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/admin/arena/reports": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Reports from the Arena, with what they are about and what the check made of them
+         * @description Open reports oldest first (at most 200), or closed ones newest first (at most 100).
+         */
+        get: operations["adminArenaReports"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/admin/arena/reports/{id}/close": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Close a report; with undo, first put back what the check took down */
+        post: operations["adminArenaCloseReport"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/admin/arena/removed": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Chat messages taken down lately (by the check or the office), newest first */
+        get: operations["adminArenaRemoved"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/admin/arena/messages/{id}/remove": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Take a chat message down (counts against its writer) */
+        post: operations["adminArenaRemoveMessage"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/admin/arena/messages/{id}/restore": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Put a message taken down back, for everyone */
+        post: operations["adminArenaRestoreMessage"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/admin/arena/mutes": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Players who can't write in the chats now */
+        get: operations["adminArenaMutes"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/admin/arena/mutes/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /** Let a player write again */
+        delete: operations["adminArenaUnmute"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/admin/rating/settings": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** The rating's rules */
+        get: operations["adminRatingSettings"];
+        /**
+         * Change the rating's rules (super admins)
+         * @description Spec 29.6. They apply from now: to the months as they are computed,
+         *     and to what closes and is fined afterwards. 422 `invalid_rating` for
+         *     a value out of range.
+         */
+        put: operations["adminSaveRatingSettings"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/admin/rating/groups": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * The groups with lessons, whether they must be rated, and their lesson days
+         * @description Spec 29.7. A group's lesson days are its schedule's (from HolliHop),
+         *     with the changes made here: a day cancelled or a lesson added. A
+         *     group that is `required` has ratings due for its first lessons of
+         *     each week.
+         */
+        get: operations["adminRatingGroups"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/admin/rating/groups/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Switch a group's lessons to "must be rated", or back */
+        put: operations["adminSetRatingRequired"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/admin/rating/groups/{id}/exceptions/{date}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Cancel a group's lesson on a day, or add one
+         * @description Today and later days only (422 `invalid_rating` for a past one: its
+         *     fines are waived instead). A cancelled lesson can't be rated and
+         *     nothing is due for it; an added one is a lesson day like any other.
+         */
+        put: operations["adminSetRatingException"];
+        post?: never;
+        /** Take a change to a group's lesson days back */
+        delete: operations["adminDeleteRatingException"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/admin/rating/report": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** A month of ratings due, given and missed, with the fines */
+        get: operations["adminRatingReport"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/admin/rating/penalties.csv": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * A month's fines as a sheet a spreadsheet opens
+         * @description A line a fine, then a line a teacher with what they are to pay. UTF-8 with a byte-order mark.
+         */
+        get: operations["adminRatingPenaltiesCsv"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/admin/rating/penalties/{id}/review": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Waive a fine, or open it again */
+        post: operations["adminReviewRatingPenalty"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/admin/rating/settle": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Fine what has closed now, without waiting for the worker */
+        post: operations["adminSettleRatings"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/admin/rating/hidden": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** The students kept off the board; with q, students found by name */
+        get: operations["adminRatingHidden"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/admin/rating/hidden/{client_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Keep a student off the board, or let them back
+         * @description They keep their own figure and see that they aren't shown.
+         */
+        put: operations["adminSetRatingHidden"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/admin/term-grades": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** A group's students with one term's grades */
+        get: operations["adminTermGrades"];
+        /**
+         * Enter a term's grades of a group
+         * @description Spec 30. All out of the same `maximum` and awarded on the same day;
+         *     a null score takes a grade away; students left out stay as they are.
+         *     422 `invalid_rating` for a score out of range, a student not in the
+         *     group or a date ahead.
+         */
+        put: operations["adminSaveTermGrades"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/admin/exams": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Mid-term and final exams with a group in the admin's branches */
+        get: operations["adminExams"];
+        put?: never;
+        /**
+         * Set an exam
+         * @description Spec 35.2. Each group sits one subject, and one exam of a kind a year
+         *     (422 `invalid_exam` otherwise, or for a group outside the admin's
+         *     branches). An empty title becomes "Mid-term exam 2026/2027".
+         */
+        post: operations["adminCreateExam"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/admin/exams/options": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * What an exam is made of
+         * @description The admin's groups with students (with a guess of each one's subject), the teachers who may keep a room, the variants.
+         */
+        get: operations["adminExamOptions"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/admin/exams/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** An exam with its groups and sittings */
+        get: operations["adminExam"];
+        /**
+         * Change an exam
+         * @description Only an admin with every one of its groups (403). A group with papers
+         *     stays, in its subject (409 `exam_group_seated`); the kind and year of
+         *     an exam with published results stay (409 `exam_published`).
+         */
+        put: operations["adminUpdateExam"];
+        post?: never;
+        /**
+         * Delete an exam without sittings
+         * @description 409 `exam_has_sessions` while it has any.
+         */
+        delete: operations["adminDeleteExam"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/admin/exams/{id}/sessions": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Add a sitting
+         * @description The subject's main sitting (every student of the exam's groups in the
+         *     subject gets a seat), or a retake once the main one is there
+         *     (students are added by hand). The variant must be kept for exams
+         *     (409 `variant_not_exam`), unused by any sitting (409 `variant_used`)
+         *     and have the subject's questions all approved (422 `invalid_exam`).
+         *     `minutes` defaults to 70.
+         */
+        post: operations["adminAddExamSession"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/admin/exam-sessions/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** A sitting with its papers */
+        get: operations["adminExamSession"];
+        /**
+         * Change a sitting's time, room or teacher
+         * @description Until it is published (409 `exam_published`). The subject, kind and variant stay.
+         */
+        put: operations["adminUpdateExamSession"];
+        post?: never;
+        /**
+         * Delete a sitting nobody has typed into
+         * @description 409 `exam_touched` once a paper is typed or marked.
+         */
+        delete: operations["adminDeleteExamSession"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/admin/exam-sessions/{id}/seats": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Give students seats
+         * @description A main sitting: everyone of the exam's groups in its subject who has
+         *     no seat yet (students who joined later); `student_ids` is ignored. A
+         *     retake: these students of the exam. 409 `exam_published` once published.
+         */
+        post: operations["adminAddExamSeats"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/admin/exam-sessions/{id}/publication": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Publish a sitting now, or at a time
+         * @description Spec 35.4. Now (`at` null): the sitting must be over, with students,
+         *     and no paper pending (409 `exam_not_ready`, the message says why).
+         *     Each checked paper becomes its student's term grade for the group
+         *     (right answers out of the questions, on the sitting's day) and the
+         *     student is told; an annulled paper takes the grade back. At a time to
+         *     come: the worker publishes it then, or as soon after as it is ready.
+         */
+        put: operations["adminPublishExamSession"];
+        post?: never;
+        /** Take back a scheduled publication */
+        delete: operations["adminCancelExamPublication"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/admin/exam-variants": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Tests kept for exams */
+        get: operations["adminExamVariants"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/admin/exam-variants/{code}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Keep a test for exams, or give it back to practice
+         * @description Editors. A variant is never published and its questions leave the
+         *     bank, draws and the Arena for good. Only a new test can become one:
+         *     never published, and no question shared with a practice test (409
+         *     `variant_not_new`); a variant a sitting used stays one (409 `variant_used`).
+         */
+        put: operations["adminSetExamVariant"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/admin/support/teachers": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * The support teachers of the admin's branches
+         * @description Spec 36.2. HolliHop has no mark for a support teacher; the office chooses them, each for one branch.
+         */
+        get: operations["adminSupportTeachers"];
+        put?: never;
+        /**
+         * Make a HolliHop teacher a support teacher of a branch
+         * @description Spec 36.2. A working teacher (not fired) for one of the admin's
+         *     branches; a branch admin only a teacher of their branches' groups or
+         *     one teaching no group (422 `invalid_support` otherwise). 409
+         *     `support_taken` when they're one already.
+         */
+        post: operations["adminAddSupportTeacher"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/admin/support/candidates": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * HolliHop's teachers who could become support teachers
+         * @description Working, not support teachers yet, by name (50 at most), with the
+         *     branches of the groups they teach now. A branch admin sees those
+         *     teaching in their branches and those teaching no group. With the
+         *     admin's branches to choose from.
+         */
+        get: operations["adminSupportCandidates"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/admin/support/teachers/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** A support teacher's page */
+        get: operations["adminSupportTeacher"];
+        /**
+         * Change a support teacher
+         * @description The office stays one of the admin's branches. Turned off (`active` false), students no longer find them; their planner stays.
+         */
+        put: operations["adminChangeSupportTeacher"];
+        post?: never;
+        /**
+         * Take back the choice of a support teacher
+         * @description Only one who never had a request or a session (409 `support_used`: turn them off instead).
+         */
+        delete: operations["adminRemoveSupportTeacher"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/admin/support/teachers/{id}/hours": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Replace a support teacher's weekly hours */
+        put: operations["adminSupportHours"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/admin/support/topics": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** The support topics, retired ones too */
+        get: operations["adminSupportTopics"];
+        put?: never;
+        /**
+         * Add a topic
+         * @description The topics are every branch's, so super admins only (403 otherwise). A name is once per subject.
+         */
+        post: operations["adminAddSupportTopic"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/admin/support/topics/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Change a topic, or retire it
+         * @description A topic is retired (`active` false), never deleted; requests keep it. Super admins only.
+         */
+        put: operations["adminChangeSupportTopic"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/admin/support/lessons": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * The support lessons of the admin's branches
+         * @description The sessions starting between two days (school time; by default a week ago to 30 days ahead) and the requests waiting.
+         */
+        get: operations["adminSupportLessons"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/admin/support/sessions/{id}/cancel": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Cancel a planned session of the admin's branches
+         * @description As the teacher's cancelling; the students are told.
+         */
+        post: operations["adminCancelSupportSession"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/admin/reports/activity": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * How many people use the platform
+         * @description Spec 31. Different people who were signed in and used it: today, in
+         *     the last 15 and 30 days, in the month before this one, and each of
+         *     the last 30 days by kind. A parent counts by their child. Counted
+         *     from the day this was deployed; the whole school, not by branch.
+         */
+        get: operations["adminActivityReport"];
+        put?: never;
+        post?: never;
         delete?: never;
         options?: never;
         head?: never;
@@ -3061,6 +4666,35 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/admin/practice/tests/{code}/approval": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Apply the AI's fixes to the test's questions and approve them (editors)
+         * @description An editor's "Apply fix, Save, Approve" for every question of the test
+         *     still in review, in the editor's name. A question nobody has edited
+         *     (version 1) first gets the AI's fix from this test's review (the fix
+         *     step's `fix`, else the first review's `proposed_fix`), saved as a
+         *     version of its own with source `ai_fix`; a question somebody already
+         *     edited is approved as it stands. Left in review and listed in `left`:
+         *     a red or yellow question the AI has no fix for, one where the fix
+         *     asks for a person (`needs_person`), a fix that can't be applied
+         *     whole, and a question that fails the checks a save runs. Safe to
+         *     send again: approved questions are skipped.
+         */
+        post: operations["adminPracticeApproveTest"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/admin/practice/questions": {
         parameters: {
             query?: never;
@@ -3248,6 +4882,646 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/arena/me": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * The signed-in person in the Arena (students with a phone, free accounts included, and teachers)
+         * @description Spec 32. Their card (a teacher's says so), settings, ratings per
+         *     subject with rank, record, place in the queue, the match they are
+         *     playing, how many are online and playing, and the formats.
+         */
+        get: operations["arenaMe"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/arena/me/settings": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Who may challenge them, and whether their duels show on Live */
+        put: operations["arenaSaveSettings"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/arena/stream": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * The live stream (server-sent events)
+         * @description `text/event-stream`, kept open; a comment every 15 s. Events, each
+         *     `data` a JSON object: `hello` (`ArenaHello`, first), `queue`
+         *     (`ArenaQueueStatus`: the search, or `match_id` once it found a match),
+         *     `match` (`ArenaMatch` as the reader sees it, on every change of a
+         *     match they play or, with `watch`, spectate), `chat` (`ArenaMessage`,
+         *     new, edited or deleted, in a chat they read), `friends` (their lists
+         *     changed: read them again), `challenge` (`{room}` a challenge to them,
+         *     or `{room_id, closed}`), `room` (`{room_id, match_id}` their room was
+         *     joined, `{room_id, declined}`, `{room_id, expired}`), `cup`
+         *     (`ArenaCupEvent`: a cup they play in moved on; with `match_id` their
+         *     tie has started). On a dropped stream, reconnect and read the state
+         *     again.
+         */
+        get: operations["arenaStream"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/arena/topics": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** The bank's topics with how many duel questions each has */
+        get: operations["arenaTopics"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/arena/queue": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** The player's place in the queue */
+        get: operations["arenaQueue"];
+        put?: never;
+        /**
+         * Look for an opponent
+         * @description Bullet, blitz or rapid; ranked or casual; topics (skills; none: the
+         *     whole subject). Two players with the same ask meet, nearest rating
+         *     first, within a range that widens as they wait (±100, +50 every 3 s,
+         *     anyone after 45 s). With `bots`, a bot comes after 12 s (a casual
+         *     match). The answer, and then the stream's `queue` and `match` events,
+         *     say what happened. `409 in_match` (with `match_id`) while playing.
+         */
+        post: operations["arenaJoinQueue"];
+        /** Stop looking */
+        delete: operations["arenaLeaveQueue"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/arena/bots": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** The bots */
+        get: operations["arenaBots"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/arena/bots/{code}/play": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Play a bot now (always casual) */
+        post: operations["arenaPlayBot"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/arena/matches/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** A match as the reader sees it (a player, or a spectator) */
+        get: operations["arenaMatch"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/arena/matches/{id}/answer": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Answer the open question
+         * @description Once per question, while it is open; game and index name it, so a
+         *     late answer can't land on the next one (`409 question_closed`).
+         *     `409 already_answered`, `409 match_over`, `403 not_your_match`,
+         *     `422 invalid_choice`.
+         */
+        post: operations["arenaAnswer"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/arena/matches/{id}/resign": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Give up the match (the other seat wins) */
+        post: operations["arenaResign"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/arena/matches/{id}/review": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** A finished match, question by question, with keys and explanations */
+        get: operations["arenaReview"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/arena/players/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** A player's page (id, or `me`) */
+        get: operations["arenaPlayer"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/arena/players/{id}/matches": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** A player's finished matches, newest first (20 at a time) */
+        get: operations["arenaPlayerMatches"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/arena/leaderboard": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** The leaderboard of a subject (ranked players, 50 a page) */
+        get: operations["arenaLeaderboard"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/arena/players": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Find players by part of a name or username (two letters at least, 20 at most) */
+        get: operations["arenaSearch"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/arena/friends": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Friends, requests both ways, and whom the reader blocked */
+        get: operations["arenaFriends"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/arena/friends/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Ask a player to be friends, or accept their request
+         * @description `403 blocked` when one blocked the other; `422 yourself`.
+         */
+        put: operations["arenaBefriend"];
+        post?: never;
+        /** End a friendship, or a request either way */
+        delete: operations["arenaUnfriend"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/arena/blocks/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Block a player (ends a friendship and their challenges; hides their messages) */
+        put: operations["arenaBlock"];
+        post?: never;
+        /** Unblock a player */
+        delete: operations["arenaUnblock"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/arena/rooms": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** The reader's room, the open rooms, the challenges to the reader */
+        get: operations["arenaRooms"];
+        put?: never;
+        /**
+         * Open a room (closing the reader's last one), or challenge a player
+         * @description A room is joined with its code, or from the open rooms when `open`.
+         *     With `invite` it is a challenge to that player only (`403
+         *     not_accepting` by their setting, `403 blocked`); they get a
+         *     `challenge` event. Rooms close after 30 minutes, or a minute after
+         *     the host's last stream closed. `409 in_match` while playing.
+         */
+        post: operations["arenaOpenRoom"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/arena/rooms/join": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Join a room by its code; a friendly match starts at once */
+        post: operations["arenaJoinRoom"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/arena/rooms/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /** Close the reader's room, or decline a challenge */
+        delete: operations["arenaCloseRoom"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/arena/live": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Matches being played that may be watched, most watched first */
+        get: operations["arenaLive"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/arena/chat": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** The reader's chats - the global one, then one per friend */
+        get: operations["arenaChats"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/arena/chat/{channel}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * A chat's messages before an id, oldest first (50)
+         * @description `global`, `dm-<player id>` (friends only: `403 not_friends`), `match-<match id>`. A blocked person's messages are left out.
+         */
+        get: operations["arenaMessages"];
+        put?: never;
+        /**
+         * Write to a chat (1-500 characters; five in ten seconds at most)
+         * @description Delivered as a `chat` event. With the automatic check on (spec 33),
+         *     the writer gets it at once with `pending` and everyone else once it
+         *     has passed; one it flags comes back to the writer alone with
+         *     `removed`. In a match's chat, a spectator's message reaches the
+         *     players only once the open question closes. `429 slow_down`; `403
+         *     muted` (with `muted_until`) for a player whose messages kept being
+         *     taken down.
+         */
+        post: operations["arenaSend"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/arena/chat/{channel}/read": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Mark a chat read up to a message */
+        post: operations["arenaMarkRead"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/arena/messages/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /** Delete one's own message */
+        delete: operations["arenaDeleteMessage"];
+        options?: never;
+        head?: never;
+        /**
+         * Edit one's own message
+         * @description Checked again like a new one (spec 33); a message taken down can't be edited. `403 muted`.
+         */
+        patch: operations["arenaEditMessage"];
+        trace?: never;
+    };
+    "/v1/arena/cups": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * The listed cups and the reader's own (spec 32.12)
+         * @description Cups being played, then those waiting to start (soonest first), then
+         *     those finished in the last week; unlisted cups only for their maker
+         *     and players.
+         */
+        get: operations["arenaCups"];
+        put?: never;
+        /**
+         * Make a cup (a teacher's is official)
+         * @description Players join until `starts_at` (at least a minute away, at most two
+         *     weeks); a listed cup is announced in the global chat. `409
+         *     too_many_cups` when the reader has three waiting to start; `422
+         *     name_not_allowed` when the automatic check (spec 33) finds the name
+         *     unfit to list.
+         */
+        post: operations["arenaMakeCup"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/arena/cups/join": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Join a cup by its code */
+        post: operations["arenaJoinCupByCode"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/arena/cups/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        /** A cup's page */
+        get: operations["arenaCup"];
+        put?: never;
+        post?: never;
+        /** Call off a cup that hasn't started (its maker) */
+        delete: operations["arenaCancelCup"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/arena/cups/{id}/join": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Join a cup that hasn't started
+         * @description `403 wrong_password`, `403 blocked` (by its maker), `409 cup_full`, `409 cup_started`.
+         */
+        post: operations["arenaJoinCup"];
+        /** Leave a cup that hasn't started */
+        delete: operations["arenaLeaveCup"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/arena/cups/{id}/start": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Start a cup now (its maker; two players or more) */
+        post: operations["arenaStartCup"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/arena/reports": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Report a message, a player or a cup to the office
+         * @description With the automatic check on (spec 33), the report is looked at at
+         *     once: a message or a cup's name that is clearly wrong is taken down
+         *     (a message removed, a cup renamed "Cup <code>" and unlisted) and the
+         *     report closed; anything else waits for the office with the check's
+         *     view.
+         */
+        post: operations["arenaReport"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -3412,10 +5686,586 @@ export interface components {
             yellow: number;
             /** @description Questions other tests use too */
             shared: number;
-            /** @description Every question approved: students can take it */
+            /** @description Every question approved and not an exam variant: students can take it */
             open: boolean;
+            /** @description Kept for exams (spec 35): never published, its questions out of the bank */
+            exam: boolean;
             /** @description The latest published version; 0 while never published */
             published: number;
+        };
+        /**
+         * @description pending: not checked yet (typed or not); checked: counted; absent and late: no result, a retake is for them; annulled: no result, with the reason
+         * @enum {string}
+         */
+        ExamSeatStatus: "pending" | "checked" | "absent" | "late" | "annulled";
+        ExamRef: {
+            id: string;
+            /** @enum {string} */
+            kind: "midterm" | "final";
+            academic_year: string;
+            title: string;
+        };
+        ExamResult: {
+            correct: number;
+            total: number;
+            percent: number;
+            /** @description The section score on the practice tests' scale: a guide only */
+            sat: number;
+        };
+        ExamCounts: {
+            seats: number;
+            pending: number;
+            /** @description Pending papers already typed */
+            entered: number;
+            checked: number;
+            absent: number;
+            late: number;
+            annulled: number;
+        };
+        ExamPerson: {
+            id: number;
+            name: string;
+        };
+        ExamGroup: {
+            id: number;
+            name: string;
+            discipline: string;
+            /** @enum {string} */
+            subject: "english" | "math";
+        };
+        ExamSession: {
+            /** Format: uuid */
+            id: string;
+            /** Format: uuid */
+            exam_id: string;
+            /** @enum {string} */
+            subject: "english" | "math";
+            retake: boolean;
+            /** @description The variant */
+            test_code: string;
+            /** Format: date-time */
+            starts_at: string;
+            /** Format: date-time */
+            ends_at: string;
+            minutes: number;
+            room: string;
+            /** @description Keeps the room and checks every paper */
+            teacher: components["schemas"]["ExamPerson"] | null;
+            /**
+             * Format: date-time
+             * @description A scheduled publication
+             */
+            publish_at: string | null;
+            /** Format: date-time */
+            published_at: string | null;
+            /** @description The admin; null when the worker published it */
+            published_by: string | null;
+            counts: components["schemas"]["ExamCounts"];
+            /** @description Can be published now */
+            ready: boolean;
+            /** @description Why it can't be published yet; empty once ready or published */
+            waiting: string;
+        };
+        Exam: {
+            /** Format: uuid */
+            id: string;
+            /** @enum {string} */
+            kind: "midterm" | "final";
+            /** @description 2026/2027 */
+            academic_year: string;
+            title: string;
+            created_by: string;
+            /** Format: date-time */
+            created_at: string;
+            groups: components["schemas"]["ExamGroup"][];
+            sessions: components["schemas"]["ExamSession"][];
+            /** @description Every group is in the admin's branches */
+            editable: boolean;
+        };
+        ExamInput: {
+            /** @enum {string} */
+            kind: "midterm" | "final";
+            academic_year: string;
+            title?: string;
+            groups: {
+                group_id: number;
+                /** @enum {string} */
+                subject: "english" | "math";
+            }[];
+        };
+        ExamSessionInput: {
+            /**
+             * @description Ignored on a change
+             * @enum {string}
+             */
+            subject?: "english" | "math";
+            /** @description Ignored on a change */
+            retake?: boolean;
+            /** @description The variant; ignored on a change */
+            test_code?: string;
+            /** Format: date-time */
+            starts_at: string;
+            minutes?: number;
+            room?: string;
+            teacher_id?: number | null;
+        };
+        ExamSeat: {
+            /** Format: int64 */
+            id: number;
+            student: {
+                client_id: number;
+                first_name: string;
+                last_name: string;
+            };
+            group: {
+                id: number;
+                name: string;
+            };
+            /** @description By question number: {"1": "B"} */
+            answers: {
+                [key: string]: string;
+            };
+            status: components["schemas"]["ExamSeatStatus"];
+            reason: string;
+            /** @description The answers were typed */
+            entered: boolean;
+            /** @description A typed pending or checked paper */
+            result: components["schemas"]["ExamResult"] | null;
+            entered_by: string | null;
+            /** Format: date-time */
+            entered_at: string | null;
+            checked_by: string | null;
+            /** Format: date-time */
+            checked_at: string | null;
+        };
+        ExamCandidate: {
+            client_id: number;
+            first_name: string;
+            last_name: string;
+            group_name: string;
+            /** @description In the latest other sitting of the subject */
+            status: components["schemas"]["ExamSeatStatus"] | null;
+        };
+        ExamSessionDetail: components["schemas"]["ExamSession"] & {
+            exam: components["schemas"]["ExamRef"];
+            questions: number;
+            seats: components["schemas"]["ExamSeat"][];
+            /** @description A retake: who may be added, absent and late first */
+            candidates: components["schemas"]["ExamCandidate"][];
+        };
+        ExamVariantSubject: {
+            questions: number;
+            approved: number;
+        };
+        ExamVariant: {
+            code: string;
+            title: string;
+            english: components["schemas"]["ExamVariantSubject"];
+            math: components["schemas"]["ExamVariantSubject"];
+            /** @description The exam whose sitting used it */
+            used_by: string | null;
+        };
+        ExamOptions: {
+            groups: {
+                id: number;
+                name: string;
+                discipline: string;
+                office: string | null;
+                students: number;
+                /**
+                 * @description From the discipline; null when it doesn't say
+                 * @enum {string|null}
+                 */
+                subject: "english" | "math" | null;
+            }[];
+            teachers: components["schemas"]["ExamPerson"][];
+            variants: components["schemas"]["ExamVariant"][];
+        };
+        TeacherExamSession: components["schemas"]["ExamSession"] & {
+            exam: components["schemas"]["ExamRef"];
+            /** @description Keeps the room: every paper is theirs */
+            keeper: boolean;
+            mine: components["schemas"]["ExamCounts"];
+            /** @description The sheet takes answers: over and not published */
+            open: boolean;
+        };
+        ExamKeyItem: {
+            number: number;
+            /** @enum {string} */
+            type: "mcq" | "grid_in";
+            /** @description The letter, for mcq */
+            correct: string | null;
+            /** @description Every accepted form, for grid-in */
+            accepted: string[];
+        };
+        ExamSheet: components["schemas"]["TeacherExamSession"] & {
+            questions: number;
+            /** @description Empty until the sitting is over */
+            key: components["schemas"]["ExamKeyItem"][];
+            seats: (components["schemas"]["ExamSeat"] & {
+                marks: ("right" | "wrong" | "skipped")[];
+            })[];
+            changes: {
+                /** Format: int64 */
+                seat_id: number;
+                /** @description A question's number, or status */
+                field: string;
+                old: string;
+                new: string;
+                reason: string;
+                by: string;
+                /** Format: date-time */
+                at: string;
+            }[];
+        };
+        TeacherExamAppeal: {
+            /** Format: int64 */
+            id: number;
+            /** Format: int64 */
+            seat_id: number;
+            /** Format: uuid */
+            session_id: string;
+            student: {
+                client_id: number;
+                first_name: string;
+                last_name: string;
+            };
+            group_name: string;
+            exam: components["schemas"]["ExamRef"];
+            /** @enum {string} */
+            subject: "english" | "math";
+            retake: boolean;
+            result: components["schemas"]["ExamResult"] | null;
+            reason: string;
+            /** @enum {string} */
+            status: "open" | "accepted" | "rejected";
+            response: string;
+            resolved_by: string | null;
+            /** Format: date-time */
+            created_at: string;
+            /** Format: date-time */
+            resolved_at: string | null;
+        };
+        StudentExam: {
+            /** Format: int64 */
+            seat_id: number;
+            exam: components["schemas"]["ExamRef"];
+            /** @enum {string} */
+            subject: "english" | "math";
+            retake: boolean;
+            /** Format: date-time */
+            starts_at: string;
+            /** Format: date-time */
+            ends_at: string;
+            minutes: number;
+            room: string;
+            group_name: string;
+            /**
+             * @description waiting: being checked; absent and late: a retake is for them
+             * @enum {string}
+             */
+            state: "upcoming" | "in_progress" | "waiting" | "absent" | "late" | "annulled" | "published";
+            /** @description Why it was annulled */
+            reason: string;
+            result: components["schemas"]["ExamResult"] | null;
+            /** @description By question number; only on one sitting, once published. Never the questions or their answers */
+            marks: ("right" | "wrong" | "skipped")[];
+            appeal: null | {
+                reason: string;
+                /** @enum {string} */
+                status: "open" | "accepted" | "rejected";
+                response: string;
+                /** Format: date-time */
+                created_at: string;
+                /** Format: date-time */
+                resolved_at: string | null;
+            };
+            can_appeal: boolean;
+            /** Format: date-time */
+            appeal_until: string | null;
+        };
+        SupportOffice: {
+            id: number;
+            name: string;
+        };
+        SupportPerson: {
+            id: number;
+            name: string;
+        };
+        SupportWindow: {
+            /** @description Monday is 1 */
+            weekday: number;
+            /**
+             * @description School time
+             * @example 15:00
+             */
+            starts: string;
+            /** @example 18:00 */
+            ends: string;
+        };
+        SupportHoursInput: {
+            hours: components["schemas"]["SupportWindow"][];
+        };
+        SupportTopic: {
+            /** Format: int64 */
+            id: number;
+            /** @enum {string} */
+            subject: "english" | "math";
+            name: string;
+            description: string;
+            /** @description A session's length by default */
+            minutes: number;
+            /** @description A session's seats by default */
+            capacity: number;
+        };
+        SupportTopicRef: {
+            /** Format: int64 */
+            id: number;
+            /** @enum {string} */
+            subject: "english" | "math";
+            name: string;
+        };
+        SupportTeacherCard: {
+            id: number;
+            name: string;
+            photo_url: string | null;
+            office: components["schemas"]["SupportOffice"];
+            headline: string;
+            bio: string;
+            /** @description Empty: both */
+            subjects: ("english" | "math")[];
+            languages: string;
+            /** @description Where their lessons usually are */
+            room: string;
+            /** @description Cancelling online and joining a session close this long before it starts */
+            notice_hours: number;
+            lessons_done: number;
+            hours: components["schemas"]["SupportWindow"][];
+            /** @description Planned sessions a new request for their topic would join now */
+            sessions: {
+                /** Format: uuid */
+                id: string;
+                /** Format: int64 */
+                topic_id: number;
+                /** Format: date-time */
+                starts_at: string;
+                /** Format: date-time */
+                ends_at: string;
+                seats_left: number;
+            }[];
+        };
+        SupportRequest: {
+            /** Format: uuid */
+            id: string;
+            /**
+             * @description waiting: for the teacher to plan a time; booked: in a session; missed: they didn't come
+             * @enum {string}
+             */
+            status: "waiting" | "booked" | "done" | "missed" | "cancelled";
+            teacher: components["schemas"]["SupportPerson"];
+            topic: components["schemas"]["SupportTopicRef"];
+            note: string;
+            /** Format: date-time */
+            created_at: string;
+            session: null | {
+                /** Format: uuid */
+                id: string;
+                /** Format: date-time */
+                starts_at: string;
+                /** Format: date-time */
+                ends_at: string;
+                room: string;
+                meeting_link: string;
+                /** @description The teacher's */
+                note: string;
+                /** @enum {string} */
+                status: "scheduled" | "done" | "cancelled";
+            };
+            can_cancel: boolean;
+            /**
+             * Format: date-time
+             * @description Booked: cancelled online until then
+             */
+            cancel_until: string | null;
+            /** @enum {string|null} */
+            cancelled_by: "student" | "teacher" | "admin" | null;
+            cancel_reason: string;
+            rating: number | null;
+            feedback: string;
+            can_rate: boolean;
+        };
+        SupportStudentView: {
+            teachers: components["schemas"]["SupportTeacherCard"][];
+            topics: components["schemas"]["SupportTopic"][];
+            requests: components["schemas"]["SupportRequest"][];
+            /** @description Waiting or coming requests a student may have at once */
+            open_limit: number;
+        };
+        SupportProfile: {
+            id: number;
+            name: string;
+            photo_url: string | null;
+            office: components["schemas"]["SupportOffice"];
+            headline: string;
+            bio: string;
+            subjects: ("english" | "math")[];
+            languages: string;
+            room: string;
+            meeting_link: string;
+            notice_hours: number;
+            /** @description Students find them; the office turns it off */
+            active: boolean;
+        };
+        SupportOwnProfile: {
+            headline?: string;
+            bio?: string;
+            languages?: string;
+            room?: string;
+            /** @description An http(s) address, or empty */
+            meeting_link?: string;
+        };
+        SupportWaiting: {
+            /** Format: uuid */
+            id: string;
+            student: components["schemas"]["SupportPerson"];
+            note: string;
+            /** Format: date-time */
+            created_at: string;
+        };
+        SupportSession: {
+            /** Format: uuid */
+            id: string;
+            topic: components["schemas"]["SupportTopic"];
+            /** Format: date-time */
+            starts_at: string;
+            /** Format: date-time */
+            ends_at: string;
+            capacity: number;
+            taken: number;
+            room: string;
+            meeting_link: string;
+            note: string;
+            /** @description New requests for the topic join it */
+            open: boolean;
+            /** @enum {string} */
+            status: "scheduled" | "done" | "cancelled";
+            cancel_reason: string;
+            students: {
+                /** Format: uuid */
+                request_id: string;
+                student: components["schemas"]["SupportPerson"];
+                /** @enum {string} */
+                status: "booked" | "done" | "missed" | "cancelled";
+                note: string;
+                /** @enum {string|null} */
+                cancelled_by: "student" | "teacher" | "admin" | null;
+            }[];
+        };
+        SupportPlanner: {
+            profile: components["schemas"]["SupportProfile"];
+            hours: components["schemas"]["SupportWindow"][];
+            /** @description The ones they give */
+            topics: components["schemas"]["SupportTopic"][];
+            /** @description The most asked first, then the longest waiting */
+            waiting: {
+                topic: components["schemas"]["SupportTopic"];
+                requests: components["schemas"]["SupportWaiting"][];
+            }[];
+            /** @description Planned, soonest first */
+            sessions: components["schemas"]["SupportSession"][];
+            /** @description Done or cancelled in 60 days, latest first */
+            history: components["schemas"]["SupportSession"][];
+            reviews: {
+                /** @description 0 with none */
+                average: number;
+                count: number;
+                /** @description Without the students' names */
+                recent: components["schemas"]["SupportReview"][];
+            };
+        };
+        SupportReview: {
+            rating: number;
+            feedback: string;
+            topic: string;
+            /** Format: date-time */
+            at: string;
+        };
+        AdminSupportTeacher: {
+            id: number;
+            name: string;
+            photo_url: string | null;
+            office: components["schemas"]["SupportOffice"];
+            subjects: ("english" | "math")[];
+            headline: string;
+            active: boolean;
+            /** @description false: fired or gone from HolliHop */
+            employed: boolean;
+            waiting: number;
+            planned: number;
+            done: number;
+            ratings: number;
+            average: number;
+        };
+        SupportTeacherInput: {
+            /** @description HolliHop's teacher; adding only */
+            teacher_id?: number;
+            office_id: number;
+            headline?: string;
+            bio?: string;
+            /** @description Empty: both */
+            subjects?: ("english" | "math")[];
+            languages?: string;
+            room?: string;
+            meeting_link?: string;
+            notice_hours?: number;
+            active: boolean;
+        };
+        AdminSupportTeacherDetail: {
+            profile: components["schemas"]["SupportProfile"];
+            employed: boolean;
+            added_by: string;
+            /** Format: date-time */
+            added_at: string;
+            hours: components["schemas"]["SupportWindow"][];
+            sessions: components["schemas"]["SupportSession"][];
+            history: components["schemas"]["SupportSession"][];
+            waiting: {
+                topic: components["schemas"]["SupportTopic"];
+                requests: components["schemas"]["SupportWaiting"][];
+            }[];
+            /** @description With the students' names, the office's to read */
+            reviews: (components["schemas"]["SupportReview"] & {
+                student: string;
+            })[];
+            average: number;
+            /** @description Never had a request or a session */
+            removable: boolean;
+            /** @description The admin's branches */
+            offices: components["schemas"]["SupportOffice"][];
+        };
+        AdminSupportTopic: components["schemas"]["SupportTopic"] & {
+            position: number;
+            active: boolean;
+            /** @description Asked for, ever */
+            requests: number;
+        };
+        SupportTopicInput: {
+            /** @enum {string} */
+            subject: "english" | "math";
+            name: string;
+            description?: string;
+            minutes: number;
+            capacity: number;
+            position?: number;
+            active: boolean;
+        };
+        AdminSupportSession: components["schemas"]["SupportSession"] & {
+            teacher: components["schemas"]["SupportPerson"];
+            office: components["schemas"]["SupportOffice"];
+        };
+        AdminSupportWaiting: components["schemas"]["SupportWaiting"] & {
+            teacher: components["schemas"]["SupportPerson"];
+            topic: components["schemas"]["SupportTopicRef"];
         };
         ParentChild: {
             client_id: number;
@@ -3940,7 +6790,7 @@ export interface components {
             };
             /** @description The dream university (spec 24.3): a listed university's id; left out or null keeps the one already chosen */
             university_id?: string | null;
-            /** @description Where the phone app's quick check put them (spec 22.3): the level of a subject they have no score for */
+            /** @description Where the phone app's Level Check put them (spec 22.3): the level of that subject, ahead of any score */
             placement?: {
                 /** @enum {string} */
                 math?: "foundation" | "pre-sat" | "advanced";
@@ -3962,7 +6812,7 @@ export interface components {
             subject: "math" | "english";
             /** @enum {string} */
             level: "foundation" | "pre-sat" | "advanced";
-            /** @example Math · Foundation */
+            /** @example Foundation Math */
             title: string;
             /** @enum {string} */
             source: "group" | "onboarding";
@@ -4477,6 +7327,120 @@ export interface components {
             client_id: number;
             first_name: string;
             last_name: string;
+            /** @description Mako's help on the counted work, summed (spec 34.5); null when none */
+            help: null | components["schemas"]["TutorHelp"];
+        };
+        /** @description How much Mako helped. Counts only, never the words. */
+        TutorHelp: {
+            /** @description Hints opened */
+            hints: number;
+            /** @description Questions typed to Mako */
+            asks: number;
+            solved_together: boolean;
+        };
+        TutorOpened: {
+            /** @enum {string} */
+            mode: "guide" | "full";
+            tools: {
+                hint: boolean;
+                ask: boolean;
+                solve: boolean;
+                remix: boolean;
+            };
+            left: number;
+            limit: number;
+            /** @description Hints already opened in this set */
+            hints: string[];
+            hints_total: number;
+            threads: {
+                /** Format: uuid */
+                id: string;
+                /** @enum {string} */
+                kind: "ask" | "solve";
+                messages: number;
+                /** Format: date-time */
+                updated_at: string;
+            }[];
+        };
+        TutorMessage: {
+            /** Format: int64 */
+            id: number;
+            /** @enum {string} */
+            role: "student" | "mako";
+            /** @description The content format: paragraphs, \( \) formulas, **bold** */
+            body: string;
+            /** Format: date-time */
+            created_at: string;
+        };
+        TutorThread: {
+            /** Format: uuid */
+            id: string;
+            /** @enum {string} */
+            kind: "ask" | "solve";
+            /** @description Solve together: the step being worked on, from 0 */
+            step: number;
+            steps: number;
+            finished: boolean;
+            messages: components["schemas"]["TutorMessage"][];
+        };
+        TutorSendInput: {
+            /** Format: uuid */
+            question_id?: string;
+            assessment_id?: string;
+            /** @description A remix instead of a question */
+            remix_id?: string;
+            /** @description To go on with a conversation; empty starts one */
+            thread_id?: string;
+            /**
+             * @description A new conversation's
+             * @enum {string}
+             */
+            kind?: "ask" | "solve";
+            message?: string;
+            /** @description explain, why:<letter>, start, stuck */
+            chip?: string;
+            /** @description What the student answered, when the work is on their device (a mock test's review) */
+            picked?: string;
+        };
+        TutorSent: {
+            /** Format: uuid */
+            thread_id: string;
+            student: components["schemas"]["TutorMessage"];
+            mako: components["schemas"]["TutorMessage"];
+            left: number;
+            step: number;
+            steps: number;
+            finished: boolean;
+        };
+        TutorRemix: {
+            /** Format: uuid */
+            id: string;
+            /**
+             * Format: uuid
+             * @description The question it remixes
+             */
+            question_id: string;
+            /** @enum {string} */
+            type: "mcq" | "grid_in";
+            passage: string | null;
+            stem: string;
+            choices: {
+                [key: string]: string;
+            };
+            domain: string;
+            skill: string;
+            /**
+             * @description Against the question it remixes
+             * @enum {string}
+             */
+            difficulty: "easier" | "same" | "harder";
+            answered: null | {
+                answer: string;
+                correct: boolean;
+                correct_answer: string;
+                accepted: string[];
+                explanation: string;
+            };
         };
         AssignmentQuestionStats: {
             /** Format: uuid */
@@ -4499,6 +7463,10 @@ export interface components {
             };
             /** @description Over the work with a time for it */
             avg_seconds: number | null;
+            /** @description Mako's hints opened on it, across the group */
+            hints: number;
+            /** @description Questions typed to Mako about it */
+            asks: number;
         };
         AssignmentResults: {
             assignment: components["schemas"]["Assignment"];
@@ -4516,6 +7484,10 @@ export interface components {
             answers: components["schemas"]["PracticeAnswer"][];
         };
         AssignmentStudentWork: {
+            /** @description Mako's help per question id of the assessment (spec 34.5) */
+            help: {
+                [key: string]: components["schemas"]["TutorHelp"];
+            } | null;
             /** @description Homework and level checks */
             assessment: null | components["schemas"]["Assessment"];
             /** @description Exams */
@@ -4529,7 +7501,7 @@ export interface components {
                 subject: "math" | "english";
                 /** @enum {string} */
                 level: "foundation" | "pre-sat" | "advanced";
-                /** @example Math · Pre-SAT */
+                /** @example Pre-SAT Math */
                 title: string;
                 units: {
                     id: string;
@@ -4672,6 +7644,265 @@ export interface components {
             total: number;
             seconds: number;
             me: boolean;
+        };
+        /** @description The five things a lesson is rated on, each 0 to 10 in halves */
+        RatingScores: {
+            homework: number;
+            progress: number;
+            activity: number;
+            attendance: number;
+            behavior: number;
+        };
+        /** @description The rating's rules as they are now (super admins change them, spec 29.6) */
+        RatingRules: {
+            /** @description The weight of the newest rating in a group's month figure */
+            alpha: number;
+            /** @description Ratings in a group in the month for the group to count */
+            min_ratings: number;
+            /** @description Groups that count, to have a place on the board */
+            min_groups: number;
+            /** @description Places the board shows */
+            top: number;
+            /** @description Days after a lesson's own day that it can still be rated or changed (0: that day only) */
+            edit_days: number;
+            /** @description A required group's first lessons of the week that must be rated */
+            required_per_week: number;
+            /** @description The fine for a rating that was due and not given */
+            fine_uzs: number;
+        };
+        RatingBoardRow: {
+            rank: number;
+            /** @description A first name and the surname's initial */
+            name: string;
+            rating: number;
+            /** @description How many ratings in the month */
+            ratings: number;
+            me: boolean;
+        };
+        RatingGroup: {
+            group_id: number;
+            group_name: string;
+            /** @description The month's running figure in this group */
+            rating: number;
+            ratings: number;
+            /** @description Enough ratings for the group to count */
+            qualifies: boolean;
+        };
+        MyRating: {
+            /** @description Every official term result (spec 30), newest first */
+            term_grades: components["schemas"]["TermGrade"][];
+            /** @description YYYY-MM */
+            month: string;
+            /** @description The months with ratings, newest first, always with this one and the current one */
+            months: string[];
+            rules: components["schemas"]["RatingRules"];
+            mine: {
+                /** @description The mean of the groups that count (of all of them while none does); null with no ratings */
+                rating: number | null;
+                /** @description Null until enough groups count, and for a student kept off the board */
+                rank: number | null;
+                eligible: boolean;
+                /** @description An admin keeps this student off the board (29.10) */
+                hidden: boolean;
+                ratings: number;
+                /** @description The month's mean of each of the five; null with no ratings */
+                criteria: null | components["schemas"]["RatingScores"];
+                groups: components["schemas"]["RatingGroup"][];
+            };
+            participants: number;
+            board: components["schemas"]["RatingBoardRow"][];
+            /** @description The month's ratings, newest first */
+            history: (components["schemas"]["RatingScores"] & {
+                id: number;
+                /** Format: date */
+                date: string;
+                group_id: number;
+                group_name: string;
+                teacher_name: string;
+                mean: number;
+                comment: string;
+            })[];
+        };
+        RatingSheet: {
+            /** @description The group has a lesson on that day: its schedule, with the admins' changes */
+            lesson: boolean;
+            /**
+             * Format: date
+             * @description The last day the lesson can be rated or changed, until its midnight in school time
+             */
+            closes_on: string;
+            /** @description This lesson must be rated: a required group, one of its first lessons of the week (29.7) */
+            required: boolean;
+            rules: components["schemas"]["RatingRules"];
+            group: {
+                id: number;
+                name: string;
+            };
+            /** Format: date */
+            date: string;
+            /** @description A lesson day, not in the future and not yet closed */
+            editable: boolean;
+            /** @description The days the sheet lists to look at (the last week) */
+            window: {
+                /** Format: date */
+                from: string;
+                /** Format: date */
+                to: string;
+            };
+            /** @description The days in the window the group has a lesson on */
+            lesson_days: string[];
+            /** @description The days of the last five weeks with ratings */
+            rated_days: {
+                /** Format: date */
+                date: string;
+                students: number;
+            }[];
+            students: {
+                /** @description This student's rating is one of those that must be given */
+                due: boolean;
+                client_id: number;
+                first_name: string;
+                last_name: string;
+                /**
+                 * @description The app's attendance for that lesson, if it was taken
+                 * @enum {string|null}
+                 */
+                attendance: "present" | "late" | "absent" | null;
+                rating: null | (components["schemas"]["RatingScores"] & {
+                    comment: string;
+                    teacher_name: string;
+                    /** Format: date-time */
+                    updated_at: string;
+                });
+                /** @description The student's month in this group */
+                month: {
+                    rating: number | null;
+                    ratings: number;
+                };
+            }[];
+        };
+        /** @description An official term result of a group (spec 30) */
+        TermGrade: {
+            group_id: number;
+            group_name: string;
+            /** @description Like 2026/2027 */
+            academic_year: string;
+            /** @enum {string} */
+            term: "midterm" | "final";
+            score: number;
+            maximum: number;
+            percent: number;
+            /** Format: date */
+            awarded_on: string;
+        };
+        TermGradeSheet: {
+            group: {
+                id: number;
+                name: string;
+            };
+            academic_year: string;
+            /** @enum {string} */
+            term: "midterm" | "final";
+            students: {
+                client_id: number;
+                first_name: string;
+                last_name: string;
+                score: number | null;
+                maximum: number | null;
+                /** Format: date */
+                awarded_on: string | null;
+                updated_by: string | null;
+                /** Format: date-time */
+                updated_at: string | null;
+            }[];
+        };
+        RatingSettings: {
+            /** @description The weight of the newest rating in a group's month figure */
+            alpha: number;
+            min_ratings: number;
+            min_groups: number;
+            top: number;
+            edit_days: number;
+            required_per_week: number;
+            fine_uzs: number;
+            /** @description School time */
+            reminder_hour: number;
+            updated_by: string;
+            /** Format: date-time */
+            updated_at: string;
+        };
+        AdminRatingGroup: {
+            id: number;
+            name: string;
+            office: string;
+            required: boolean;
+            /** @description Who switched it last; empty if never */
+            updated_by: string;
+            /** @description Its schedule's weekdays now */
+            weekdays: ("mon" | "tue" | "wed" | "thu" | "fri" | "sat" | "sun")[];
+            teachers: string[];
+            /** @description This week's lessons, after the changes */
+            week: {
+                /** Format: date */
+                date: string;
+                /** @description One of the first lessons of the week: rated or fined, when the group is required */
+                mandatory: boolean;
+            }[];
+            /** @description Changes to its lesson days from a week ago on */
+            exceptions: {
+                /** Format: date */
+                date: string;
+                /** @enum {string} */
+                action: "cancelled" | "added";
+                reason: string;
+                created_by: string;
+            }[];
+        };
+        AdminRatingReport: {
+            month: string;
+            /** @description The fine as it is set now */
+            fine_uzs: number;
+            /** @description Newest first; cancelled lessons are left out */
+            days: {
+                /** Format: date */
+                date: string;
+                expected: number;
+                completed: number;
+                missed: number;
+            }[];
+            /** @description The most to pay first. A fine of a lesson with several teachers is split between them. */
+            teachers: {
+                teacher_id: number;
+                name: string;
+                fines: number;
+                /** @description Not waived */
+                open: number;
+                open_uzs: number;
+            }[];
+            penalties: {
+                id: number;
+                /** Format: date */
+                date: string;
+                group_id: number;
+                group_name: string;
+                office: string;
+                student_name: string;
+                teachers: string[];
+                amount_uzs: number;
+                /** @enum {string} */
+                status: "open" | "waived";
+                reviewed_by: string | null;
+                /** Format: date-time */
+                reviewed_at: string | null;
+                note: string;
+            }[];
+            totals: {
+                expected: number;
+                completed: number;
+                missed: number;
+                open_uzs: number;
+                waived_uzs: number;
+            };
         };
         Room: {
             level: number;
@@ -4905,8 +8136,11 @@ export interface components {
         };
         Notification: {
             id: number;
-            /** @enum {string} */
-            kind: "assignment";
+            /**
+             * @description rating: a teacher rated a lesson (spec 29); exam: a mid-term or final exam, its results or a re-check (spec 35); support: a support lesson or request (spec 36)
+             * @enum {string}
+             */
+            kind: "assignment" | "rating" | "exam" | "support";
             title: string;
             body: string;
             /** @description A path in the web app, e.g. /homework */
@@ -4916,11 +8150,28 @@ export interface components {
             /** Format: date-time */
             read_at: string | null;
         };
-        AdminPracticeReport: components["schemas"]["PracticeQuestionRef"] & {
+        /**
+         * @description A report from a test's question (`test`, `version`, `module` and
+         *     `position` say where; `set_kind` is null) or from a set of bank
+         *     questions (`set_kind` says which kind; the four are null).
+         */
+        AdminPracticeReport: {
             /** Format: uuid */
             id: string;
-            /** @description Empty if the test is gone */
+            /** @description Empty if the test is gone, or the report is from a set */
             test_title: string;
+            /** @description The test's code */
+            test: string | null;
+            version: number | null;
+            /** @enum {string} */
+            subject: "english" | "math";
+            /** @enum {integer|null} */
+            module: 1 | 2 | null;
+            position: number | null;
+            /** Format: uuid */
+            question_id: string;
+            /** @enum {string|null} */
+            set_kind: "level_check" | "homework" | "practice" | "competition" | null;
             /** @enum {string} */
             kind: "question" | "technical";
             /** @enum {string|null} */
@@ -5142,6 +8393,8 @@ export interface components {
             has_password?: boolean;
             /** @description Registered students: they have sent onboarding (POST /v1/me/onboarding). Always true for enrolled students and teachers */
             onboarded?: boolean;
+            /** @description Teachers the office made support teachers (spec 36): they have GET /v1/teacher/support. Always false for students */
+            support?: boolean;
             /** @description Current and upcoming groups (enrolled in, or teaching). */
             groups: components["schemas"]["Group"][];
         };
@@ -5330,7 +8583,7 @@ export interface components {
                  * @description Stable machine-readable code.
                  * @enum {string}
                  */
-                code: "not_found" | "internal" | "unavailable" | "bad_request" | "unauthorized" | "forbidden" | "rate_limited" | "invalid_credentials" | "account_locked" | "password_change_required" | "wrong_password" | "weak_password" | "invalid_username" | "username_taken" | "attendance_disabled" | "too_early" | "lesson_over" | "session_closed" | "invalid_code" | "code_expired" | "not_in_roster" | "device_already_used" | "marked_absent" | "edit_window_closed" | "not_admin" | "set_by_admin" | "super_admin_protected" | "fired" | "version_conflict" | "invalid_question" | "invalid_attempt" | "attempt_id_taken" | "invalid_reviews" | "invalid_parent_code" | "invalid_report" | "test_not_found" | "invalid_parked" | "report_id_taken" | "invalid_goals" | "sms_unavailable" | "invalid_phone" | "too_many_tries" | "invalid_ticket" | "invalid_profile" | "no_account" | "google_taken" | "invalid_email" | "email_taken" | "email_unavailable" | "telegram_unavailable" | "telegram_no_phone" | "phone_already_set" | "phone_required" | "photo_too_large" | "invalid_photo" | "google_unavailable" | "apple_unavailable" | "school_account" | "enrolled_only" | "invalid_onboarding" | "not_needed" | "lesson_locked" | "no_questions" | "finished" | "invalid_answers" | "invalid_assessment" | "invalid_assignment" | "assignment_closed" | "not_open" | "not_an_assessment" | "has_work" | "invalid_page" | "invalid_games" | "invalid_deck" | "too_many_decks" | "deck_too_small" | "own_deck" | "invalid_practice" | "practice_open" | "already_checked" | "not_mergeable" | "competition_locked" | "invalid_competition" | "time_up" | "already_attempted" | "not_live" | "not_checkable";
+                code: "not_found" | "internal" | "unavailable" | "bad_request" | "unauthorized" | "forbidden" | "rate_limited" | "invalid_credentials" | "account_locked" | "password_change_required" | "wrong_password" | "weak_password" | "invalid_username" | "username_taken" | "attendance_disabled" | "too_early" | "lesson_over" | "session_closed" | "invalid_code" | "code_expired" | "not_in_roster" | "device_already_used" | "marked_absent" | "edit_window_closed" | "not_admin" | "set_by_admin" | "super_admin_protected" | "fired" | "version_conflict" | "invalid_question" | "invalid_attempt" | "attempt_id_taken" | "invalid_reviews" | "invalid_parent_code" | "invalid_report" | "test_not_found" | "invalid_parked" | "report_id_taken" | "invalid_goals" | "sms_unavailable" | "invalid_phone" | "too_many_tries" | "invalid_ticket" | "invalid_profile" | "no_account" | "google_taken" | "invalid_email" | "email_taken" | "email_unavailable" | "telegram_unavailable" | "telegram_no_phone" | "phone_already_set" | "phone_required" | "photo_too_large" | "invalid_photo" | "google_unavailable" | "apple_unavailable" | "school_account" | "enrolled_only" | "invalid_onboarding" | "not_needed" | "lesson_locked" | "no_questions" | "finished" | "invalid_answers" | "invalid_assessment" | "invalid_assignment" | "assignment_closed" | "not_open" | "not_an_assessment" | "has_work" | "invalid_page" | "invalid_games" | "invalid_deck" | "too_many_decks" | "deck_too_small" | "own_deck" | "invalid_practice" | "practice_open" | "already_checked" | "not_mergeable" | "competition_locked" | "invalid_competition" | "time_up" | "already_attempted" | "not_live" | "not_checkable" | "in_match" | "invalid_arena" | "not_your_match" | "match_over" | "question_closed" | "already_answered" | "invalid_choice" | "match_not_over" | "blocked" | "not_friends" | "not_accepting" | "no_room" | "slow_down" | "yourself" | "no_cup" | "cup_full" | "cup_started" | "wrong_password" | "not_cup_creator" | "too_few_players" | "too_many_cups" | "muted" | "name_not_allowed" | "tutor_off" | "tutor_limit" | "tutor_busy" | "tutor_unavailable" | "not_remixable" | "remix_failed" | "remix_limit" | "invalid_tutor";
                 /** @description Human-readable explanation; may change. */
                 message: string;
                 /** @description For a rejected form (`invalid_question`): what is wrong, per field (e.g. `stem`, `choices.B`). */
@@ -5339,6 +8592,705 @@ export interface components {
                 };
                 request_id?: string;
             };
+        };
+        AdminModerationState: {
+            /** @description The check is on (ANTHROPIC_API_KEY is set) */
+            on: boolean;
+            /** @description The model that checks */
+            model: string;
+            open_reports: number;
+            /** @description Players muted now */
+            muted: number;
+        };
+        AdminArenaPerson: {
+            /** Format: int64 */
+            player_id: number;
+            /** @description Their full name */
+            name: string;
+            username: string | null;
+            /** @enum {string} */
+            kind: "student" | "teacher";
+            person_id: number;
+        };
+        AdminArenaMessage: {
+            /** Format: int64 */
+            id: number;
+            /** @enum {string} */
+            where: "global" | "match" | "direct";
+            author: components["schemas"]["AdminArenaPerson"] | null;
+            body: string;
+            /** Format: date-time */
+            created_at: string;
+            /** @enum {string} */
+            review: "none" | "pending" | "ok" | "removed";
+            category: string | null;
+            /** @description The check's reason, or the office's */
+            reason: string | null;
+            /** @enum {string|null} */
+            removed_by: "ai" | "office" | null;
+            /** Format: date-time */
+            reviewed_at: string | null;
+            /** @description Deleted by its writer */
+            deleted: boolean;
+        };
+        AdminArenaReportAI: {
+            allowed: boolean;
+            /** @description false: the check couldn't answer */
+            checked: boolean;
+            category: string;
+            /** @enum {string} */
+            severity: "none" | "low" | "medium" | "high";
+            reason: string;
+            /**
+             * @description What the check did: removed the message, renamed the cup, found it already taken down, left it to the office (none), or didn't judge it (cheating); undone by the office
+             * @enum {string}
+             */
+            action: "none" | "removed" | "renamed" | "already" | "not_judged" | "undone";
+            /** @description What was judged */
+            text?: string;
+            /** @description A renamed cup's name before */
+            before?: string;
+            /** @description A renamed cup was listed before */
+            listed?: boolean;
+        };
+        AdminArenaReport: {
+            /** Format: int64 */
+            id: number;
+            /** Format: date-time */
+            created_at: string;
+            /** @enum {string} */
+            kind: "message" | "player" | "cup";
+            target: string;
+            /** @enum {string} */
+            reason: "rude" | "cheating" | "spam" | "name" | "other";
+            note: string;
+            reporter: components["schemas"]["AdminArenaPerson"] | null;
+            message: components["schemas"]["AdminArenaMessage"] | null;
+            player: components["schemas"]["AdminArenaPerson"] | null;
+            cup: {
+                /** Format: uuid */
+                id: string;
+                code: string;
+                name: string;
+                public: boolean;
+                status: string;
+            } | null;
+            /** @description What the automatic check made of it; null while it looks, or when it is off */
+            ai: components["schemas"]["AdminArenaReportAI"] | null;
+            /** Format: date-time */
+            resolved_at: string | null;
+            /** @description 'ai', or the admin's name */
+            resolved_by: string | null;
+        };
+        /** @description A player as others see them (spec 32.2) */
+        ArenaCard: {
+            /** Format: int64 */
+            id: number;
+            /** @description The username if they set one, else first name and initial ("Madina K.") */
+            name: string;
+            username: string | null;
+            /** @description A teacher of SAT MAKON (marked wherever they show) */
+            teacher: boolean;
+            /** @description A path on the API's origin */
+            photo_url: string | null;
+        };
+        ArenaBot: {
+            code: string;
+            name: string;
+            /** @description Its rating in math */
+            math: number;
+            english: number;
+        };
+        ArenaFormat: {
+            /** @enum {string} */
+            code: "bullet" | "blitz" | "rapid";
+            name: string;
+            blurb: string;
+            questions: number;
+            /** @description Per question */
+            seconds: number;
+        };
+        ArenaSettings: {
+            /**
+             * @description Who may challenge them
+             * @enum {string}
+             */
+            challenge: "everyone" | "friends" | "nobody";
+            /** @description Their duels on the Live list */
+            show_live: boolean;
+        };
+        ArenaRating: {
+            /** @enum {string} */
+            subject: "math" | "english";
+            rating: number;
+            best: number;
+            /** @enum {string} */
+            tier: "bronze" | "silver" | "gold" | "platinum" | "diamond" | "master";
+            /** @description Ranked matches */
+            games: number;
+            wins: number;
+            losses: number;
+            draws: number;
+            /** @description After a first ranked match */
+            rank: number | null;
+            /** @description Ranked players in the subject */
+            total: number;
+        };
+        ArenaRecord: {
+            matches: number;
+            wins: number;
+            losses: number;
+            draws: number;
+            /** @description Wins in a row */
+            streak: number;
+            best_streak: number;
+        };
+        ArenaQueueInput: {
+            /** @enum {string} */
+            subject: "math" | "english";
+            /** @enum {string} */
+            format: "bullet" | "blitz" | "rapid";
+            /** @enum {integer} */
+            best_of?: 1 | 3;
+            ranked?: boolean;
+            /** @description Skills; empty for the whole subject */
+            topics?: string[];
+            /** @description A bot if no one is found in 12 s */
+            bots?: boolean;
+        };
+        ArenaQueueStatus: {
+            searching: boolean;
+            /** Format: date-time */
+            since: string | null;
+            /** @description The rating range searched now; 0 anyone */
+            range: number;
+            input: components["schemas"]["ArenaQueueInput"] | null;
+            /**
+             * Format: uuid
+             * @description The match the search ended in
+             */
+            match_id: string | null;
+        };
+        ArenaPlayInput: {
+            /** @enum {string} */
+            subject: "math" | "english";
+            /** @enum {string} */
+            format: "bullet" | "blitz" | "rapid" | "custom";
+            /** @description Custom only */
+            questions?: number;
+            /** @description Custom only */
+            seconds?: number;
+            /** @enum {integer} */
+            best_of?: 1 | 3;
+            topics?: string[];
+        };
+        ArenaMe: {
+            player: components["schemas"]["ArenaCard"];
+            settings: components["schemas"]["ArenaSettings"];
+            ratings: components["schemas"]["ArenaRating"][];
+            record: components["schemas"]["ArenaRecord"];
+            queue: components["schemas"]["ArenaQueueStatus"];
+            /**
+             * Format: uuid
+             * @description The match they are in
+             */
+            playing: string | null;
+            /** @description Players with the Arena open */
+            online: number;
+            /** @description Matches being played */
+            live: number;
+            formats: components["schemas"]["ArenaFormat"][];
+            /** @description A cup the reader is still in (not started, or not knocked out) */
+            cup: components["schemas"]["ArenaCupBrief"] | null;
+            /**
+             * Format: date-time
+             * @description The reader can't write in the chats until then (spec 33)
+             */
+            muted_until: string | null;
+        };
+        ArenaHello: {
+            /** Format: date-time */
+            server_time: string;
+            /** Format: int64 */
+            player_id: number;
+            /** Format: uuid */
+            playing: string | null;
+        };
+        ArenaSeat: {
+            /** @enum {integer} */
+            seat: 1 | 2;
+            /** @description null for a bot, or a player whose account is gone */
+            player: components["schemas"]["ArenaCard"] | null;
+            bot: components["schemas"]["ArenaBot"] | null;
+            /** @description Before the match */
+            rating: number;
+            /** @description Ranked */
+            rating_after: number | null;
+            /** @description In the game being played (or the last) */
+            points: number;
+            /** @description The games finished */
+            total: number;
+            games_won: number;
+            /** @description The open question */
+            answered: boolean;
+            /** @description The reader's own, or anyone's once revealed */
+            choice: string | null;
+            resigned: boolean;
+        };
+        /** @description A question without its key. Text in the content format (spec 9.2); figures as links in images. */
+        ArenaQuestion: {
+            /** Format: uuid */
+            id: string;
+            passage: string | null;
+            stem: string;
+            choices: {
+                [key: string]: string;
+            };
+            figures: components["schemas"]["PracticeFigure"][];
+            images: {
+                [key: string]: {
+                    url: string;
+                    width: number;
+                    height: number;
+                };
+            };
+            domain: string;
+            skill: string;
+            difficulty: string | null;
+        };
+        ArenaSeatAnswer: {
+            /** @enum {integer} */
+            seat: 1 | 2;
+            /** @description null when the time ran out */
+            choice: string | null;
+            correct: boolean;
+            /** @description 100 and up to 50 for speed when right; 0 otherwise */
+            points: number;
+            /** @description Time taken */
+            ms: number;
+        };
+        /**
+         * @description A match as the reader sees it (`you`: their seat, 0 for a spectator).
+         *     Phases: countdown (3 s), question (open: answer it), reveal (2.5 s,
+         *     the key and both answers), break (5 s, between the games of a best of
+         *     three), finished. `phase_ends_at` with `server_time` gives the clock.
+         */
+        ArenaMatch: {
+            /** Format: uuid */
+            id: string;
+            /** @enum {string} */
+            subject: "math" | "english";
+            /** @enum {string} */
+            format: "bullet" | "blitz" | "rapid" | "custom";
+            questions: number;
+            seconds: number;
+            /** @enum {integer} */
+            best_of: 1 | 3;
+            /** @enum {string} */
+            kind: "ranked" | "casual" | "bot" | "friendly" | "cup";
+            topics: string[];
+            public: boolean;
+            /** @enum {string} */
+            status: "playing" | "finished" | "aborted";
+            /** @enum {string} */
+            phase: "countdown" | "question" | "reveal" | "break" | "finished";
+            game: number;
+            /** @description The question within the game */
+            index: number;
+            /** @description Questions in this game */
+            count: number;
+            /** Format: date-time */
+            phase_ends_at: string | null;
+            /** Format: date-time */
+            server_time: string;
+            seats: components["schemas"]["ArenaSeat"][];
+            /** @enum {integer} */
+            you: 0 | 1 | 2;
+            spectators: number;
+            question: components["schemas"]["ArenaQuestion"] | null;
+            reveal: {
+                correct: string;
+                answers: components["schemas"]["ArenaSeatAnswer"][];
+            } | null;
+            games: {
+                game: number;
+                points: number[];
+                done: boolean;
+            }[];
+            /**
+             * @description The winning seat; 0 a draw; null while playing
+             * @enum {integer|null}
+             */
+            result: 0 | 1 | 2 | null;
+            /** Format: date-time */
+            created_at: string;
+            /** Format: date-time */
+            finished_at: string | null;
+        };
+        ArenaReview: {
+            match: components["schemas"]["ArenaMatch"];
+            items: {
+                game: number;
+                index: number;
+                question: components["schemas"]["ArenaQuestion"];
+                correct: string;
+                explanation: string;
+                answers: components["schemas"]["ArenaSeatAnswer"][];
+            }[];
+        };
+        ArenaMatchSummary: {
+            /** Format: uuid */
+            id: string;
+            /** @enum {string} */
+            subject: "math" | "english";
+            /** @enum {string} */
+            format: "bullet" | "blitz" | "rapid" | "custom";
+            /** @enum {string} */
+            kind: "ranked" | "casual" | "bot" | "friendly" | "cup";
+            best_of: number;
+            /** Format: date-time */
+            finished_at: string;
+            /** @enum {string} */
+            outcome: "win" | "loss" | "draw";
+            seats: components["schemas"]["ArenaSeat"][];
+            /** @enum {integer} */
+            you: 1 | 2;
+        };
+        ArenaProfile: {
+            player: components["schemas"]["ArenaCard"];
+            ratings: components["schemas"]["ArenaRating"][];
+            record: components["schemas"]["ArenaRecord"];
+            /** @description Ratings after each ranked match, by subject */
+            history: {
+                [key: string]: {
+                    /** Format: date-time */
+                    at: string;
+                    rating: number;
+                }[];
+            };
+            /** @description Days of the last 26 weeks with matches finished (school time) */
+            activity: {
+                /** Format: date */
+                day: string;
+                matches: number;
+            }[];
+            /**
+             * Format: date
+             * @description The first day (a Monday) of the 26 weeks
+             */
+            since: string;
+            me: boolean;
+            /**
+             * Format: uuid
+             * @description A match they are playing
+             */
+            playing: string | null;
+            /** @description Their own page only */
+            settings: components["schemas"]["ArenaSettings"] | null;
+            /**
+             * @description Where the reader stands with them
+             * @enum {string}
+             */
+            relation: "none" | "requested" | "incoming" | "friends";
+            /** @description The reader blocked them */
+            blocked: boolean;
+            /** @description Their setting lets the reader challenge them */
+            can_challenge: boolean;
+            online: boolean;
+        };
+        ArenaBoard: {
+            /** @enum {string} */
+            subject: "math" | "english";
+            rows: {
+                rank: number;
+                player: components["schemas"]["ArenaCard"];
+                rating: number;
+                tier: string;
+                games: number;
+                wins: number;
+                losses: number;
+                draws: number;
+            }[];
+            total: number;
+            me: components["schemas"]["ArenaRating"] | null;
+            offset: number;
+        };
+        ArenaHit: {
+            player: components["schemas"]["ArenaCard"];
+            ratings: {
+                [key: string]: number;
+            };
+            /** @enum {string} */
+            relation: "none" | "requested" | "incoming" | "friends";
+            online: boolean;
+        };
+        ArenaFriendList: {
+            friends: {
+                player: components["schemas"]["ArenaCard"];
+                ratings: {
+                    [key: string]: number;
+                };
+                online: boolean;
+                /** Format: uuid */
+                playing: string | null;
+            }[];
+            incoming: components["schemas"]["ArenaCard"][];
+            outgoing: components["schemas"]["ArenaCard"][];
+            blocked: components["schemas"]["ArenaCard"][];
+        };
+        ArenaRoomInput: {
+            /** @enum {string} */
+            subject: "math" | "english";
+            /** @enum {string} */
+            format: "bullet" | "blitz" | "rapid" | "custom";
+            questions?: number;
+            seconds?: number;
+            /** @enum {integer} */
+            best_of?: 1 | 3;
+            topics?: string[];
+            /** @description Listed among the open rooms */
+            open?: boolean;
+            /**
+             * Format: int64
+             * @description A player to challenge
+             */
+            invite?: number | null;
+        };
+        ArenaRoom: {
+            id: string;
+            code: string;
+            host: components["schemas"]["ArenaCard"] | null;
+            invited: components["schemas"]["ArenaCard"] | null;
+            /** @enum {string} */
+            subject: "math" | "english";
+            /** @enum {string} */
+            format: "bullet" | "blitz" | "rapid" | "custom";
+            questions: number;
+            seconds: number;
+            best_of: number;
+            topics: string[];
+            open: boolean;
+            /** Format: date-time */
+            created_at: string;
+            /** Format: date-time */
+            expires_at: string;
+        };
+        ArenaRooms: {
+            mine: components["schemas"]["ArenaRoom"] | null;
+            open: components["schemas"]["ArenaRoom"][];
+            invites: components["schemas"]["ArenaRoom"][];
+        };
+        ArenaLiveMatch: {
+            /** Format: uuid */
+            id: string;
+            /** @enum {string} */
+            subject: "math" | "english";
+            /** @enum {string} */
+            format: "bullet" | "blitz" | "rapid" | "custom";
+            /** @enum {string} */
+            kind: "ranked" | "casual" | "bot" | "friendly" | "cup";
+            best_of: number;
+            seats: components["schemas"]["ArenaSeat"][];
+            game: number;
+            index: number;
+            count: number;
+            spectators: number;
+            /** Format: date-time */
+            created_at: string;
+        };
+        ArenaMessage: {
+            /** Format: int64 */
+            id: number;
+            /** @description As the reader names it: global, dm-<their id>, match-<id> */
+            channel: string;
+            /** @description null for a system card */
+            player: components["schemas"]["ArenaCard"] | null;
+            body: string;
+            /** @description A system card's content (a cup's news); null otherwise */
+            data: unknown;
+            /** Format: date-time */
+            created_at: string;
+            /** Format: date-time */
+            edited_at: string | null;
+            /** @description Deleted by its writer, or taken down (for everyone but its writer) */
+            deleted: boolean;
+            mine: boolean;
+            /** @description The reader's own message, still being checked: nobody else sees it yet (spec 33) */
+            pending: boolean;
+            /**
+             * @description The reader's own message taken down, and the check's category; others no longer see it
+             * @enum {string|null}
+             */
+            removed: "none" | "insult" | "harassment" | "hate" | "sexual" | "violence" | "self_harm" | "profanity" | "drugs" | "spam" | "personal_info" | "cheating" | "impersonation" | "other" | null;
+        };
+        ArenaChatEntry: {
+            channel: string;
+            player: components["schemas"]["ArenaCard"] | null;
+            online: boolean;
+            last: components["schemas"]["ArenaMessage"] | null;
+            unread: number;
+        };
+        ArenaReportInput: {
+            /** @enum {string} */
+            kind: "message" | "player" | "cup";
+            target: string;
+            /** @enum {string} */
+            reason: "rude" | "cheating" | "spam" | "name" | "other";
+            note?: string;
+        };
+        ArenaCupInput: {
+            name: string;
+            /** @description Listed among the cups (else joined by its code or link) */
+            public: boolean;
+            /** @description Optional, 4 to 64 characters */
+            password?: string;
+            /** @enum {string} */
+            subject: "math" | "english";
+            /** @enum {string} */
+            format: "bullet" | "blitz" | "rapid";
+            /** @enum {integer} */
+            best_of: 1 | 3;
+            /** @enum {integer} */
+            size: 4 | 8 | 16 | 32;
+            /** Format: date-time */
+            starts_at: string;
+            /** @description The maker plays too */
+            join?: boolean;
+        };
+        ArenaCupSummary: {
+            /** Format: uuid */
+            id: string;
+            /** @description For listed cups, and for an unlisted one's maker and players */
+            code: string | null;
+            name: string;
+            /** @description Made by a teacher */
+            official: boolean;
+            public: boolean;
+            has_password: boolean;
+            /** @enum {string} */
+            subject: "math" | "english";
+            /** @enum {string} */
+            format: "bullet" | "blitz" | "rapid";
+            /** @enum {integer} */
+            best_of: 1 | 3;
+            size: number;
+            players: number;
+            creator: components["schemas"]["ArenaCard"] | null;
+            /** Format: date-time */
+            starts_at: string;
+            /** @enum {string} */
+            status: "registration" | "groups" | "knockout" | "finished" | "cancelled";
+            /** @description The round being played (or next); 0 before the start */
+            round: number;
+            /**
+             * Format: date-time
+             * @description When that round starts
+             */
+            round_at: string | null;
+            joined: boolean;
+            /** @description The reader made it */
+            mine: boolean;
+            winner: components["schemas"]["ArenaCard"] | null;
+            /** Format: date-time */
+            created_at: string;
+            /** Format: date-time */
+            finished_at: string | null;
+        };
+        ArenaCup: components["schemas"]["ArenaCupSummary"] & {
+            /** @description The first knockout round (after the group rounds) */
+            knockout_from: number | null;
+            /** @description Rounds in all */
+            rounds: number;
+            entrants: components["schemas"]["ArenaCupEntrant"][];
+            groups: components["schemas"]["ArenaCupGroup"][];
+            /** @description By round, then slot (the bracket's order); a knockout's later rounds are there from the start, empty until their players are known */
+            ties: components["schemas"]["ArenaCupTie"][];
+            /** Format: date-time */
+            server_time: string;
+        };
+        ArenaCupEntrant: {
+            player: components["schemas"]["ArenaCard"];
+            /** @description In the cup's subject */
+            rating: number;
+            /** @description By rating */
+            seed: number | null;
+            group: string | null;
+            /** @enum {integer|null} */
+            place: 1 | 2 | 3 | null;
+            /** @description Knocked out */
+            out: boolean;
+        };
+        ArenaCupGroup: {
+            name: string;
+            /** @description Best first */
+            rows: components["schemas"]["ArenaGroupRow"][];
+        };
+        ArenaGroupRow: {
+            player: components["schemas"]["ArenaCard"] | null;
+            played: number;
+            won: number;
+            drawn: number;
+            lost: number;
+            /** @description 3 a win */
+            points: number;
+            /** @description Duel points scored */
+            for: number;
+            against: number;
+            /** @description Top two */
+            through: boolean;
+        };
+        ArenaCupTie: {
+            /** Format: int64 */
+            id: number;
+            /** @enum {string} */
+            stage: "group" | "knockout";
+            round: number;
+            group: string | null;
+            slot: number;
+            p1: components["schemas"]["ArenaCard"] | null;
+            p2: components["schemas"]["ArenaCard"] | null;
+            /** Format: uuid */
+            match_id: string | null;
+            /** @enum {string} */
+            status: "waiting" | "playing" | "done";
+            /**
+             * Format: int64
+             * @description A player's id; null when done: a draw in a group, or neither came
+             */
+            winner: number | null;
+            score1: number;
+            score2: number;
+            /** @description Decided by who came */
+            forfeit: boolean;
+            bye: boolean;
+        };
+        ArenaCupBrief: {
+            /** Format: uuid */
+            id: string;
+            name: string;
+            /** @enum {string} */
+            status: "registration" | "groups" | "knockout";
+            round: number;
+            /**
+             * Format: date-time
+             * @description Its start
+             */
+            at: string;
+        };
+        /** @description The stream's `cup` event */
+        ArenaCupEvent: {
+            /** Format: uuid */
+            cup_id: string;
+            /** @enum {string} */
+            status: "registration" | "groups" | "knockout" | "finished" | "cancelled";
+            round: number;
+            /** Format: date-time */
+            round_at: string | null;
+            /**
+             * Format: uuid
+             * @description The reader's tie has started
+             */
+            match_id: string | null;
         };
     };
     responses: {
@@ -5378,6 +9330,19 @@ export interface components {
             };
             content: {
                 "application/json": components["schemas"]["AttendanceSession"];
+            };
+        };
+        /** @description `in_match`: the player is in a match being played, named by match_id */
+        ArenaInMatch: {
+            headers: {
+                [name: string]: unknown;
+            };
+            content: {
+                "application/json": {
+                    error: components["schemas"]["Error"]["error"];
+                    /** Format: uuid */
+                    match_id: string;
+                };
             };
         };
         /** @description Error */
@@ -5588,7 +9553,7 @@ export interface operations {
                     "application/json": components["schemas"]["Error"];
                 };
             };
-            /** @description `invalid_username` */
+            /** @description `invalid_username`; `name_not_allowed` when the automatic check (spec 33) finds it unfit to show other students */
             422: {
                 headers: {
                     [name: string]: unknown;
@@ -5799,7 +9764,7 @@ export interface operations {
                     "application/json": components["schemas"]["Error"];
                 };
             };
-            /** @description `invalid_ticket`, `weak_password`, `invalid_profile` */
+            /** @description `invalid_ticket`, `weak_password`, `invalid_profile`, `name_not_allowed` (the automatic check, spec 33) */
             422: {
                 headers: {
                     [name: string]: unknown;
@@ -6622,7 +10587,7 @@ export interface operations {
             400: components["responses"]["Error"];
             401: components["responses"]["Error"];
             403: components["responses"]["Error"];
-            /** @description `invalid_profile` */
+            /** @description `invalid_profile`, `name_not_allowed` */
             422: {
                 headers: {
                     [name: string]: unknown;
@@ -9263,6 +13228,904 @@ export interface operations {
             403: components["responses"]["Error"];
         };
     };
+    myExams: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The sittings */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        exams: components["schemas"]["StudentExam"][];
+                    };
+                };
+            };
+            401: components["responses"]["Error"];
+            403: components["responses"]["Error"];
+        };
+    };
+    myExam: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The seat's id */
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The sitting */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["StudentExam"];
+                };
+            };
+            401: components["responses"]["Error"];
+            403: components["responses"]["Error"];
+            404: components["responses"]["Error"];
+        };
+    };
+    appealExam: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    reason: string;
+                };
+            };
+        };
+        responses: {
+            /** @description The sitting with the request */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["StudentExam"];
+                };
+            };
+            401: components["responses"]["Error"];
+            403: components["responses"]["Error"];
+            404: components["responses"]["Error"];
+            409: components["responses"]["Error"];
+            422: components["responses"]["Error"];
+        };
+    };
+    mySupport: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The page */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SupportStudentView"];
+                };
+            };
+            401: components["responses"]["Error"];
+            403: components["responses"]["Error"];
+        };
+    };
+    requestSupport: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    teacher_id: number;
+                    /** Format: int64 */
+                    topic_id: number;
+                    /** @description What they want to work on */
+                    note?: string;
+                };
+            };
+        };
+        responses: {
+            /** @description The request */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SupportRequest"];
+                };
+            };
+            401: components["responses"]["Error"];
+            403: components["responses"]["Error"];
+            404: components["responses"]["Error"];
+            409: components["responses"]["Error"];
+            422: components["responses"]["Error"];
+        };
+    };
+    cancelSupportRequest: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    reason?: string;
+                };
+            };
+        };
+        responses: {
+            /** @description The request */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SupportRequest"];
+                };
+            };
+            401: components["responses"]["Error"];
+            403: components["responses"]["Error"];
+            404: components["responses"]["Error"];
+            409: components["responses"]["Error"];
+            422: components["responses"]["Error"];
+        };
+    };
+    rateSupportLesson: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    rating: number;
+                    feedback?: string;
+                };
+            };
+        };
+        responses: {
+            /** @description The request */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SupportRequest"];
+                };
+            };
+            401: components["responses"]["Error"];
+            403: components["responses"]["Error"];
+            404: components["responses"]["Error"];
+            409: components["responses"]["Error"];
+            422: components["responses"]["Error"];
+        };
+    };
+    myRating: {
+        parameters: {
+            query?: {
+                /** @description YYYY-MM in school time; this month without it */
+                month?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The month */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MyRating"];
+                };
+            };
+            401: components["responses"]["Error"];
+            403: components["responses"]["Error"];
+            422: components["responses"]["Error"];
+        };
+    };
+    ratingBoard: {
+        parameters: {
+            query?: {
+                month?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The board */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        month: string;
+                        rules: components["schemas"]["RatingRules"];
+                        /** @description How many have a place */
+                        participants: number;
+                        board: components["schemas"]["RatingBoardRow"][];
+                    };
+                };
+            };
+            401: components["responses"]["Error"];
+            403: components["responses"]["Error"];
+            422: components["responses"]["Error"];
+        };
+    };
+    missedRatings: {
+        parameters: {
+            query?: {
+                /** @description YYYY-MM in school time; this month without it */
+                month?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The month's fines, newest first */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        month: string;
+                        rules: components["schemas"]["RatingRules"];
+                        /** @description This teacher's share of the fines not waived */
+                        open_uzs: number;
+                        items: {
+                            id: number;
+                            /** Format: date */
+                            date: string;
+                            group_id: number;
+                            group_name: string;
+                            student_name: string;
+                            /** @enum {string} */
+                            status: "open" | "waived";
+                            share_uzs: number;
+                        }[];
+                    };
+                };
+            };
+            401: components["responses"]["Error"];
+            403: components["responses"]["Error"];
+            422: components["responses"]["Error"];
+        };
+    };
+    teacherExamSessions: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The sittings */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        sessions: components["schemas"]["TeacherExamSession"][];
+                    };
+                };
+            };
+            401: components["responses"]["Error"];
+            403: components["responses"]["Error"];
+        };
+    };
+    teacherExamSheet: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The sheet */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ExamSheet"];
+                };
+            };
+            401: components["responses"]["Error"];
+            403: components["responses"]["Error"];
+            404: components["responses"]["Error"];
+        };
+    };
+    saveExamSheet: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    seats: {
+                        /** Format: int64 */
+                        id: number;
+                        /** @description {"1": "B", "23": "3/4"} */
+                        answers: {
+                            [key: string]: string;
+                        };
+                        status: components["schemas"]["ExamSeatStatus"];
+                        reason?: string;
+                    }[];
+                };
+            };
+        };
+        responses: {
+            /** @description The sheet as it is now */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ExamSheet"];
+                };
+            };
+            401: components["responses"]["Error"];
+            403: components["responses"]["Error"];
+            404: components["responses"]["Error"];
+            409: components["responses"]["Error"];
+            422: components["responses"]["Error"];
+        };
+    };
+    checkExamPapers: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The sheet as it is now */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ExamSheet"];
+                };
+            };
+            401: components["responses"]["Error"];
+            403: components["responses"]["Error"];
+            404: components["responses"]["Error"];
+            409: components["responses"]["Error"];
+        };
+    };
+    correctExamPaper: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    answers: {
+                        [key: string]: string;
+                    };
+                    /** @enum {string} */
+                    status: "checked" | "absent" | "late" | "annulled";
+                    reason: string;
+                };
+            };
+        };
+        responses: {
+            /** @description The sitting's sheet as it is now */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ExamSheet"];
+                };
+            };
+            401: components["responses"]["Error"];
+            403: components["responses"]["Error"];
+            404: components["responses"]["Error"];
+            409: components["responses"]["Error"];
+            422: components["responses"]["Error"];
+        };
+    };
+    teacherExamAppeals: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The re-checks */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        appeals: components["schemas"]["TeacherExamAppeal"][];
+                    };
+                };
+            };
+            401: components["responses"]["Error"];
+            403: components["responses"]["Error"];
+        };
+    };
+    keepExamResult: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    response: string;
+                };
+            };
+        };
+        responses: {
+            /** @description The re-checks as they are now */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        appeals: components["schemas"]["TeacherExamAppeal"][];
+                    };
+                };
+            };
+            401: components["responses"]["Error"];
+            403: components["responses"]["Error"];
+            404: components["responses"]["Error"];
+            409: components["responses"]["Error"];
+            422: components["responses"]["Error"];
+        };
+    };
+    supportPlanner: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The planner */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SupportPlanner"];
+                };
+            };
+            401: components["responses"]["Error"];
+            403: components["responses"]["Error"];
+        };
+    };
+    saveSupportProfile: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SupportOwnProfile"];
+            };
+        };
+        responses: {
+            /** @description The planner */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SupportPlanner"];
+                };
+            };
+            401: components["responses"]["Error"];
+            403: components["responses"]["Error"];
+            422: components["responses"]["Error"];
+        };
+    };
+    saveSupportHours: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SupportHoursInput"];
+            };
+        };
+        responses: {
+            /** @description The planner */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SupportPlanner"];
+                };
+            };
+            401: components["responses"]["Error"];
+            403: components["responses"]["Error"];
+            422: components["responses"]["Error"];
+        };
+    };
+    planSupportSession: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    /** Format: int64 */
+                    topic_id: number;
+                    /** Format: date-time */
+                    starts_at: string;
+                    /** @description 0: the topic's */
+                    minutes?: number;
+                    /** @description 0: the topic's */
+                    capacity?: number;
+                    room?: string;
+                    meeting_link?: string;
+                    note?: string;
+                    open?: boolean;
+                };
+            };
+        };
+        responses: {
+            /** @description The planner, the new session and how many joined */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        planner: components["schemas"]["SupportPlanner"];
+                        /** Format: uuid */
+                        session: string;
+                        joined: number;
+                        /** @description Waiting requests left waiting because the student is booked elsewhere then */
+                        clashed: number;
+                    };
+                };
+            };
+            401: components["responses"]["Error"];
+            403: components["responses"]["Error"];
+            409: components["responses"]["Error"];
+            422: components["responses"]["Error"];
+        };
+    };
+    changeSupportSession: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    capacity: number;
+                    room?: string;
+                    meeting_link?: string;
+                    note?: string;
+                    open: boolean;
+                };
+            };
+        };
+        responses: {
+            /** @description The planner */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SupportPlanner"];
+                };
+            };
+            401: components["responses"]["Error"];
+            403: components["responses"]["Error"];
+            404: components["responses"]["Error"];
+            409: components["responses"]["Error"];
+            422: components["responses"]["Error"];
+        };
+    };
+    closeSupportSession: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The planner */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SupportPlanner"];
+                };
+            };
+            401: components["responses"]["Error"];
+            403: components["responses"]["Error"];
+            404: components["responses"]["Error"];
+            409: components["responses"]["Error"];
+        };
+    };
+    cancelSupportSession: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    reason?: string;
+                };
+            };
+        };
+        responses: {
+            /** @description The planner */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SupportPlanner"];
+                };
+            };
+            401: components["responses"]["Error"];
+            403: components["responses"]["Error"];
+            404: components["responses"]["Error"];
+            409: components["responses"]["Error"];
+            422: components["responses"]["Error"];
+        };
+    };
+    teacherCancelSupportRequest: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    reason?: string;
+                };
+            };
+        };
+        responses: {
+            /** @description The planner */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SupportPlanner"];
+                };
+            };
+            401: components["responses"]["Error"];
+            403: components["responses"]["Error"];
+            404: components["responses"]["Error"];
+            409: components["responses"]["Error"];
+            422: components["responses"]["Error"];
+        };
+    };
+    setSupportMissed: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    missed: boolean;
+                };
+            };
+        };
+        responses: {
+            /** @description The planner */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SupportPlanner"];
+                };
+            };
+            401: components["responses"]["Error"];
+            403: components["responses"]["Error"];
+            404: components["responses"]["Error"];
+            409: components["responses"]["Error"];
+        };
+    };
+    ratingSheet: {
+        parameters: {
+            query?: {
+                /** @description The lesson's date in school time; today without it */
+                date?: string;
+            };
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The sheet */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RatingSheet"];
+                };
+            };
+            401: components["responses"]["Error"];
+            403: components["responses"]["Error"];
+            404: components["responses"]["Error"];
+            422: components["responses"]["Error"];
+        };
+    };
+    saveRatings: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+                date: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    ratings: (components["schemas"]["RatingScores"] & {
+                        client_id: number;
+                        /** @default  */
+                        comment?: string;
+                    })[];
+                };
+            };
+        };
+        responses: {
+            /** @description The sheet as it is now */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RatingSheet"];
+                };
+            };
+            401: components["responses"]["Error"];
+            403: components["responses"]["Error"];
+            404: components["responses"]["Error"];
+            409: components["responses"]["Error"];
+            422: components["responses"]["Error"];
+        };
+    };
+    removeRating: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+                date: string;
+                client_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Removed */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            401: components["responses"]["Error"];
+            403: components["responses"]["Error"];
+            404: components["responses"]["Error"];
+            409: components["responses"]["Error"];
+        };
+    };
     room: {
         parameters: {
             query?: never;
@@ -9483,6 +14346,338 @@ export interface operations {
                 };
             };
             /** @description `invalid_answers`: a question that isn't the assessment's, or an answer over 32 characters */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+        };
+    };
+    tutorStatus: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The status */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @description Set up on the server, and the reader is an enrolled student */
+                        available: boolean;
+                        /** @description Typed messages left today */
+                        left: number;
+                        limit: number;
+                    };
+                };
+            };
+            401: components["responses"]["Error"];
+        };
+    };
+    tutorOpen: {
+        parameters: {
+            query?: {
+                /** @description The set the question is in */
+                assessment_id?: string;
+            };
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description What Mako can do here */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TutorOpened"];
+                };
+            };
+            401: components["responses"]["Error"];
+            403: components["responses"]["Error"];
+            404: components["responses"]["Error"];
+            503: components["responses"]["Error"];
+        };
+    };
+    tutorHints: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    assessment_id?: string;
+                    n: number;
+                };
+            };
+        };
+        responses: {
+            /** @description The hints opened */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        hints: string[];
+                        total: number;
+                    };
+                };
+            };
+            401: components["responses"]["Error"];
+            403: components["responses"]["Error"];
+            404: components["responses"]["Error"];
+            503: components["responses"]["Error"];
+        };
+    };
+    tutorSend: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["TutorSendInput"];
+            };
+        };
+        responses: {
+            /** @description The event stream */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "text/event-stream": string;
+                };
+            };
+            401: components["responses"]["Error"];
+            403: components["responses"]["Error"];
+            404: components["responses"]["Error"];
+            422: components["responses"]["Error"];
+            429: components["responses"]["Error"];
+            503: components["responses"]["Error"];
+        };
+    };
+    tutorThread: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The conversation */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TutorThread"];
+                };
+            };
+            401: components["responses"]["Error"];
+            404: components["responses"]["Error"];
+        };
+    };
+    tutorRemix: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: {
+            content: {
+                "application/json": {
+                    assessment_id?: string;
+                    /**
+                     * @description How hard against the question (the remix slider); the pool keeps each apart. Anything else answers 422 invalid_tutor.
+                     * @default same
+                     * @enum {string}
+                     */
+                    difficulty?: "easier" | "same" | "harder";
+                };
+            };
+        };
+        responses: {
+            /** @description The remix */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TutorRemix"];
+                };
+            };
+            401: components["responses"]["Error"];
+            403: components["responses"]["Error"];
+            404: components["responses"]["Error"];
+            422: components["responses"]["Error"];
+            429: components["responses"]["Error"];
+            503: components["responses"]["Error"];
+        };
+    };
+    tutorGetRemix: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The remix */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TutorRemix"];
+                };
+            };
+            401: components["responses"]["Error"];
+            404: components["responses"]["Error"];
+        };
+    };
+    tutorCheckRemix: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    answer: string;
+                };
+            };
+        };
+        responses: {
+            /** @description The remix, answered */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TutorRemix"];
+                };
+            };
+            401: components["responses"]["Error"];
+            404: components["responses"]["Error"];
+            422: components["responses"]["Error"];
+        };
+    };
+    sendSetReport: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The assessment's id */
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    /** Format: uuid */
+                    id: string;
+                    /** Format: uuid */
+                    question_id: string;
+                    /** @enum {string} */
+                    kind: "question" | "technical";
+                    /** @enum {string|null} */
+                    reason?: "answer_key_wrong" | "typo" | "unclear" | "image_broken" | "formatting" | "other" | null;
+                    /** @default  */
+                    text?: string;
+                };
+            };
+        };
+        responses: {
+            /** @description Stored before (a repeat) */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** Format: uuid */
+                        id: string;
+                    };
+                };
+            };
+            /** @description Stored */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** Format: uuid */
+                        id: string;
+                    };
+                };
+            };
+            400: components["responses"]["Error"];
+            401: components["responses"]["Error"];
+            /** @description `forbidden`: not a student */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description `not_found`: no such set of the student's */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description `report_id_taken`: another student sent a report with this id */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description `invalid_report`: a value is wrong (the message says which), neither a reason nor a text, or the question isn't one of the set's */
             422: {
                 headers: {
                     [name: string]: unknown;
@@ -10687,6 +15882,31 @@ export interface operations {
             401: components["responses"]["Error"];
         };
     };
+    parentRating: {
+        parameters: {
+            query?: {
+                /** @description YYYY-MM in school time; this month without it */
+                month?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The child's month */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MyRating"];
+                };
+            };
+            401: components["responses"]["Error"];
+            422: components["responses"]["Error"];
+        };
+    };
     parentReports: {
         parameters: {
             query?: never;
@@ -10820,6 +16040,1497 @@ export interface operations {
                 };
             };
             422: components["responses"]["Error"];
+        };
+    };
+    adminArenaModeration: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The state */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AdminModerationState"];
+                };
+            };
+            401: components["responses"]["Error"];
+        };
+    };
+    adminArenaReports: {
+        parameters: {
+            query?: {
+                status?: "open" | "closed";
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The reports */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        reports: components["schemas"]["AdminArenaReport"][];
+                    };
+                };
+            };
+            401: components["responses"]["Error"];
+            422: components["responses"]["Error"];
+        };
+    };
+    adminArenaCloseReport: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description Any value. Proves the request comes from the admin panel's own page. */
+                "X-MakonBook-Admin": components["parameters"]["AdminCSRF"];
+            };
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: {
+            content: {
+                "application/json": {
+                    /** @description Put back the message removed, or the cup's name and listing */
+                    undo?: boolean;
+                };
+            };
+        };
+        responses: {
+            /** @description The report, closed */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AdminArenaReport"];
+                };
+            };
+            401: components["responses"]["Error"];
+            403: components["responses"]["Error"];
+            404: components["responses"]["Error"];
+        };
+    };
+    adminArenaRemoved: {
+        parameters: {
+            query?: {
+                days?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description At most 300 */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        messages: components["schemas"]["AdminArenaMessage"][];
+                    };
+                };
+            };
+            401: components["responses"]["Error"];
+        };
+    };
+    adminArenaRemoveMessage: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description Any value. Proves the request comes from the admin panel's own page. */
+                "X-MakonBook-Admin": components["parameters"]["AdminCSRF"];
+            };
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: {
+            content: {
+                "application/json": {
+                    /** @description For the record */
+                    reason?: string;
+                };
+            };
+        };
+        responses: {
+            /** @description The message */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AdminArenaMessage"];
+                };
+            };
+            401: components["responses"]["Error"];
+            403: components["responses"]["Error"];
+            404: components["responses"]["Error"];
+        };
+    };
+    adminArenaRestoreMessage: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description Any value. Proves the request comes from the admin panel's own page. */
+                "X-MakonBook-Admin": components["parameters"]["AdminCSRF"];
+            };
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The message */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AdminArenaMessage"];
+                };
+            };
+            401: components["responses"]["Error"];
+            403: components["responses"]["Error"];
+            404: components["responses"]["Error"];
+        };
+    };
+    adminArenaMutes: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Latest end first */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        mutes: {
+                            player: components["schemas"]["AdminArenaPerson"];
+                            /** Format: date-time */
+                            until: string;
+                        }[];
+                    };
+                };
+            };
+            401: components["responses"]["Error"];
+        };
+    };
+    adminArenaUnmute: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description Any value. Proves the request comes from the admin panel's own page. */
+                "X-MakonBook-Admin": components["parameters"]["AdminCSRF"];
+            };
+            path: {
+                /** @description The Arena player */
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Unmuted */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            401: components["responses"]["Error"];
+            403: components["responses"]["Error"];
+        };
+    };
+    adminRatingSettings: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The rules */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RatingSettings"];
+                };
+            };
+            401: components["responses"]["Error"];
+        };
+    };
+    adminSaveRatingSettings: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description Any value. Proves the request comes from the admin panel's own page. */
+                "X-MakonBook-Admin": components["parameters"]["AdminCSRF"];
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["RatingSettings"];
+            };
+        };
+        responses: {
+            /** @description The rules as saved */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RatingSettings"];
+                };
+            };
+            401: components["responses"]["Error"];
+            403: components["responses"]["Error"];
+            422: components["responses"]["Error"];
+        };
+    };
+    adminRatingGroups: {
+        parameters: {
+            query?: {
+                /** @description One of the admin's branches */
+                office_id?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The groups of the admin's branches, by branch and name */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /**
+                         * Format: date
+                         * @description The school's date
+                         */
+                        today: string;
+                        groups: components["schemas"]["AdminRatingGroup"][];
+                    };
+                };
+            };
+            401: components["responses"]["Error"];
+        };
+    };
+    adminSetRatingRequired: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description Any value. Proves the request comes from the admin panel's own page. */
+                "X-MakonBook-Admin": components["parameters"]["AdminCSRF"];
+            };
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    required: boolean;
+                };
+            };
+        };
+        responses: {
+            /** @description Saved */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            401: components["responses"]["Error"];
+            403: components["responses"]["Error"];
+            404: components["responses"]["Error"];
+        };
+    };
+    adminSetRatingException: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description Any value. Proves the request comes from the admin panel's own page. */
+                "X-MakonBook-Admin": components["parameters"]["AdminCSRF"];
+            };
+            path: {
+                id: number;
+                date: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    /** @enum {string} */
+                    action: "cancelled" | "added";
+                    /** @default  */
+                    reason?: string;
+                };
+            };
+        };
+        responses: {
+            /** @description Saved */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            401: components["responses"]["Error"];
+            403: components["responses"]["Error"];
+            404: components["responses"]["Error"];
+            422: components["responses"]["Error"];
+        };
+    };
+    adminDeleteRatingException: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description Any value. Proves the request comes from the admin panel's own page. */
+                "X-MakonBook-Admin": components["parameters"]["AdminCSRF"];
+            };
+            path: {
+                id: number;
+                date: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Removed */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            401: components["responses"]["Error"];
+            403: components["responses"]["Error"];
+            404: components["responses"]["Error"];
+            422: components["responses"]["Error"];
+        };
+    };
+    adminRatingReport: {
+        parameters: {
+            query?: {
+                /** @description YYYY-MM in school time; this month without it */
+                month?: string;
+                /** @description One of the admin's branches */
+                office_id?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The month, for the admin's branches */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AdminRatingReport"];
+                };
+            };
+            401: components["responses"]["Error"];
+            422: components["responses"]["Error"];
+        };
+    };
+    adminRatingPenaltiesCsv: {
+        parameters: {
+            query?: {
+                /** @description YYYY-MM in school time; this month without it */
+                month?: string;
+                /** @description One of the admin's branches */
+                office_id?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The sheet */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "text/csv": string;
+                };
+            };
+            401: components["responses"]["Error"];
+            422: components["responses"]["Error"];
+        };
+    };
+    adminReviewRatingPenalty: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description Any value. Proves the request comes from the admin panel's own page. */
+                "X-MakonBook-Admin": components["parameters"]["AdminCSRF"];
+            };
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    /** @enum {string} */
+                    status: "open" | "waived";
+                    /** @default  */
+                    note?: string;
+                };
+            };
+        };
+        responses: {
+            /** @description Saved */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            401: components["responses"]["Error"];
+            403: components["responses"]["Error"];
+            404: components["responses"]["Error"];
+            422: components["responses"]["Error"];
+        };
+    };
+    adminSettleRatings: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description Any value. Proves the request comes from the admin panel's own page. */
+                "X-MakonBook-Admin": components["parameters"]["AdminCSRF"];
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description How many fines are new */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        fines: number;
+                    };
+                };
+            };
+            401: components["responses"]["Error"];
+            403: components["responses"]["Error"];
+        };
+    };
+    adminRatingHidden: {
+        parameters: {
+            query?: {
+                /** @description Part of a name, two letters or more: then the answer is the students found, hidden or not */
+                q?: string;
+                /** @description One of the admin's branches */
+                office_id?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Students of the admin's branches */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        students: {
+                            client_id: number;
+                            first_name: string;
+                            last_name: string;
+                            hidden: boolean;
+                            hidden_by: string | null;
+                            /** Format: date-time */
+                            hidden_at: string | null;
+                        }[];
+                    };
+                };
+            };
+            401: components["responses"]["Error"];
+        };
+    };
+    adminSetRatingHidden: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description Any value. Proves the request comes from the admin panel's own page. */
+                "X-MakonBook-Admin": components["parameters"]["AdminCSRF"];
+            };
+            path: {
+                client_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    hidden: boolean;
+                };
+            };
+        };
+        responses: {
+            /** @description Saved */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            401: components["responses"]["Error"];
+            403: components["responses"]["Error"];
+            404: components["responses"]["Error"];
+        };
+    };
+    adminTermGrades: {
+        parameters: {
+            query: {
+                group_id: number;
+                /** @description The academic year, like 2026/2027 */
+                year: string;
+                term: "midterm" | "final";
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The group's students now */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TermGradeSheet"];
+                };
+            };
+            401: components["responses"]["Error"];
+            404: components["responses"]["Error"];
+            422: components["responses"]["Error"];
+        };
+    };
+    adminSaveTermGrades: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description Any value. Proves the request comes from the admin panel's own page. */
+                "X-MakonBook-Admin": components["parameters"]["AdminCSRF"];
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    group_id: number;
+                    academic_year: string;
+                    /** @enum {string} */
+                    term: "midterm" | "final";
+                    maximum: number;
+                    /** Format: date */
+                    awarded_on: string;
+                    grades: {
+                        client_id: number;
+                        score: number | null;
+                    }[];
+                };
+            };
+        };
+        responses: {
+            /** @description The sheet as it is now */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TermGradeSheet"];
+                };
+            };
+            401: components["responses"]["Error"];
+            403: components["responses"]["Error"];
+            404: components["responses"]["Error"];
+            422: components["responses"]["Error"];
+        };
+    };
+    adminExams: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Newest first */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        exams: components["schemas"]["Exam"][];
+                    };
+                };
+            };
+            401: components["responses"]["Error"];
+        };
+    };
+    adminCreateExam: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description Any value. Proves the request comes from the admin panel's own page. */
+                "X-MakonBook-Admin": components["parameters"]["AdminCSRF"];
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ExamInput"];
+            };
+        };
+        responses: {
+            /** @description The exam */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Exam"];
+                };
+            };
+            401: components["responses"]["Error"];
+            403: components["responses"]["Error"];
+            422: components["responses"]["Error"];
+        };
+    };
+    adminExamOptions: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The options */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ExamOptions"];
+                };
+            };
+            401: components["responses"]["Error"];
+        };
+    };
+    adminExam: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The exam */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Exam"];
+                };
+            };
+            401: components["responses"]["Error"];
+            404: components["responses"]["Error"];
+        };
+    };
+    adminUpdateExam: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description Any value. Proves the request comes from the admin panel's own page. */
+                "X-MakonBook-Admin": components["parameters"]["AdminCSRF"];
+            };
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ExamInput"];
+            };
+        };
+        responses: {
+            /** @description The exam */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Exam"];
+                };
+            };
+            401: components["responses"]["Error"];
+            403: components["responses"]["Error"];
+            404: components["responses"]["Error"];
+            409: components["responses"]["Error"];
+            422: components["responses"]["Error"];
+        };
+    };
+    adminDeleteExam: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description Any value. Proves the request comes from the admin panel's own page. */
+                "X-MakonBook-Admin": components["parameters"]["AdminCSRF"];
+            };
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Deleted */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            401: components["responses"]["Error"];
+            403: components["responses"]["Error"];
+            404: components["responses"]["Error"];
+            409: components["responses"]["Error"];
+        };
+    };
+    adminAddExamSession: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description Any value. Proves the request comes from the admin panel's own page. */
+                "X-MakonBook-Admin": components["parameters"]["AdminCSRF"];
+            };
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ExamSessionInput"];
+            };
+        };
+        responses: {
+            /** @description The sitting */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ExamSessionDetail"];
+                };
+            };
+            401: components["responses"]["Error"];
+            403: components["responses"]["Error"];
+            404: components["responses"]["Error"];
+            409: components["responses"]["Error"];
+            422: components["responses"]["Error"];
+        };
+    };
+    adminExamSession: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The sitting */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ExamSessionDetail"];
+                };
+            };
+            401: components["responses"]["Error"];
+            404: components["responses"]["Error"];
+        };
+    };
+    adminUpdateExamSession: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description Any value. Proves the request comes from the admin panel's own page. */
+                "X-MakonBook-Admin": components["parameters"]["AdminCSRF"];
+            };
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ExamSessionInput"];
+            };
+        };
+        responses: {
+            /** @description The sitting */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ExamSessionDetail"];
+                };
+            };
+            401: components["responses"]["Error"];
+            403: components["responses"]["Error"];
+            404: components["responses"]["Error"];
+            409: components["responses"]["Error"];
+            422: components["responses"]["Error"];
+        };
+    };
+    adminDeleteExamSession: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description Any value. Proves the request comes from the admin panel's own page. */
+                "X-MakonBook-Admin": components["parameters"]["AdminCSRF"];
+            };
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Deleted */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            401: components["responses"]["Error"];
+            403: components["responses"]["Error"];
+            404: components["responses"]["Error"];
+            409: components["responses"]["Error"];
+        };
+    };
+    adminAddExamSeats: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description Any value. Proves the request comes from the admin panel's own page. */
+                "X-MakonBook-Admin": components["parameters"]["AdminCSRF"];
+            };
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    student_ids?: number[];
+                };
+            };
+        };
+        responses: {
+            /** @description The sitting */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ExamSessionDetail"];
+                };
+            };
+            401: components["responses"]["Error"];
+            403: components["responses"]["Error"];
+            404: components["responses"]["Error"];
+            409: components["responses"]["Error"];
+            422: components["responses"]["Error"];
+        };
+    };
+    adminPublishExamSession: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description Any value. Proves the request comes from the admin panel's own page. */
+                "X-MakonBook-Admin": components["parameters"]["AdminCSRF"];
+            };
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    /** Format: date-time */
+                    at?: string | null;
+                };
+            };
+        };
+        responses: {
+            /** @description The sitting */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ExamSessionDetail"];
+                };
+            };
+            401: components["responses"]["Error"];
+            403: components["responses"]["Error"];
+            404: components["responses"]["Error"];
+            409: components["responses"]["Error"];
+            422: components["responses"]["Error"];
+        };
+    };
+    adminCancelExamPublication: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description Any value. Proves the request comes from the admin panel's own page. */
+                "X-MakonBook-Admin": components["parameters"]["AdminCSRF"];
+            };
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The sitting */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ExamSessionDetail"];
+                };
+            };
+            401: components["responses"]["Error"];
+            403: components["responses"]["Error"];
+            404: components["responses"]["Error"];
+            409: components["responses"]["Error"];
+        };
+    };
+    adminExamVariants: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The variants */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        variants: components["schemas"]["ExamVariant"][];
+                    };
+                };
+            };
+            401: components["responses"]["Error"];
+            403: components["responses"]["Error"];
+        };
+    };
+    adminSetExamVariant: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description Any value. Proves the request comes from the admin panel's own page. */
+                "X-MakonBook-Admin": components["parameters"]["AdminCSRF"];
+            };
+            path: {
+                code: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    exam: boolean;
+                };
+            };
+        };
+        responses: {
+            /** @description The variants as they are now */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        variants: components["schemas"]["ExamVariant"][];
+                    };
+                };
+            };
+            401: components["responses"]["Error"];
+            403: components["responses"]["Error"];
+            404: components["responses"]["Error"];
+            409: components["responses"]["Error"];
+        };
+    };
+    adminSupportTeachers: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description By branch, then name */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        teachers: components["schemas"]["AdminSupportTeacher"][];
+                    };
+                };
+            };
+            401: components["responses"]["Error"];
+        };
+    };
+    adminAddSupportTeacher: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description Any value. Proves the request comes from the admin panel's own page. */
+                "X-MakonBook-Admin": components["parameters"]["AdminCSRF"];
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SupportTeacherInput"];
+            };
+        };
+        responses: {
+            /** @description The support teacher */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AdminSupportTeacherDetail"];
+                };
+            };
+            401: components["responses"]["Error"];
+            403: components["responses"]["Error"];
+            409: components["responses"]["Error"];
+            422: components["responses"]["Error"];
+        };
+    };
+    adminSupportCandidates: {
+        parameters: {
+            query?: {
+                /** @description Part of the name */
+                q?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The candidates */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        offices: components["schemas"]["SupportOffice"][];
+                        candidates: {
+                            id: number;
+                            name: string;
+                            offices: components["schemas"]["SupportOffice"][];
+                        }[];
+                    };
+                };
+            };
+            401: components["responses"]["Error"];
+        };
+    };
+    adminSupportTeacher: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The support teacher */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AdminSupportTeacherDetail"];
+                };
+            };
+            401: components["responses"]["Error"];
+            404: components["responses"]["Error"];
+        };
+    };
+    adminChangeSupportTeacher: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description Any value. Proves the request comes from the admin panel's own page. */
+                "X-MakonBook-Admin": components["parameters"]["AdminCSRF"];
+            };
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SupportTeacherInput"];
+            };
+        };
+        responses: {
+            /** @description The support teacher */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AdminSupportTeacherDetail"];
+                };
+            };
+            401: components["responses"]["Error"];
+            403: components["responses"]["Error"];
+            404: components["responses"]["Error"];
+            422: components["responses"]["Error"];
+        };
+    };
+    adminRemoveSupportTeacher: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description Any value. Proves the request comes from the admin panel's own page. */
+                "X-MakonBook-Admin": components["parameters"]["AdminCSRF"];
+            };
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Removed */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            401: components["responses"]["Error"];
+            403: components["responses"]["Error"];
+            404: components["responses"]["Error"];
+            409: components["responses"]["Error"];
+        };
+    };
+    adminSupportHours: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description Any value. Proves the request comes from the admin panel's own page. */
+                "X-MakonBook-Admin": components["parameters"]["AdminCSRF"];
+            };
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SupportHoursInput"];
+            };
+        };
+        responses: {
+            /** @description The support teacher */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AdminSupportTeacherDetail"];
+                };
+            };
+            401: components["responses"]["Error"];
+            403: components["responses"]["Error"];
+            404: components["responses"]["Error"];
+            422: components["responses"]["Error"];
+        };
+    };
+    adminSupportTopics: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description By subject, then position */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        topics: components["schemas"]["AdminSupportTopic"][];
+                    };
+                };
+            };
+            401: components["responses"]["Error"];
+        };
+    };
+    adminAddSupportTopic: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description Any value. Proves the request comes from the admin panel's own page. */
+                "X-MakonBook-Admin": components["parameters"]["AdminCSRF"];
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SupportTopicInput"];
+            };
+        };
+        responses: {
+            /** @description Every topic */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        topics: components["schemas"]["AdminSupportTopic"][];
+                    };
+                };
+            };
+            401: components["responses"]["Error"];
+            403: components["responses"]["Error"];
+            422: components["responses"]["Error"];
+        };
+    };
+    adminChangeSupportTopic: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description Any value. Proves the request comes from the admin panel's own page. */
+                "X-MakonBook-Admin": components["parameters"]["AdminCSRF"];
+            };
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SupportTopicInput"];
+            };
+        };
+        responses: {
+            /** @description Every topic */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        topics: components["schemas"]["AdminSupportTopic"][];
+                    };
+                };
+            };
+            401: components["responses"]["Error"];
+            403: components["responses"]["Error"];
+            404: components["responses"]["Error"];
+            422: components["responses"]["Error"];
+        };
+    };
+    adminSupportLessons: {
+        parameters: {
+            query?: {
+                from?: string;
+                to?: string;
+                /** @description One support teacher's */
+                teacher?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The lessons */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        sessions: components["schemas"]["AdminSupportSession"][];
+                        waiting: components["schemas"]["AdminSupportWaiting"][];
+                    };
+                };
+            };
+            401: components["responses"]["Error"];
+            422: components["responses"]["Error"];
+        };
+    };
+    adminCancelSupportSession: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description Any value. Proves the request comes from the admin panel's own page. */
+                "X-MakonBook-Admin": components["parameters"]["AdminCSRF"];
+            };
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    reason?: string;
+                };
+            };
+        };
+        responses: {
+            /** @description Cancelled */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            401: components["responses"]["Error"];
+            403: components["responses"]["Error"];
+            404: components["responses"]["Error"];
+            409: components["responses"]["Error"];
+        };
+    };
+    adminActivityReport: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The figures */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        today: number;
+                        last_15: number;
+                        last_30: number;
+                        /** @description YYYY-MM */
+                        previous_month: string;
+                        previous_count: number;
+                        /** @description The last 30 days, newest first */
+                        days: {
+                            /** Format: date */
+                            date: string;
+                            students: number;
+                            teachers: number;
+                            parents: number;
+                            total: number;
+                        }[];
+                    };
+                };
+            };
+            401: components["responses"]["Error"];
         };
     };
     adminParentCodes: {
@@ -11408,6 +18119,51 @@ export interface operations {
             404: components["responses"]["Error"];
         };
     };
+    adminPracticeApproveTest: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description Any value. Proves the request comes from the admin panel's own page. */
+                "X-MakonBook-Admin": components["parameters"]["AdminCSRF"];
+            };
+            path: {
+                /** @description e.g. DAY12 */
+                code: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description What was done */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @description Questions approved by this call */
+                        approved: number;
+                        /** @description Of those, the ones whose AI fix was applied first */
+                        fixed: number;
+                        /** @description Questions still in review, in the test's order */
+                        left: {
+                            /** Format: uuid */
+                            id: string;
+                            /** @enum {string} */
+                            subject: "english" | "math";
+                            module: number;
+                            position: number;
+                            /** @description Why it was left */
+                            reason: string;
+                        }[];
+                    };
+                };
+            };
+            401: components["responses"]["Error"];
+            403: components["responses"]["Error"];
+            404: components["responses"]["Error"];
+        };
+    };
     adminPracticeQuestions: {
         parameters: {
             query?: {
@@ -11758,6 +18514,1093 @@ export interface operations {
             404: components["responses"]["Error"];
             502: components["responses"]["Error"];
             503: components["responses"]["Error"];
+        };
+    };
+    arenaMe: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The player */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ArenaMe"];
+                };
+            };
+            401: components["responses"]["Error"];
+            403: components["responses"]["Error"];
+        };
+    };
+    arenaSaveSettings: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ArenaSettings"];
+            };
+        };
+        responses: {
+            /** @description The settings */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ArenaSettings"];
+                };
+            };
+            401: components["responses"]["Error"];
+            422: components["responses"]["Error"];
+        };
+    };
+    arenaStream: {
+        parameters: {
+            query?: {
+                /** @description A match to spectate */
+                watch?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The events */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "text/event-stream": string;
+                };
+            };
+            401: components["responses"]["Error"];
+        };
+    };
+    arenaTopics: {
+        parameters: {
+            query: {
+                subject: "math" | "english";
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The topics */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @enum {string} */
+                        subject: "math" | "english";
+                        topics: {
+                            domain: string;
+                            skill: string;
+                            questions: number;
+                        }[];
+                    };
+                };
+            };
+            401: components["responses"]["Error"];
+            422: components["responses"]["Error"];
+        };
+    };
+    arenaQueue: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The search */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ArenaQueueStatus"];
+                };
+            };
+            401: components["responses"]["Error"];
+        };
+    };
+    arenaJoinQueue: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ArenaQueueInput"];
+            };
+        };
+        responses: {
+            /** @description The search */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ArenaQueueStatus"];
+                };
+            };
+            401: components["responses"]["Error"];
+            409: components["responses"]["ArenaInMatch"];
+            422: components["responses"]["Error"];
+        };
+    };
+    arenaLeaveQueue: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Not searching */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ArenaQueueStatus"];
+                };
+            };
+            401: components["responses"]["Error"];
+        };
+    };
+    arenaBots: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The bots, weakest first */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        bots: components["schemas"]["ArenaBot"][];
+                    };
+                };
+            };
+            401: components["responses"]["Error"];
+        };
+    };
+    arenaPlayBot: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                code: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ArenaPlayInput"];
+            };
+        };
+        responses: {
+            /** @description The match, starting */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ArenaMatch"];
+                };
+            };
+            401: components["responses"]["Error"];
+            404: components["responses"]["Error"];
+            409: components["responses"]["ArenaInMatch"];
+            422: components["responses"]["Error"];
+        };
+    };
+    arenaMatch: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The match */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ArenaMatch"];
+                };
+            };
+            401: components["responses"]["Error"];
+            404: components["responses"]["Error"];
+        };
+    };
+    arenaAnswer: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    game: number;
+                    index: number;
+                    /** @enum {string} */
+                    choice: "A" | "B" | "C" | "D";
+                };
+            };
+        };
+        responses: {
+            /** @description The match */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ArenaMatch"];
+                };
+            };
+            401: components["responses"]["Error"];
+            403: components["responses"]["Error"];
+            404: components["responses"]["Error"];
+            409: components["responses"]["Error"];
+            422: components["responses"]["Error"];
+        };
+    };
+    arenaResign: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The match, finished */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ArenaMatch"];
+                };
+            };
+            401: components["responses"]["Error"];
+            403: components["responses"]["Error"];
+            404: components["responses"]["Error"];
+            409: components["responses"]["Error"];
+        };
+    };
+    arenaReview: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The review */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ArenaReview"];
+                };
+            };
+            401: components["responses"]["Error"];
+            404: components["responses"]["Error"];
+            409: components["responses"]["Error"];
+        };
+    };
+    arenaPlayer: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The player */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ArenaProfile"];
+                };
+            };
+            401: components["responses"]["Error"];
+            404: components["responses"]["Error"];
+        };
+    };
+    arenaPlayerMatches: {
+        parameters: {
+            query?: {
+                /** @description The last finished_at read */
+                before?: string;
+            };
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The matches */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        matches: components["schemas"]["ArenaMatchSummary"][];
+                    };
+                };
+            };
+            400: components["responses"]["Error"];
+            401: components["responses"]["Error"];
+            404: components["responses"]["Error"];
+        };
+    };
+    arenaLeaderboard: {
+        parameters: {
+            query: {
+                subject: "math" | "english";
+                scope?: "global" | "friends";
+                /** @description Part of a name or username */
+                q?: string;
+                offset?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The board */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ArenaBoard"];
+                };
+            };
+            401: components["responses"]["Error"];
+            422: components["responses"]["Error"];
+        };
+    };
+    arenaSearch: {
+        parameters: {
+            query: {
+                q: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The players (none blocked either way) */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        players: components["schemas"]["ArenaHit"][];
+                    };
+                };
+            };
+            401: components["responses"]["Error"];
+        };
+    };
+    arenaFriends: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The lists */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ArenaFriendList"];
+                };
+            };
+            401: components["responses"]["Error"];
+        };
+    };
+    arenaBefriend: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Where the two stand now */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @enum {string} */
+                        relation: "requested" | "friends";
+                    };
+                };
+            };
+            401: components["responses"]["Error"];
+            403: components["responses"]["Error"];
+            404: components["responses"]["Error"];
+            422: components["responses"]["Error"];
+        };
+    };
+    arenaUnfriend: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Done */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            401: components["responses"]["Error"];
+        };
+    };
+    arenaBlock: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Blocked */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            401: components["responses"]["Error"];
+            404: components["responses"]["Error"];
+            422: components["responses"]["Error"];
+        };
+    };
+    arenaUnblock: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Unblocked */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            401: components["responses"]["Error"];
+        };
+    };
+    arenaRooms: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The rooms */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ArenaRooms"];
+                };
+            };
+            401: components["responses"]["Error"];
+        };
+    };
+    arenaOpenRoom: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ArenaRoomInput"];
+            };
+        };
+        responses: {
+            /** @description The room */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ArenaRoom"];
+                };
+            };
+            401: components["responses"]["Error"];
+            403: components["responses"]["Error"];
+            409: components["responses"]["ArenaInMatch"];
+            422: components["responses"]["Error"];
+        };
+    };
+    arenaJoinRoom: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    code: string;
+                };
+            };
+        };
+        responses: {
+            /** @description The match, starting (the reader is seat 2) */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ArenaMatch"];
+                };
+            };
+            401: components["responses"]["Error"];
+            404: components["responses"]["Error"];
+            409: components["responses"]["ArenaInMatch"];
+        };
+    };
+    arenaCloseRoom: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Closed */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            401: components["responses"]["Error"];
+            404: components["responses"]["Error"];
+        };
+    };
+    arenaLive: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The matches */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        matches: components["schemas"]["ArenaLiveMatch"][];
+                    };
+                };
+            };
+            401: components["responses"]["Error"];
+        };
+    };
+    arenaChats: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The chats */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        chats: components["schemas"]["ArenaChatEntry"][];
+                    };
+                };
+            };
+            401: components["responses"]["Error"];
+        };
+    };
+    arenaMessages: {
+        parameters: {
+            query?: {
+                before?: number;
+            };
+            header?: never;
+            path: {
+                channel: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The messages */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        messages: components["schemas"]["ArenaMessage"][];
+                    };
+                };
+            };
+            401: components["responses"]["Error"];
+            403: components["responses"]["Error"];
+            404: components["responses"]["Error"];
+        };
+    };
+    arenaSend: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                channel: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    body: string;
+                };
+            };
+        };
+        responses: {
+            /** @description The message */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ArenaMessage"];
+                };
+            };
+            401: components["responses"]["Error"];
+            403: components["responses"]["Error"];
+            404: components["responses"]["Error"];
+            422: components["responses"]["Error"];
+            429: components["responses"]["Error"];
+        };
+    };
+    arenaMarkRead: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                channel: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    /** Format: int64 */
+                    last_id: number;
+                };
+            };
+        };
+        responses: {
+            /** @description Marked */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            401: components["responses"]["Error"];
+            403: components["responses"]["Error"];
+        };
+    };
+    arenaDeleteMessage: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Deleted */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            401: components["responses"]["Error"];
+            404: components["responses"]["Error"];
+        };
+    };
+    arenaEditMessage: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    body: string;
+                };
+            };
+        };
+        responses: {
+            /** @description The message */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ArenaMessage"];
+                };
+            };
+            401: components["responses"]["Error"];
+            404: components["responses"]["Error"];
+            422: components["responses"]["Error"];
+        };
+    };
+    arenaCups: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The cups */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        cups: components["schemas"]["ArenaCupSummary"][];
+                        /** Format: date-time */
+                        server_time: string;
+                    };
+                };
+            };
+            401: components["responses"]["Error"];
+        };
+    };
+    arenaMakeCup: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ArenaCupInput"];
+            };
+        };
+        responses: {
+            /** @description The cup */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ArenaCup"];
+                };
+            };
+            401: components["responses"]["Error"];
+            409: components["responses"]["Error"];
+            422: components["responses"]["Error"];
+        };
+    };
+    arenaJoinCupByCode: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    code: string;
+                    password?: string;
+                };
+            };
+        };
+        responses: {
+            /** @description The cup */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ArenaCup"];
+                };
+            };
+            401: components["responses"]["Error"];
+            403: components["responses"]["Error"];
+            404: components["responses"]["Error"];
+            409: components["responses"]["Error"];
+        };
+    };
+    arenaCup: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The cup */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ArenaCup"];
+                };
+            };
+            401: components["responses"]["Error"];
+            404: components["responses"]["Error"];
+        };
+    };
+    arenaCancelCup: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Called off */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            401: components["responses"]["Error"];
+            403: components["responses"]["Error"];
+            404: components["responses"]["Error"];
+            409: components["responses"]["Error"];
+        };
+    };
+    arenaJoinCup: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: {
+            content: {
+                "application/json": {
+                    password?: string;
+                };
+            };
+        };
+        responses: {
+            /** @description The cup */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ArenaCup"];
+                };
+            };
+            401: components["responses"]["Error"];
+            403: components["responses"]["Error"];
+            404: components["responses"]["Error"];
+            409: components["responses"]["Error"];
+        };
+    };
+    arenaLeaveCup: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The cup */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ArenaCup"];
+                };
+            };
+            401: components["responses"]["Error"];
+            404: components["responses"]["Error"];
+            409: components["responses"]["Error"];
+        };
+    };
+    arenaStartCup: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The cup, started */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ArenaCup"];
+                };
+            };
+            401: components["responses"]["Error"];
+            403: components["responses"]["Error"];
+            404: components["responses"]["Error"];
+            409: components["responses"]["Error"];
+        };
+    };
+    arenaReport: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ArenaReportInput"];
+            };
+        };
+        responses: {
+            /** @description Reported */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            401: components["responses"]["Error"];
+            422: components["responses"]["Error"];
         };
     };
 }

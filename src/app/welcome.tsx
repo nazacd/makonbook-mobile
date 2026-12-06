@@ -59,7 +59,7 @@ export default function WelcomeScreen() {
                   label="First run"
                   variant="plain"
                   onPress={() => {
-                    start.patch({ seen: false, who: null, step: null, draft: EMPTY_DRAFT, check: null });
+                    start.patch({ seen: false, who: null, step: null, draft: EMPTY_DRAFT, levels: {} });
                     router.replace('/start');
                   }}
                 />

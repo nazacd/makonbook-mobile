@@ -132,9 +132,12 @@ const SessionContext = createContext<SessionContextValue | null>(null);
 
 export function SessionProvider({
   subject,
+  onSubmitted,
   children,
 }: {
   subject: PlacementSubject;
+  /** Told the result as the test is handed in (by the student, or by the clock). The first run keeps the level; taken on its own, nobody is told. */
+  onSubmitted?: (results: PlacementResults) => void;
   children: ReactNode;
 }) {
   const questions = useMemo(() => getPlacementQuestions(subject), [subject]);
@@ -172,6 +175,8 @@ export function SessionProvider({
       goto: (index) => dispatch({ type: 'GOTO', index }),
       submitTest: async () => {
         dispatch({ type: 'SUBMIT' });
+        // The same sum the reducer does for the screen: one set of answers, one result.
+        onSubmitted?.(computeResults(state.questions, state.answers));
         await clearProgress(subject);
       },
       resetTest: () => dispatch({ type: 'RESET' }),
@@ -187,7 +192,7 @@ export function SessionProvider({
         });
       },
     }),
-    [state, subject]
+    [state, subject, onSubmitted]
   );
 
   return <SessionContext.Provider value={value}>{children}</SessionContext.Provider>;

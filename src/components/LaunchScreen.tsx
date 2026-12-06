@@ -7,7 +7,7 @@ import { useColors } from '@/design/colors';
 // `imageWidth`, centered on the same background for the colour scheme) so the hand-off
 // from the static native splash to this screen is invisible — the only change
 // the user sees is the spinner appearing under the logo.
-export const LAUNCH_LOGO = require('../../assets/makonbook-icon.png');
+export const LAUNCH_LOGO = require('../../assets/launch-mark.png');
 const LOGO_SIZE = 140;
 const SPINNER_GAP = 32;
 

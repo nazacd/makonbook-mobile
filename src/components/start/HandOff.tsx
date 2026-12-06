@@ -7,8 +7,8 @@ import * as haptics from '@/design/haptics';
 import { needsPhone } from '@/lib/api/accounts';
 import { useMe } from '@/lib/api/queries';
 import { useSaveOnboarding } from '@/lib/api/roadmaps';
-import { resultOf } from '@/lib/start/check';
 import { toAnswers } from '@/lib/start/draft';
+import { placementOf } from '@/lib/start/levels';
 import { useStart } from '@/lib/start/store';
 
 // The first run's answers were given before there was an account. Once a free
@@ -26,7 +26,7 @@ export function StartHandOff() {
   const free = !!me && me.kind === 'student' && me.status === 'registered';
   const waiting = ready && state.who === 'new';
   const gated = !me || me.must_change_password || needsPhone(me);
-  const answers = toAnswers(state.draft, state.check?.done ? resultOf(state.check).placement : null);
+  const answers = toAnswers(state.draft, placementOf(state.levels));
   const due = waiting && free && !gated && me.onboarded === false && !!answers;
   const stale = waiting && !!me && (!free || me.onboarded !== false);
   const { mutate, isIdle } = save;

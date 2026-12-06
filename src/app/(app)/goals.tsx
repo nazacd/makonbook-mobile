@@ -107,11 +107,6 @@ function GoalsForm({ goals }: { goals: Goals }) {
           ))}
           <Chip label="Not decided" selected={date === null} onPress={() => setDate(null)} />
         </View>
-        {days.some((d) => d.expected) && (
-          <Text variant="caption" weight="medium" style={{ color: colors.ink3 }}>
-            Days after {formatDate(days.find((d) => !d.expected)?.date ?? today).slice(5)} are expected; College Board confirms them later.
-          </Text>
-        )}
       </View>
       <View style={{ gap: 10 }}>
         <Text variant="callout" weight="semiBold" style={{ color: colors.ink2 }}>

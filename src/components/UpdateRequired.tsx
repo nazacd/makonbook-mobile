@@ -1,7 +1,8 @@
 import * as Linking from 'expo-linking';
-import { Image, Platform, View } from 'react-native';
+import { Platform, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
+import { ShieldMark } from '@/components/brand/Logo';
 import { Button } from '@/components/Button';
 import { Text } from '@/components/Text';
 import { useColors } from '@/design/colors';
@@ -18,14 +19,10 @@ export function UpdateRequired() {
       <SafeAreaView style={{ flex: 1 }}>
         <View className="flex-1 px-6 pb-4">
           <View className="flex-1 items-center justify-center gap-5">
-            <Image
-              source={require('../../assets/makonbook-icon.png')}
-              style={{ width: 96, height: 96 }}
-              resizeMode="contain"
-            />
+            <ShieldMark size={96} />
             <View className="items-center gap-2">
               <Text variant="title" className="text-ink" accessibilityRole="header">
-                Update MakonBook
+                Update SATMAKON
               </Text>
               <Text variant="body" style={{ color: colors.ink2, textAlign: 'center' }}>
                 This version is no longer supported. Install the latest one from {storeName} to keep

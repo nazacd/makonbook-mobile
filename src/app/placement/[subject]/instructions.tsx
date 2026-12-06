@@ -13,6 +13,7 @@ import { Text } from '@/components/Text';
 import { art } from '@/design/assets';
 import { useColors } from '@/design/colors';
 import { useSession } from '@/lib/session-context';
+import { useFirstRun } from '@/lib/start/store';
 import { loadProgress } from '@/lib/storage';
 import type { PlacementSubject } from '@/lib/types';
 
@@ -31,6 +32,7 @@ export default function InstructionsScreen() {
   const [checking, setChecking] = useState(true);
   const colors = useColors();
   const insets = useSafeAreaInsets();
+  const firstRun = useFirstRun();
 
   useEffect(() => {
     let cancelled = false;
@@ -95,7 +97,7 @@ export default function InstructionsScreen() {
           <Expect icon={Bookmark}>Mark questions to come back to, and cross out choices you rule out.</Expect>
           <Expect icon={Pause}>Leave, and the clock pauses: you continue where you stopped.</Expect>
           <Expect icon={BookOpenCheck}>Afterwards you see your level, and every question with its explanation.</Expect>
-          <Expect icon={ShieldCheck}>Nothing is saved or sent anywhere: it all stays on this phone.</Expect>
+          <Expect icon={ShieldCheck}>{firstRun ? 'Your level goes into your plan. Your answers never leave this phone.' : 'Nothing is saved or sent anywhere: it all stays on this phone.'}</Expect>
         </View>
       </ScrollView>
 

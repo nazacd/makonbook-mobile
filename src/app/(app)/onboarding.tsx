@@ -17,6 +17,7 @@ import { describeError } from '@/lib/api/errors';
 import { useSaveOnboarding } from '@/lib/api/roadmaps';
 import { useSeason } from '@/lib/season';
 import { answered, clamp, EMPTY_DRAFT, QUESTIONS, toAnswers, type Draft } from '@/lib/start/draft';
+import { placementOf, type Levels } from '@/lib/start/levels';
 import { useStart } from '@/lib/start/store';
 
 // Onboarding (free accounts; the API's specs 22.3 and 24): a few questions
@@ -40,6 +41,8 @@ export default function OnboardingScreen() {
   // What was answered before the account, if this phone has it.
   const [draft, setDraft] = useState<Draft>(() => (start.state.who === 'new' ? start.state.draft : EMPTY_DRAFT));
   const answer = (change: Partial<Draft>) => setDraft((d) => ({ ...d, ...change }));
+  // And what the Level Check said there, if it was taken in that first run (the hand-off didn't go through).
+  const levels: Levels = start.state.who === 'new' ? start.state.levels : {};
 
   const name: Step = STEPS[step]!;
   const go = (to: number) => setStep(clamp(to, 0, STEPS.length - 1));
@@ -47,7 +50,7 @@ export default function OnboardingScreen() {
   const { dream } = draft;
 
   function build() {
-    const answers = toAnswers(draft);
+    const answers = toAnswers(draft, placementOf(levels));
     if (!answers) return;
     save.mutate(answers, {
       onSuccess: (r) => {
@@ -134,7 +137,7 @@ export default function OnboardingScreen() {
                   </Text>
                 )}
               </View>
-              <DraftSummary draft={draft} />
+              <DraftSummary draft={draft} placed={levels} />
               {save.isError && <Notice tone="error" message={describeError(save.error)} />}
             </>
           )}

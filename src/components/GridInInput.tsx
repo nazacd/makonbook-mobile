@@ -28,6 +28,7 @@ export function GridInInput({ value, onChange }: GridInInputProps) {
       autoCorrect={false}
       autoCapitalize="none"
       accessibilityLabel="Your answer"
+      returnKeyType="done"
       keyboardType={Platform.OS === 'ios' ? 'numbers-and-punctuation' : 'default'}
       style={{ height: 52, borderRadius: 12, borderWidth: focused ? 2 : 1, borderColor: focused ? colors.engine : colors.lineStrong, backgroundColor: colors.paper, paddingHorizontal: focused ? 14 : 15, fontFamily: fonts.medium, fontSize: 17, color: colors.ink }}
     />

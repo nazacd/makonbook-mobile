@@ -27,6 +27,8 @@ export type QuestionOutcome = 'correct' | 'incorrect' | 'skipped';
 
 export interface PlacementResults {
   level: DisplayLevel;
+  /** An estimated section score, 200–800 in tens, inside the level's band (scoring.ts). */
+  score: number;
   perQuestion: Record<number, QuestionOutcome>;
 }
 

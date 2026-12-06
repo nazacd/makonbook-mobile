@@ -42,7 +42,7 @@ export default function StartQuestions() {
 
   const go = (i: number) => {
     if (i < 0) patch({ step: null });
-    else if (i >= steps.length) router.push('/start/check');
+    else if (i >= steps.length) router.push('/start/level');
     else patch({ step: steps[i]! });
   };
   const next = () => go(at + 1);

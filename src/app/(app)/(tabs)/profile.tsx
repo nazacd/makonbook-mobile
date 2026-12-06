@@ -33,11 +33,11 @@ import { canPlaySounds, chime, useSounds } from '@/lib/sounds';
 // both languages parents' screens use.
 function shareMessage(code: string): string {
   return [
-    `MakonBook ota-ona kodi: ${code}`,
-    'MakonBook’ni oching va birinchi ekranda «Ota-onalar uchun» tugmasini bosing.',
+    `SATMAKON ota-ona kodi: ${code}`,
+    'SATMAKON ilovasini oching va birinchi ekranda «Ota-onalar uchun» tugmasini bosing.',
     '',
-    `Родительский код MakonBook: ${code}`,
-    'Откройте MakonBook и нажмите «Ota-onalar uchun» на первом экране.',
+    `Родительский код SATMAKON: ${code}`,
+    'Откройте приложение SATMAKON и нажмите «Ota-onalar uchun» на первом экране.',
   ].join('\n');
 }
 
@@ -167,7 +167,7 @@ function ProfileScreen({ profile }: { profile: Profile }) {
           {canDeleteAccount(profile) && <ListRow icon={Trash2} label="Delete account" destructive separator onPress={() => router.push('/delete-account')} />}
         </Section>
         <Text variant="caption" weight="medium" style={{ color: colors.ink3, textAlign: 'center' }}>
-          MakonBook {appVersion}
+          SATMAKON {appVersion}
         </Text>
       </View>
     </ScrollView>
@@ -213,7 +213,7 @@ function ParentCode({ code, failed }: { code: string | null; failed: boolean }) 
         </Pressable>
       </View>
       <Text variant="footnote" style={{ color: colors.ink2, marginTop: 6 }}>
-        Your parents enter it in MakonBook on their own phone, under “Ota-onalar uchun”, to see your classes and attendance.
+        Your parents enter it in SATMAKON on their own phone, under “Ota-onalar uchun”, to see your classes and attendance.
       </Text>
     </Card>
   );

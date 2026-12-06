@@ -1,5 +1,6 @@
 import type { Level, Onboarding as Answers } from '@/lib/api/roadmaps';
 import { satMinimum, satRange, suggestedTarget, type University } from '@/lib/api/universities';
+import { LEVEL_SCORE_BAND } from '@/lib/scoring';
 
 // The onboarding questions' answers while they are being given (the API's
 // specs 22.3 and 24). On a new phone they are asked before there is an account
@@ -30,14 +31,21 @@ export type QuestionName = (typeof QUESTIONS)[number];
 
 export const round10 = (n: number) => Math.round(n / 10) * 10;
 export const clamp = (n: number, lo: number, hi: number) => Math.min(hi, Math.max(lo, n));
-/** The level a section score starts at (the API decides; this is the preview). */
-export const levelFor = (section: number | null): Level => (section == null || section < 450 ? 'foundation' : section < 600 ? 'pre-sat' : 'advanced');
+/**
+ * The level a section score starts at: below 500 Foundation, 500–699 Pre-SAT,
+ * 700 and up Advanced (the API decides; this is the preview, and the Level
+ * Check's estimated score keeps to the same bars: lib/scoring.ts).
+ */
+export const levelFor = (section: number | null): Level => (section == null || section < LEVEL_SCORE_BAND['Pre-SAT'][0] ? 'foundation' : section < LEVEL_SCORE_BAND.Advanced[0] ? 'pre-sat' : 'advanced');
 
 /** What the answers so far work out to. */
 export function derive(d: Draft) {
   const c = d.current;
   const sections = c.kind === 'sections' ? { math: c.math, rw: c.rw } : c.kind === 'total' ? { math: round10(c.total / 2), rw: c.total - round10(c.total / 2) } : null;
   const currentTotal = sections ? sections.math + sections.rw : null;
+  // What the level goes by. A total counts half for each section, unrounded, as
+  // the server halves it: 990 is 495 a section (Foundation), not 500 and 490.
+  const levelScores = c.kind === 'sections' ? { math: c.math, rw: c.rw } : c.kind === 'total' ? { math: c.total / 2, rw: c.total / 2 } : null;
   // The target starts at the dream university's (the middle of its admitted
   // range, or its minimum); else 150 above today (or 1100). Split evenly.
   const suggested = clamp(suggestedTarget(d.dream?.sat) ?? round10((currentTotal ?? 950) + 150), 400, 1600);
@@ -59,7 +67,7 @@ export function derive(d: Draft) {
           ? `Meets the ${minimum} ${dreamName} asks for`
           : `${minimum - goal} points below the ${minimum} ${dreamName} asks for`
         : null;
-  return { sections, currentTotal, tgt, goal, dreamName, dreamNote, followsDream: d.target == null && !!d.dream && suggestedTarget(d.dream.sat) != null };
+  return { sections, levelScores, currentTotal, tgt, goal, dreamName, dreamNote, followsDream: d.target == null && !!d.dream && suggestedTarget(d.dream.sat) != null };
 }
 
 /** Whether a question has an answer to go on with. */
@@ -81,7 +89,7 @@ export function answered(d: Draft, name: QuestionName): boolean {
 /** Every question answered: the roadmap can be built. */
 export const complete = (d: Draft) => QUESTIONS.every((q) => answered(d, q));
 
-/** A level from the quick check, for a section with no score of its own (see `lib/start/check.ts`). */
+/** The Level Check's level per subject (see `lib/start/levels.ts`). */
 export type Placement = NonNullable<Answers['placement']>;
 
 /** What the API takes; null while a question is unanswered. */
@@ -96,7 +104,7 @@ export function toAnswers(d: Draft, placement?: Placement | null): Answers | nul
     focus: d.focus,
     schedule: { days: d.days, minutes: d.minutes },
     ...(d.dream ? { university_id: d.dream.id } : {}),
-    // Only where there is no score to go by: a score always wins.
-    ...(placement && d.current.kind === 'none' && (placement.math || placement.english) ? { placement } : {}),
+    // Whatever score they named: the server puts a test they sat ahead of it.
+    ...(placement && (placement.math || placement.english) ? { placement } : {}),
   };
 }

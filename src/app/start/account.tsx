@@ -12,7 +12,6 @@ import { DraftSummary } from '@/components/onboarding/Questions';
 import { Text } from '@/components/Text';
 import { useColors } from '@/design/colors';
 import { useAppConfig } from '@/lib/api/accounts';
-import { resultOf } from '@/lib/start/check';
 import { complete } from '@/lib/start/draft';
 import { useStart } from '@/lib/start/store';
 
@@ -26,7 +25,6 @@ export default function StartAccount() {
   const { state, patch } = useStart();
   const [problem, setProblem] = useState<string | null>(null);
   const ready = state.who === 'new' && complete(state.draft);
-  const placed = state.check?.done ? resultOf(state.check).subjects : null;
   const canCreate = !!config?.signup && !!config.email;
 
   return (
@@ -39,7 +37,7 @@ export default function StartAccount() {
           {ready ? 'Your road is drawn' : 'Make it yours'}
         </Text>
         <MakoSays emotion={ready ? 'celebrate' : 'happy'} line={ready ? 'An account keeps it, and I’ll have it ready the moment you’re in.' : 'An account keeps your progress on every phone you use.'} />
-        {ready && <DraftSummary draft={state.draft} placed={placed ? { math: placed.math.level, english: placed.english.level } : undefined} />}
+        {ready && <DraftSummary draft={state.draft} placed={state.levels} />}
         {problem && <Notice tone="error" message={problem} />}
         <View style={{ gap: 10 }}>
           <Providers onProblem={setProblem} />

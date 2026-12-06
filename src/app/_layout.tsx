@@ -52,7 +52,10 @@ export default function RootLayout() {
   useEffect(connectFocusManager, []);
 
   // Nunito, the app's typeface, and the achievements' pixel face. A font that fails to load falls back to the
-  // system font; never block the app on it.
+  // system font; never block the app on it. While they are still loading, though, no screen is drawn (the launch
+  // screen covers the moment): text laid out before its font exists is measured and drawn in the system font and
+  // is not measured again when the font arrives. Signed out, nothing else was slow enough to hide that: the
+  // first run's slides came up in the system font, and labels elsewhere kept a width that cut them ("Wor…").
   const [fontsLoaded, fontError] = useFonts({
     Nunito_500Medium,
     Nunito_500Medium_Italic,
@@ -73,7 +76,7 @@ export default function RootLayout() {
               <AppearanceProvider>
                 <TextConfigEpoch>
                   <Themed>
-                    <RootNavigator />
+                    <RootNavigator fontsReady={fontsLoaded || !!fontError} />
                     <Launch assetsReady={assetsReady && (fontsLoaded || !!fontError)} />
                   </Themed>
                 </TextConfigEpoch>
@@ -122,7 +125,7 @@ function Launch({ assetsReady }: { assetsReady: boolean }) {
   return <LaunchScreen onLayout={() => SplashScreen.hide()} />;
 }
 
-function RootNavigator() {
+function RootNavigator({ fontsReady }: { fontsReady: boolean }) {
   const colors = useColors();
   const headerOptions = useHeaderOptions();
   const sheetOptions = useFormSheetOptions();
@@ -141,7 +144,8 @@ function RootNavigator() {
   // launch screen covers this moment). Otherwise the guards would treat the
   // person as signed out and redirect away from the URL the app was opened
   // with — losing, for example, a check-in link scanned with the camera.
-  if (status === 'loading' || !parent.ready || !start.ready) return null;
+  // The same while the fonts load: see useFonts above.
+  if (status === 'loading' || !parent.ready || !start.ready || !fontsReady) return null;
 
   return (
     <Stack screenOptions={{ headerShown: false, contentStyle: { backgroundColor: colors.bg } }}>
@@ -153,7 +157,7 @@ function RootNavigator() {
         <Stack.Screen name="start/index" />
         <Stack.Screen name="start/questions" />
         {/* Its clock runs: no swiping back out of a question by accident. */}
-        <Stack.Screen name="start/check" options={{ gestureEnabled: false }} />
+        <Stack.Screen name="start/level" />
         <Stack.Screen name="start/account" />
       </Stack.Protected>
       <Stack.Protected guard={!signedIn && !parentMode}>

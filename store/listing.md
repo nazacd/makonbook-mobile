@@ -1,4 +1,4 @@
-# Google Play listing: MakonBook
+# Google Play listing: SATMAKON
 
 Everything to paste into Play Console for the sign-in release (1.1.0). Character
 limits are Google's; all text below fits. Demo passwords are not in this repo
@@ -6,10 +6,10 @@ limits are Google's; all text below fits. Demo passwords are not in this repo
 
 ## Store listing (Grow users → Store listings → Default store listing)
 
-**App name** (9/30)
+**App name** (8/30)
 
 ```
-MakonBook
+SATMAKON
 ```
 
 **Short description** (72/80)
@@ -18,10 +18,10 @@ MakonBook
 Classes, QR attendance, SAT practice tests and vocabulary for SAT MAKON.
 ```
 
-**Full description** (1457/4000)
+**Full description** (1456/4000)
 
 ```
-MakonBook is the app for SAT MAKON students, parents and teachers: your classes, attendance, SAT practice and vocabulary in one place.
+SATMAKON is the app for SAT MAKON students, parents and teachers: your classes, attendance, SAT practice and vocabulary in one place.
 
 For students
 • Classes: your groups, schedule and next lesson at a glance

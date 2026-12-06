@@ -7,6 +7,8 @@
 export const art = {
   // Night scenes: opaque, one picture for both themes.
   welcomeHero: require('../../assets/images/generated/welcome-hero.webp'),
+  // Behind the brand on the first run's slides: a sky with its middle left empty for the name.
+  startSky: require('../../assets/images/generated/start-sky.webp'),
   onboardingWorld: require('../../assets/images/generated/onboarding-world.webp'),
   parentHero: require('../../assets/images/generated/parent-hero.webp'),
   roadmapHeader: require('../../assets/images/generated/roadmap-header.webp'),

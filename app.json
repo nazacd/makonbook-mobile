@@ -1,6 +1,6 @@
 {
   "expo": {
-    "name": "MakonBook",
+    "name": "SATMAKON",
     "slug": "makonbook-mobile",
     "version": "1.1.0",
     "icon": "./assets/app-icon.png",
@@ -18,8 +18,10 @@
     },
     "android": {
       "adaptiveIcon": {
-        "foregroundImage": "./assets/app-icon.png",
-        "backgroundColor": "#01000f"
+        "foregroundImage": "./assets/adaptive-foreground.png",
+        "backgroundImage": "./assets/adaptive-background.png",
+        "monochromeImage": "./assets/adaptive-monochrome.png",
+        "backgroundColor": "#3E008E"
       },
       "predictiveBackGestureEnabled": false,
       "package": "com.nazacd.makonbookmobile",
@@ -42,11 +44,11 @@
         "expo-splash-screen",
         {
           "backgroundColor": "#fbfbfb",
-          "image": "./assets/makonbook-icon.png",
+          "image": "./assets/launch-mark.png",
           "imageWidth": 140,
           "dark": {
             "backgroundColor": "#161618",
-            "image": "./assets/makonbook-icon.png"
+            "image": "./assets/launch-mark.png"
           }
         }
       ],
@@ -55,7 +57,7 @@
       [
         "expo-camera",
         {
-          "cameraPermission": "MakonBook uses the camera to scan your teacher’s attendance code.",
+          "cameraPermission": "SATMAKON uses the camera to scan your teacher’s attendance code.",
           "microphonePermission": false,
           "recordAudioAndroid": false
         }

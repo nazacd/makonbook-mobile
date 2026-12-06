@@ -1,6 +1,6 @@
 import { router, useFocusEffect, useIsFocused, useLocalSearchParams } from 'expo-router';
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
-import { AppState, ScrollView, View } from 'react-native';
+import { AppState, BackHandler, ScrollView, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { Calculator, Check, House } from 'lucide-react-native';
 
@@ -15,7 +15,7 @@ import { QuestionCard } from '@/components/QuestionCard';
 import { FixedTextScale, Text } from '@/components/Text';
 import { useColors } from '@/design/colors';
 import { confirm } from '@/lib/confirm';
-import { useGoHome } from '@/lib/navigation';
+import { useLeavePlacement } from '@/lib/navigation';
 import { useSession } from '@/lib/session-context';
 import { useRemainingTime } from '@/lib/timer';
 import type { OptionLetter, PlacementSubject } from '@/lib/types';
@@ -33,7 +33,6 @@ export default function TestRunnerScreen() {
   const { subject } = useLocalSearchParams<{ subject: PlacementSubject }>();
   const { state, setAnswer, toggleMark, toggleEliminated, goto, submitTest, shiftStart, persistNow } = useSession();
   const isFocused = useIsFocused();
-  const { remainingMs, isExpired } = useRemainingTime(state.startTimestamp, isFocused);
 
   const [showList, setShowList] = useState(false);
   // The cross-out tool: while on, every choice has a button that strikes it out.
@@ -113,15 +112,13 @@ export default function TestRunnerScreen() {
     submit();
   };
 
-  // Auto-submit when time runs out.
-  useEffect(() => {
-    if (isFocused && isExpired && state.status === 'in-progress') {
-      submit();
-    }
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [isFocused, isExpired, state.status]);
+  // Auto-submit when time runs out (the clock itself is <Countdown>, below).
+  const onExpire = () => {
+    if (state.status === 'in-progress') submit();
+  };
 
-  const goHome = useGoHome();
+  // Home, or back to the first run's offer when it was taken from there.
+  const { leave } = useLeavePlacement();
   const handleExit = () => {
     confirm({
       title: 'Leave the test?',
@@ -129,9 +126,25 @@ export default function TestRunnerScreen() {
       confirm: 'Leave',
       cancel: 'Stay',
       destructive: true,
-      onConfirm: goHome,
+      onConfirm: leave,
     });
   };
+
+  // Android's Back asks the same question as the Leave button, instead of
+  // dropping out of a timed test without a word.
+  const exitRef = useRef(handleExit);
+  useLayoutEffect(() => {
+    exitRef.current = handleExit;
+  });
+  useFocusEffect(
+    useCallback(() => {
+      const back = BackHandler.addEventListener('hardwareBackPress', () => {
+        exitRef.current();
+        return true;
+      });
+      return () => back.remove();
+    }, [])
+  );
 
   if (state.status !== 'in-progress' || !question) {
     return <View style={{ flex: 1, backgroundColor: colors.paper }} />;
@@ -164,11 +177,11 @@ export default function TestRunnerScreen() {
           <View style={{ flex: 1 }}>
             <TestTopBar
               left={<BarIcon icon={House} label="Leave the test: it is saved, and the clock pauses" onPress={handleExit} />}
-              center={<TestClock remainingMs={remainingMs} />}
+              center={<Countdown start={state.startTimestamp} running={isFocused} onExpire={onExpire} />}
               right={subject === 'math' && <BarIcon icon={Calculator} label="Calculator" selected={showCalculator} onPress={() => setShowCalculator((prev) => !prev)} />}
             />
 
-            <ScrollView key={question.id} style={{ flex: 1 }} contentContainerStyle={{ padding: 16, paddingBottom: 32, gap: 16 }} keyboardShouldPersistTaps="handled">
+            <ScrollView key={question.id} style={{ flex: 1 }} contentContainerStyle={{ padding: 16, paddingBottom: 32, gap: 16 }} keyboardShouldPersistTaps="handled" keyboardDismissMode="on-drag">
               <QuestionStrip n={state.currentIndex + 1} total={total} marked={marked} onMark={() => toggleMark(question.id)} crossOut={question.options ? crossOut : undefined} onCrossOut={() => setCrossOut((v) => !v)} />
               <QuestionCard question={question} />
 
@@ -227,4 +240,18 @@ export default function TestRunnerScreen() {
       </View>
     </FixedTextScale>
   );
+}
+
+// The countdown on its own: it ticks every second, and only it is drawn again
+// with each tick, not the question under it and the answer being typed there.
+function Countdown({ start, running, onExpire }: { start: number | null; /** Only while the test is the screen in front. */ running: boolean; onExpire: () => void }) {
+  const { remainingMs, isExpired } = useRemainingTime(start, running);
+  const expire = useRef(onExpire);
+  useLayoutEffect(() => {
+    expire.current = onExpire;
+  });
+  useEffect(() => {
+    if (running && isExpired) expire.current();
+  }, [running, isExpired]);
+  return <TestClock remainingMs={remainingMs} />;
 }

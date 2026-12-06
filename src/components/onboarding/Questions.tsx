@@ -6,12 +6,13 @@ import { Button } from '@/components/Button';
 import { Icon } from '@/components/Icon';
 import type { Emotion } from '@/components/mascot/Mako';
 import { Notice } from '@/components/Notice';
-import { CountryFlag, Medallion } from '@/components/roadmap/Medallion';
+import { CountryFlag } from '@/components/roadmap/Medallion';
 import { ScoreStepper } from '@/components/ScoreStepper';
 import { SegmentedControl } from '@/components/SegmentedControl';
 import { Tappable } from '@/components/Tappable';
 import { Text } from '@/components/Text';
 import { TextField } from '@/components/TextField';
+import { UniBadge } from '@/components/universities/parts';
 import { useColors } from '@/design/colors';
 import * as haptics from '@/design/haptics';
 import { fonts } from '@/design/typography';
@@ -21,6 +22,7 @@ import { useNow } from '@/lib/clock';
 import { SAT_DATES } from '@/lib/satDates';
 import { formatDate, schoolDate } from '@/lib/schedule';
 import { clamp, derive, levelFor, round10, type Draft, type QuestionName } from '@/lib/start/draft';
+import type { LevelResult, Levels } from '@/lib/start/levels';
 
 import { MakoSays } from './MakoSays';
 
@@ -81,7 +83,7 @@ export function QuestionStep({ name, draft, answer, next }: { name: QuestionName
   const colors = useColors();
   const now = useNow();
   const mako = makoLine(name, draft);
-  const { sections, currentTotal, tgt, goal, dreamName, dreamNote, followsDream } = derive(draft);
+  const { sections, levelScores, currentTotal, tgt, goal, dreamName, dreamNote, followsDream } = derive(draft);
   const { current, dates, days, minutes, focus, graduation } = draft;
 
   if (name === 'dream') return <Dream draft={draft} answer={answer} mako={mako} />;
@@ -137,11 +139,11 @@ export function QuestionStep({ name, draft, answer, next }: { name: QuestionName
           <MakoSays {...mako} />
           <View style={{ gap: 10 }}>
             {/* The days still ahead by the school's calendar, as on the goal sheet (by UTC, yesterday's test stayed until five in the morning). */}
-            {SAT_DATES.filter(({ date }) => date >= schoolDate(now)).map(({ date, expected }) => {
+            {SAT_DATES.filter(({ date }) => date >= schoolDate(now)).map(({ date }) => {
               const on = !!dates?.includes(date);
               const weeks = Math.max(0, Math.round((Date.parse(`${date}T00:00:00Z`) - now) / (7 * 86_400_000)));
               return (
-                <Tile key={date} on={on} label={`${day(date)}${expected ? ', expected' : ''}`} onPress={() => answer({ dates: on ? (dates ?? []).filter((x) => x !== date) : [...(dates ?? []), date].sort() })}>
+                <Tile key={date} on={on} label={day(date)} onPress={() => answer({ dates: on ? (dates ?? []).filter((x) => x !== date) : [...(dates ?? []), date].sort() })}>
                   <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 12 }}>
                     <View>
                       <Text variant="headline" style={{ color: colors.ink }}>
@@ -149,7 +151,6 @@ export function QuestionStep({ name, draft, answer, next }: { name: QuestionName
                       </Text>
                       <Text variant="caption" weight="medium" style={{ color: colors.ink2 }}>
                         in {weeks} {weeks === 1 ? 'week' : 'weeks'}
-                        {expected ? ' · expected, not confirmed yet' : ''}
                       </Text>
                     </View>
                     {on && <Icon as={Check} size={20} color={colors.accent} strokeWidth={2.6} />}
@@ -204,7 +205,7 @@ export function QuestionStep({ name, draft, answer, next }: { name: QuestionName
               I haven’t taken a test yet
             </Text>
             <Text variant="footnote" style={{ color: colors.ink2 }}>
-              No problem: a quick check can place you.
+              No problem: the Level Check can place you.
             </Text>
           </Tile>
         </>
@@ -229,8 +230,8 @@ export function QuestionStep({ name, draft, answer, next }: { name: QuestionName
           <Question title="What will you work on?" hint="Each subject becomes its own road." />
           <MakoSays {...mako} />
           <View style={{ gap: 10 }}>
-            <FocusTile on={focus === 'math'} onPress={() => answer({ focus: 'math' })} icon={Calculator} title="Math" sub={sections ? `Starts at ${LEVEL_LABEL[levelFor(sections.math)]}` : 'Numbers, algebra, data'} />
-            <FocusTile on={focus === 'english'} onPress={() => answer({ focus: 'english' })} icon={BookOpenText} title="Reading & Writing" sub={sections ? `Starts at ${LEVEL_LABEL[levelFor(sections.rw)]}` : 'Grammar, vocabulary, reading'} />
+            <FocusTile on={focus === 'math'} onPress={() => answer({ focus: 'math' })} icon={Calculator} title="Math" sub={levelScores ? `Starts at ${LEVEL_LABEL[levelFor(levelScores.math)]}` : 'Numbers, algebra, data'} />
+            <FocusTile on={focus === 'english'} onPress={() => answer({ focus: 'english' })} icon={BookOpenText} title="Reading & Writing" sub={levelScores ? `Starts at ${LEVEL_LABEL[levelFor(levelScores.rw)]}` : 'Grammar, vocabulary, reading'} />
             <FocusTile on={focus === 'both'} onPress={() => answer({ focus: 'both' })} icon={Layers} title="Both" sub="Two roads, side by side" />
           </View>
         </>
@@ -373,7 +374,7 @@ function Dream({ draft, answer, mako }: { draft: Draft; answer: (change: Partial
       <MakoSays {...mako} />
       {dream ? (
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12, borderRadius: 16, borderWidth: 2, borderColor: colors.accent, backgroundColor: colors.accentTint, padding: 12 }}>
-          <Medallion name={dream.name} size={44} state="done" country={0} logo={dream.logo_url} />
+          <UniBadge id={dream.id} name={dream.name} logo={dream.logo_url} size={44} dream />
           <View style={{ flex: 1 }}>
             <Text variant="headline" style={{ color: colors.ink }}>
               {dream.name}
@@ -415,14 +416,18 @@ function Dream({ draft, answer, mako }: { draft: Draft; answer: (change: Partial
                     surfaceStyle={{ minHeight: 60, flexDirection: 'row', alignItems: 'center', gap: 12, paddingHorizontal: 8, paddingVertical: 8 }}
                     accessibilityRole="button"
                     accessibilityLabel={`${u.name}, ${countryName(u.country)}${r ? `, SAT ${r.p25} to ${r.p75}` : ''}`}>
-                    <CountryFlag code={u.country} size={32} />
+                    {/* Its own logo (or its letters on a coin); the flag stays, small, beside the place. */}
+                    <UniBadge id={u.id} name={u.name} logo={u.logo_url} size={40} />
                     <View style={{ flex: 1 }}>
                       <Text variant="callout" weight="semiBold" numberOfLines={1} style={{ color: colors.ink }}>
                         {u.name}
                       </Text>
-                      <Text variant="caption" weight="medium" numberOfLines={1} style={{ color: colors.ink2 }}>
-                        {[u.city, countryName(u.country), r && `SAT ${r.p25}–${r.p75}`].filter(Boolean).join(' · ')}
-                      </Text>
+                      <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
+                        <CountryFlag code={u.country} size={14} />
+                        <Text variant="caption" weight="medium" numberOfLines={1} style={{ color: colors.ink2, flex: 1 }}>
+                          {[u.city, countryName(u.country), r && `SAT ${r.p25}–${r.p75}`].filter(Boolean).join(' · ')}
+                        </Text>
+                      </View>
                     </View>
                   </Tappable>
                 );
@@ -533,10 +538,10 @@ function GoalBars({ from, goal, onChange }: { from: number | null; goal: number;
 }
 
 /** What the answers add up to, before the roadmap is built. */
-export function DraftSummary({ draft, placed }: { draft: Draft; /** Levels from the quick check, where there is no score. */ placed?: { math?: string; english?: string } }) {
-  const { sections, currentTotal, goal } = derive(draft);
+export function DraftSummary({ draft, placed }: { draft: Draft; /** What the Level Check said, for the subjects taken: it comes before the score. */ placed?: Levels }) {
+  const { levelScores, currentTotal, goal } = derive(draft);
   const { dream, dates, days, minutes, focus } = draft;
-  const level = (score: number | null, fromCheck?: string) => (score == null && fromCheck ? fromCheck : LEVEL_LABEL[levelFor(score)]);
+  const level = (score: number | null, checked?: LevelResult) => (checked ? `${LEVEL_LABEL[checked.level]} · Level Check ${checked.score}` : LEVEL_LABEL[levelFor(score)]);
   return (
     <Panel>
       {dream && <Summary label="Dream university" value={dream.name} />}
@@ -544,8 +549,8 @@ export function DraftSummary({ draft, placed }: { draft: Draft; /** Levels from 
       <Summary label="Current score" value={currentTotal != null ? String(currentTotal) : 'Not yet'} />
       <Summary label="Test date" value={dates && dates.length ? dates.map(day).join(', ') : 'Not decided'} />
       <Summary label="Weekly plan" value={`${days.length} × ${minutes} min`} last={!focus} />
-      {focus && focus !== 'english' && <Summary label="Math roadmap" value={level(sections?.math ?? null, placed?.math)} last={focus === 'math'} />}
-      {focus && focus !== 'math' && <Summary label="English roadmap" value={level(sections?.rw ?? null, placed?.english)} last />}
+      {focus && focus !== 'english' && <Summary label="Math roadmap" value={level(levelScores?.math ?? null, placed?.math)} last={focus === 'math'} />}
+      {focus && focus !== 'math' && <Summary label="English roadmap" value={level(levelScores?.rw ?? null, placed?.english)} last />}
     </Panel>
   );
 }
