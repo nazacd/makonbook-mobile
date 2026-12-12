@@ -1,3 +1,4 @@
+import { Image } from 'expo-image';
 import { router, type Href } from 'expo-router';
 import { BookOpenCheck, CalendarClock, ClipboardCheck, Lock, RotateCcw, type LucideIcon } from 'lucide-react-native';
 import type { ReactNode } from 'react';
@@ -12,6 +13,7 @@ import { ProgressBar } from '@/components/Progress';
 import { Text } from '@/components/Text';
 import { useColors, type Hue } from '@/design/colors';
 import { fonts } from '@/design/typography';
+import { assignmentCovers } from '@/design/assets';
 import type { AssignmentKind, StudentAssignment } from '@/lib/api/assignments';
 import { dueLong, dueShort, tabOf } from '@/lib/assignments/format';
 import { parseClassName } from '@/lib/groups';
@@ -88,19 +90,23 @@ export function AssignmentCard({ a, now, onStart, starting }: { a: StudentAssign
 
   return (
     <Card tint={KIND_HUE[a.kind]}>
-      <View accessible accessibilityLabel={`${testName(a.title)}, ${status.text}. ${group}`} style={{ gap: 6 }}>
-        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
-          <Icon as={KIND_ICON[a.kind]} size={14} color={colors.ink2} />
-          <Text variant="caption" weight="medium" numberOfLines={1} style={{ flex: 1, color: colors.ink2 }}>
-            {tab === 'passed' && m.finished_at ? `Finished ${relativeDay(Date.parse(m.finished_at), now)} · ${group}` : group}
+      {/* The kind leads: its colour, its word and its picture (the web's own, public/covers), then the title. */}
+      <View accessible accessibilityLabel={`${testName(a.title)}, ${status.text}. ${group}`} style={{ flexDirection: 'row', gap: 10 }}>
+        <View style={{ flex: 1, gap: 6 }}>
+          <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
+            <Icon as={KIND_ICON[a.kind]} size={14} color={colors.ink2} />
+            <Text variant="caption" weight="medium" numberOfLines={1} style={{ flex: 1, color: colors.ink2 }}>
+              {tab === 'passed' && m.finished_at ? `Finished ${relativeDay(Date.parse(m.finished_at), now)} · ${group}` : group}
+            </Text>
+          </View>
+          <Text variant="title3" numberOfLines={2} style={{ color: colors.ink }}>
+            {testName(a.title)}
           </Text>
-          <View>
+          <View style={{ alignSelf: 'flex-start' }}>
             <Chip label={status.text} tone={status.tone} />
           </View>
         </View>
-        <Text variant="title3" numberOfLines={2} style={{ color: colors.ink }}>
-          {testName(a.title)}
-        </Text>
+        <Image source={assignmentCovers[a.kind]} style={{ width: 68, height: 68, marginTop: -4, marginRight: -4, opacity: locked ? 0.6 : 1 }} contentFit="contain" aria-hidden />
       </View>
 
       <View style={{ flexDirection: 'row', gap: 10, marginTop: 12 }}>

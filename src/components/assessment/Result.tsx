@@ -8,9 +8,11 @@ import { Button } from '@/components/Button';
 import { Card } from '@/components/Card';
 import { Icon } from '@/components/Icon';
 import { Notice } from '@/components/Notice';
+import { ReportIssue } from '@/components/practice/ReportIssue';
 import { RichContent } from '@/components/practice/RichContent';
 import { ProgressRing } from '@/components/Progress';
 import { Text } from '@/components/Text';
+import { MakoRow } from '@/components/tutor/MakoRow';
 import { useColors } from '@/design/colors';
 import { fonts } from '@/design/typography';
 import { useStartAssignment } from '@/lib/api/assignments';
@@ -125,14 +127,14 @@ export function Result({ a }: { a: Assessment }) {
             </View>
           </Card>
         ) : (
-          a.questions.map((q, k) => <Review key={q.id} q={q} n={k + 1} item={r.items.find((x) => x.question_id === q.id)} images={images} links={links} />)
+          a.questions.map((q, k) => <Review key={q.id} assessment={a.id} q={q} n={k + 1} item={r.items.find((x) => x.question_id === q.id)} images={images} links={links} />)
         )}
       </ScrollView>
     </View>
   );
 }
 
-function Review({ q, n, item, images, links }: { q: AssessmentQuestion; n: number; item?: AssessmentResult['items'][number]; images: Record<string, PackageImage>; links: Record<string, string> }) {
+function Review({ assessment, q, n, item, images, links }: { /** The set it was in: a report names it. */ assessment: string; q: AssessmentQuestion; n: number; item?: AssessmentResult['items'][number]; images: Record<string, PackageImage>; links: Record<string, string> }) {
   const colors = useColors();
   const ok = !!item?.correct;
   const [open, setOpen] = useState(!ok);
@@ -193,6 +195,12 @@ function Review({ q, n, item, images, links }: { q: AssessmentQuestion; n: numbe
               <RichContent text={item.explanation} images={images} links={links} fontSize={15} />
             </View>
           )}
+          {/* Mako the tutor: explain it, why this choice, solve it together, or a new question like it. */}
+          <MakoRow target={{ questionId: q.id, assessmentId: assessment, letters: q.choices ? Object.keys(q.choices) : [] }} />
+          {/* Something wrong with the question itself: to the people who keep the bank. */}
+          <View style={{ alignSelf: 'flex-start' }}>
+            <ReportIssue question={{ assessment, id: q.id }} />
+          </View>
         </View>
       )}
     </Card>

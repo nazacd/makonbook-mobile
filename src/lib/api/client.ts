@@ -62,7 +62,7 @@ export function setUnauthorizedHandler(handler: (() => void) | null) {
   unauthorizedHandler = handler;
 }
 
-type Method = 'GET' | 'POST' | 'PUT' | 'DELETE';
+type Method = 'GET' | 'POST' | 'PUT' | 'PATCH' | 'DELETE';
 
 export async function request<T>(method: Method, path: string, body?: unknown, raw?: RawBody): Promise<T> {
   const token = authToken;
@@ -142,7 +142,7 @@ async function send<T>(method: Method, path: string, body: unknown, token: strin
 // The call shape is openapi-fetch's, which the web app uses, so its API
 // modules port over line for line; here the answer is returned directly.
 
-type HttpMethod = 'get' | 'post' | 'put' | 'delete';
+type HttpMethod = 'get' | 'post' | 'put' | 'patch' | 'delete';
 
 /** The contract's description of one path and method. */
 type Operation<P extends keyof paths, M extends HttpMethod> = NonNullable<paths[P][M]>;
@@ -208,6 +208,7 @@ export const api = {
   GET: typed('get'),
   POST: typed('post'),
   PUT: typed('put'),
+  PATCH: typed('patch'),
   DELETE: typed('delete'),
   // Older calls, typed by hand at the call site.
   get: <T>(path: string) => request<T>('GET', path),

@@ -74,6 +74,10 @@ export default function SignedInLayout() {
           <Stack.Screen name="progress" options={{ ...headerOptions, title: 'Your progress' }} />
           <Stack.Screen name="room" options={{ ...headerOptions, title: 'Mako’s room' }} />
           <Stack.Screen name="assigned/[kind]" options={{ ...headerOptions, title: 'Homework' }} />
+          <Stack.Screen name="rating" options={{ ...headerOptions, title: 'Rating' }} />
+          <Stack.Screen name="support/index" options={{ ...headerOptions, title: 'Support lessons' }} />
+          <Stack.Screen name="term-exams/index" options={{ ...headerOptions, title: 'Mid-term & final' }} />
+          <Stack.Screen name="term-exams/[seat]" options={{ ...headerOptions, title: 'Exam' }} />
           {/* The journey is its own night, edge to edge; its stops and lessons are ordinary pages. */}
           <Stack.Screen name="roadmap/[id]/index" />
           <Stack.Screen name="roadmap/[id]/unit/[unitId]" options={{ ...headerOptions, title: 'Roadmap' }} />
@@ -90,6 +94,8 @@ export default function SignedInLayout() {
           <Stack.Screen name="assign/[id]" options={{ ...headerOptions, title: 'Assignment' }} />
           <Stack.Screen name="assign/new" options={{ presentation: 'fullScreenModal', animation: 'slide_from_bottom' }} />
           <Stack.Screen name="group/[id]" options={{ ...headerOptions, title: 'Group' }} />
+          {/* The Arena: its own frame, look and stack (arena/_layout). */}
+          <Stack.Screen name="arena" />
           <Stack.Screen name="competitions/index" options={{ ...headerOptions, title: 'Competitions' }} />
           <Stack.Screen name="competitions/[id]" options={{ ...headerOptions, title: 'Competition' }} />
           <Stack.Screen name="universities/index" options={{ ...headerOptions, title: 'Universities' }} />
@@ -101,6 +107,8 @@ export default function SignedInLayout() {
           {/* A set fills the screen; leaving saves it, and it continues where it stopped. */}
           <Stack.Screen name="assessment/[id]" options={{ presentation: 'fullScreenModal', animation: 'slide_from_bottom' }} />
           <Stack.Screen name="notifications" options={tallSheet} />
+          <Stack.Screen name="support/ask" options={goalsSheet} />
+          <Stack.Screen name="notification-settings" options={{ ...headerOptions, title: 'Notifications' }} />
           {/* Every section, from the Home button. */}
           <Stack.Screen name="sections" options={goalsSheet} />
           <Stack.Screen name="goals" options={goalsSheet} />

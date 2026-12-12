@@ -19,6 +19,9 @@ export default function ParentLayout() {
     <Stack screenOptions={{ headerShown: false, contentStyle: { backgroundColor: colors.bg } }}>
       <Stack.Screen name="index" />
       <Stack.Screen name="attendance/[groupId]" options={headerOptions} />
+      <Stack.Screen name="rating" options={headerOptions} />
+      <Stack.Screen name="notifications" options={headerOptions} />
+      <Stack.Screen name="notification-settings" options={headerOptions} />
       <Stack.Screen name="report" options={sheetOptions} />
       <Stack.Screen name="add" options={sheetOptions} />
     </Stack>

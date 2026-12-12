@@ -28,6 +28,9 @@ export function describeError(error: unknown): string {
       return 'This isn’t available for your account.';
     case 'not_found':
       return 'That isn’t here any more.';
+    // A name, username or title the server's check refused (the API's spec 33).
+    case 'name_not_allowed':
+      return 'That name isn’t allowed here. Please choose another.';
 
     // Attendance
     case 'too_early':
@@ -112,6 +115,39 @@ export function describeError(error: unknown): string {
     case 'room_item_locked':
       return 'That item isn’t unlocked yet.';
 
+    // Term exams, support lessons, the teachers' rating and the Arena's chat: the web's wording.
+    case 'appeal_answered':
+      return 'This re-check has been answered already.';
+    case 'appeal_closed':
+      return 'A re-check is asked for once, within a few days of the results, and this one can’t be asked for now.';
+    case 'exam_not_over':
+      return 'The answer sheet opens when the exam is over.';
+    case 'exam_not_published':
+      return 'The results aren’t out yet: change the paper on the answer sheet.';
+    case 'exam_published':
+      return 'The results are out now: correct a paper instead, with a reason.';
+    case 'invalid_exam':
+      return error.message;
+    case 'invalid_support':
+      return error.message.charAt(0).toUpperCase() + error.message.slice(1) + (/[.!?]$/.test(error.message) ? '' : '.');
+    case 'muted':
+      return 'Several of your messages were taken down today, so you can’t write for a while.';
+    case 'not_lesson_day':
+      return 'The group has no lesson on that day.';
+    case 'not_support_teacher':
+      return 'Support lessons are for the teachers the office made support teachers.';
+    case 'rating_closed':
+      return 'This lesson’s time to be rated is over.';
+    case 'support_clash':
+      return 'You have another session at that time.';
+    case 'support_closed':
+      return 'That lesson is over or cancelled, so it can’t be changed now.';
+    case 'support_requested':
+      return 'You’ve asked this teacher for this topic already.';
+    case 'support_too_late':
+      return 'It’s too close to the start to cancel here. Tell your teacher if you can’t come.';
+    case 'support_too_many':
+      return 'You have the most requests open at once. Take one back, or wait until a lesson is over.';
     default:
       if (error.status >= 500) return 'SATMAKON is having a problem right now. Please try again in a moment.';
       return error.requestId

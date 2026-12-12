@@ -50,6 +50,9 @@ export default function UsernameScreen() {
           setServerError('Someone already has this username. Try another.');
         } else if (e instanceof ApiError && e.code === 'invalid_username') {
           setServerError(e.message);
+        } else if (e instanceof ApiError && e.code === 'name_not_allowed') {
+          // The server's check refused it (the API's spec 33): said at the field, like any other reason to choose another.
+          setServerError(describeError(e));
         } else {
           setProblem(describeError(e));
         }

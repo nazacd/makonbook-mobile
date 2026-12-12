@@ -1,71 +1,98 @@
-import { router, useNavigation } from 'expo-router';
-import { ArrowDown, ArrowRight, ArrowUp, BookOpen, ChevronDown, ChevronUp, CloudUpload, Download, Lock, RefreshCw, WifiOff } from 'lucide-react-native';
-import { useEffect, useState, type ReactNode } from 'react';
-import { Pressable, RefreshControl, ScrollView, View } from 'react-native';
+import { ArrowDown, ArrowUp, BookOpen, CloudUpload } from 'lucide-react-native';
+import { useRef, useState } from 'react';
+import { FlatList, RefreshControl, useWindowDimensions, View, type ViewToken } from 'react-native';
 import Svg, { Circle, Polyline } from 'react-native-svg';
 
+import { ConnectionLine } from '@/components/ConnectionLine';
 import { SectionHeading, Shortcuts } from '@/components/home/launch';
+import { Icon } from '@/components/Icon';
+import { SegmentedControl } from '@/components/SegmentedControl';
 import { useTabBottomPadding, useTabTopPadding } from '@/components/shell/AppTabs';
 import { SECTIONS } from '@/components/shell/sections';
-import { ConnectionLine } from '@/components/ConnectionLine';
-import { Icon } from '@/components/Icon';
-import { EmptyState, ErrorState, Skeleton } from '@/components/States';
+import { EmptyState, ErrorState } from '@/components/States';
+import { Tappable } from '@/components/Tappable';
 import { Text } from '@/components/Text';
-import { ThrownObjects, type Thrown } from '@/components/ThrownObjects';
-import { useColors, type Palette } from '@/design/colors';
-import { useConnection } from '@/lib/api/connection';
+import { TextField } from '@/components/TextField';
+import { useColors } from '@/design/colors';
 import { fonts } from '@/design/typography';
+import { isDue, useMyAssignments } from '@/lib/api/assignments';
+import { useConnection } from '@/lib/api/connection';
 import { describeError } from '@/lib/api/errors';
 import { useParked } from '@/lib/api/learning';
-import { useCatalog, useDownloads, useLocalAttempts, useRuns, useUploadAttempts } from '@/lib/practice/hooks';
+import { confirm } from '@/lib/confirm';
+import { useCatalog, useDownloads, useLocalAttempts, useRuns, useRunStore, useUploadAttempts } from '@/lib/practice/hooks';
 import type { LocalAttempt, Run } from '@/lib/practice/local';
 import { toRepair, useAnswered, useResolved } from '@/lib/practice/mistakes';
-import { formatBytes, SUBJECT_LABEL, SUBJECT_SHORT, testName, testRange } from '@/lib/practice/run';
+import { testName } from '@/lib/practice/run';
 import type { CatalogTest } from '@/lib/practice/types';
+import { schoolDate } from '@/lib/schedule';
 
-/** A run of this many finished tests in a row folds into one node. */
-const FOLD_AT = 4;
+import { LockedTestCard, NewTestCard, PassedTestCard, RunTestCard, TestCardSkeleton, type OnPhone } from './TestCard';
 
-type TestNode = {
-  kind: 'test';
-  test: CatalogTest;
-  done: boolean;
-  run?: Run;
-  update: boolean;
-  /** Not on the phone yet: its download size. */
-  size?: number;
-  latest?: LocalAttempt;
-};
-type Node = TestNode | { kind: 'fold'; tests: TestNode[] };
+// The student's Practice tab: the ways to practise, then the mock tests as
+// the web shows them (its Practice page): All / In progress / Passed over
+// cover cards. All is every test in the catalog's order as it stands for the
+// student (new, in progress, done; the ones not open yet greyed at the end),
+// with a pill to the first one still to do whenever it is out of view. A test
+// in progress continues straight into the test; a finished one leads to its
+// results or another try. (Teachers get TeacherPractice.)
+//
+// The phone's own, which the web has no need of: tests are downloaded and
+// taken offline, so a card says what is on the phone, and with no connection
+// the tests that are still show.
 
-// The student's Practice tab: their latest full-test score, then the program
-// as a path, test by test in order. Tests not open yet are one locked line at
-// the end. (Teachers get TeacherPractice.)
+type Tab = 'all' | 'run' | 'passed';
+
+type Item =
+  | { kind: 'new'; code: string; title: string; test: CatalogTest }
+  | { kind: 'locked'; code: string; title: string; test: CatalogTest }
+  | { kind: 'run'; code: string; title: string; test?: CatalogTest; run: Run }
+  | { kind: 'passed'; code: string; title: string; test?: CatalogTest; latest: LocalAttempt; attempts: number };
+
+/** The tab chosen, for as long as the app runs: coming back to Practice finds it as it was left. */
+let chosen: Tab | null = null;
+
+/** Above this many tests a search is worth its room. */
+const SEARCH_FROM = 7;
+/** Two cards side by side from this width (a tablet, a phone on its side). */
+const WIDE = 700;
+const GAP = 14;
+/** A card counts as in view once a third of it shows. */
+const VIEWABLE = { itemVisiblePercentThreshold: 35 };
+
+const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+/** "5 Dec", in the school's time. */
+function day(iso: string | null | undefined): string {
+  if (!iso) return '';
+  const t = Date.parse(iso);
+  if (Number.isNaN(t)) return '';
+  const [, m, d] = schoolDate(t).split('-');
+  return `${Number(d)} ${MONTHS[Number(m) - 1]}`;
+}
+
 export function StudentPractice() {
   const colors = useColors();
+  const { width } = useWindowDimensions();
   const catalog = useCatalog();
   const downloads = useDownloads();
   const runs = useRuns();
   const attempts = useLocalAttempts();
   const upload = useUploadAttempts(true);
+  const runStore = useRunStore();
   const { offline } = useConnection();
-  const [unfolded, setUnfolded] = useState(false);
   const [pulling, setPulling] = useState(false);
+  const [query, setQuery] = useState('');
+  const [picked, setPicked] = useState<Tab | null>(chosen);
+  const padBottom = useTabBottomPadding(96);
+  const padTop = useTabTopPadding(12);
 
-  // The hero's objects are thrown in when the tab is opened from the tab bar,
-  // not when coming back from a test.
-  const navigation = useNavigation();
-  const [play, setPlay] = useState(0);
-  useEffect(
-    () =>
-      navigation.addListener('tabPress' as never, () => {
-        if (!navigation.isFocused()) setPlay((p) => p + 1);
-      }),
-    [navigation],
-  );
+  // Tests a teacher set as an exam and the student hasn't done: their deadline on the card.
+  const due = new Map<string, string>();
+  for (const a of useMyAssignments().data ?? []) if (a.kind === 'exam' && a.test && isDue(a) && !(due.get(a.test.code)! < a.due_at)) due.set(a.test.code, a.due_at);
 
   const downloaded = downloads.data ?? {};
-  const mine = attempts.data ?? []; // newest first
+  const mine = attempts.data ?? []; // newest first; the server's are merged in by the upload pass
+  const runMap = runs.data ?? {};
   // Offline: the tests on the phone still show, from what was downloaded.
   const tests: CatalogTest[] =
     catalog.data ??
@@ -80,180 +107,251 @@ export function StudentPractice() {
       bytes: d.bytes,
       published_at: null,
     }));
-  const open = tests.filter((t) => t.version != null);
-  const locked = tests.filter((t) => t.version == null);
-  // Locked for two reasons: its questions are still being checked, or (a free account) it is for the school's students.
-  const soon = locked.filter((t) => !t.enrolled_only);
-  const school = locked.filter((t) => t.enrolled_only);
+  const known = new Set(tests.map((t) => t.code));
+  const byCode = new Map<string, LocalAttempt[]>();
+  for (const a of mine) byCode.set(a.code, [...(byCode.get(a.code) ?? []), a]);
   const pending = mine.filter((a) => !a.uploaded && !a.rejected).length;
   const fullScores = mine
     .filter((a) => a.total != null)
     .map((a) => a.total!)
     .reverse(); // oldest first
 
-  const testNodes: TestNode[] = open.map((test) => {
-    const d = downloaded[test.code];
-    const latest = mine.find((a) => a.code === test.code);
-    return {
-      kind: 'test',
-      test,
-      done: !!latest,
-      run: runs.data?.[test.code],
-      update: !!(d && test.version && test.version > d.version),
-      size: d ? undefined : (test.bytes ?? 0),
-      latest,
-    };
-  });
-  const folded = fold(testNodes);
-  const foldHead = folded.find((n) => n.kind === 'fold')?.tests[0]?.test.code;
-  const nodes = unfolded && foldHead ? testNodes : folded;
-  const fresh = mine.length === 0 && Object.keys(runs.data ?? {}).length === 0;
-  const startHere = fresh ? testNodes.find((n) => !n.done)?.test.code : undefined;
-  const padBottom = useTabBottomPadding(96);
-  const padTop = useTabTopPadding(12);
+  const running: Item[] = [
+    ...tests.filter((t) => runMap[t.code]).map((t): Item => ({ kind: 'run', code: t.code, title: t.title, test: t, run: runMap[t.code]! })),
+    // A run of a test the catalog no longer has (or can't be read now) is still the student's.
+    ...Object.values(runMap)
+      .filter((r) => !known.has(r.code))
+      .map((r): Item => ({ kind: 'run', code: r.code, title: r.title, run: r })),
+  ];
+  const passedOf = (code: string, test?: CatalogTest): Item => {
+    const list = byCode.get(code)!;
+    return { kind: 'passed', code, title: test?.title ?? list[0]!.title, test, latest: list[0]!, attempts: list.length };
+  };
+  const passed: Item[] = [...tests.filter((t) => byCode.has(t.code)).map((t) => passedOf(t.code, t)), ...[...byCode.keys()].filter((c) => !known.has(c)).map((c) => passedOf(c))];
+  // Every test in the catalog's order, as it stands for this student; tests not open yet last.
+  const all: Item[] = [
+    ...tests.map((t): Item => {
+      if (runMap[t.code]) return { kind: 'run', code: t.code, title: t.title, test: t, run: runMap[t.code]! };
+      if (byCode.has(t.code)) return passedOf(t.code, t);
+      return { kind: t.version == null ? 'locked' : 'new', code: t.code, title: t.title, test: t };
+    }),
+    ...running.filter((c) => !known.has(c.code)),
+    ...passed.filter((c) => !known.has(c.code)),
+  ].sort((a, b) => Number(a.kind === 'locked') - Number(b.kind === 'locked'));
 
-  return (
-    <ScrollView
-      className="flex-1 bg-brand"
-      contentInsetAdjustmentBehavior="automatic"
-      contentContainerStyle={{ paddingTop: padTop, paddingBottom: padBottom, paddingHorizontal: 20 }}
-      refreshControl={
-        <RefreshControl
-          refreshing={pulling}
-          onRefresh={() => {
-            setPulling(true);
-            Promise.all([catalog.refetch(), upload.refetch()]).finally(() => setPulling(false));
-          }}
-          tintColor={colors.ink2}
-          colors={[colors.ink]}
-          progressBackgroundColor={colors.surface}
-        />
-      }>
+  const q = query.trim().toLowerCase();
+  const matches = (c: Item) => !q || testName(c.title).toLowerCase().includes(q) || c.title.toLowerCase().includes(q) || c.code.toLowerCase().includes(q);
+  const lists: Record<Tab, Item[]> = { all: all.filter(matches), run: running.filter(matches), passed: passed.filter(matches) };
+  // Until a tab is chosen: a test in progress first, else everything.
+  const tab: Tab = picked ?? (running.length ? 'run' : 'all');
+  const choose = (t: Tab) => {
+    chosen = t;
+    setPicked(t);
+  };
+  const shown = lists[tab];
+
+  const onPhone = (test: CatalogTest | undefined, code: string): OnPhone | undefined => {
+    const d = downloaded[code];
+    if (!d) return test ? { state: 'none', bytes: test.bytes ?? 0 } : undefined;
+    return test?.version && test.version > d.version ? { state: 'update' } : { state: 'saved' };
+  };
+  const discard = (code: string, name: string) =>
+    confirm({ title: `Discard your progress in ${name}?`, message: 'The answers you gave in this attempt are deleted.', confirm: 'Discard', destructive: true, onConfirm: () => void runStore.clear(code) });
+
+  const columns = width >= WIDE ? 2 : 1;
+  const cardWidth = columns === 2 ? (width - 40 - GAP) / 2 : undefined;
+
+  // --- "Your next test": the first one still to do, and whether it is in view ---
+  const next = tab === 'all' ? shown.find((c) => c.kind === 'new' || c.kind === 'run') : undefined;
+  const nextIndex = next ? shown.indexOf(next) : -1;
+  const list = useRef<FlatList<Item>>(null);
+  // The cards on screen, as the list last said. The list wants the same function for its whole life: this one only records.
+  const [seen, setSeen] = useState<number[]>([]);
+  const [onViewable] = useState(() => ({ viewableItems }: { viewableItems: ViewToken[] }) => {
+    const now = viewableItems.map((v) => v.index).filter((i): i is number => i != null);
+    setSeen((was) => (was.length === now.length && was.every((x, k) => x === now[k]) ? was : now));
+  });
+  const away = nextIndex < 0 || seen.includes(nextIndex) ? null : seen.length === 0 || nextIndex > Math.max(...seen) ? 'below' : 'above';
+  const goToNext = () => {
+    if (nextIndex >= 0) list.current?.scrollToIndex({ index: Math.floor(nextIndex / columns), viewOffset: 96, animated: true });
+  };
+
+  const loading = catalog.isPending && !downloads.data;
+
+  const header = (
+    <View>
       <Text variant="largeTitle" accessibilityRole="header" style={{ color: colors.title, marginBottom: 12 }}>
         Practice
       </Text>
       <ConnectionLine detail="your downloaded tests work" style={{ marginBottom: 12 }} />
       <MorePractice />
-      <View style={{ marginTop: 22, marginBottom: 14 }}>
+
+      <View style={{ marginTop: 22, marginBottom: 12 }}>
         <SectionHeading>Mock tests</SectionHeading>
       </View>
-      {fullScores.length > 0 && <ScoreHero scores={fullScores} play={play} />}
+      {fullScores.length > 0 && <ScoreStrip scores={fullScores} />}
 
-      {pending > 0 && (
-        <View className="gap-2" style={{ marginBottom: 20 }}>
-          {pending > 0 && <Quiet icon={CloudUpload} text={`${pending} ${pending === 1 ? 'result' : 'results'} waiting to send`} />}
-        </View>
-      )}
-
-      {catalog.isPending && !downloads.data ? (
-        <View className="gap-6" style={{ paddingTop: 8 }}>
-          {[0, 1, 2].map((i) => (
-            <View key={i} className="flex-row items-center gap-4">
-              <Skeleton width={22} height={22} radius={11} />
-              <Skeleton width="50%" height={20} />
-            </View>
-          ))}
-        </View>
-      ) : catalog.isError && open.length === 0 ? (
-        <ErrorState title="Couldn’t load the tests" message={describeError(catalog.error)} onRetry={() => catalog.refetch()} retrying={catalog.isFetching} />
-      ) : open.length === 0 && locked.length === 0 ? (
-        <EmptyState icon={BookOpen} title="No tests yet" message="Tests appear here one by one as they’re ready." />
-      ) : (
-        <View>
-          {nodes.map((node, i) => (
-            <PathNode
-              key={node.kind === 'test' ? node.test.code : 'fold'}
-              node={node}
-              first={i === 0}
-              last={i === nodes.length - 1 && locked.length === 0}
-              intoLocked={i === nodes.length - 1 && locked.length > 0}
-              startHere={node.kind === 'test' && node.test.code === startHere}
-              refold={unfolded && node.kind === 'test' && node.test.code === foldHead}
-              offline={offline}
-              onToggleFold={() => setUnfolded((u) => !u)}
-            />
-          ))}
-          {soon.length > 0 && <LockedTests tests={soon} first={nodes.length === 0} last={school.length === 0} />}
-          {school.length > 0 && <LockedTests tests={school} first={nodes.length === 0 && soon.length === 0} school />}
-        </View>
-      )}
-    </ScrollView>
+      <View style={{ gap: 12, marginBottom: 14 }}>
+        {tests.length >= SEARCH_FROM && <TextField label="Search the tests" value={query} onChangeText={setQuery} autoCapitalize="none" autoCorrect={false} returnKeyType="search" on="bg" />}
+        <SegmentedControl
+          accessibilityLabel="Which tests to show"
+          value={tab}
+          onChange={choose}
+          options={[
+            { value: 'all', label: 'All', count: all.length || undefined },
+            { value: 'run', label: 'In progress', count: running.length || undefined },
+            { value: 'passed', label: 'Passed', count: passed.length || undefined },
+          ]}
+        />
+        {pending > 0 && (
+          <View className="flex-row items-center gap-2" accessibilityRole="text">
+            <Icon as={CloudUpload} size={17} color={colors.ink3} />
+            <Text variant="subhead" style={{ color: colors.ink2, flex: 1 }}>
+              {pending} {pending === 1 ? 'result' : 'results'} waiting to send to your teachers
+            </Text>
+          </View>
+        )}
+      </View>
+    </View>
   );
-}
 
-/** Folds a run of FOLD_AT or more finished tests (nothing in progress, no update waiting) into one node. */
-function fold(nodes: TestNode[]): Node[] {
-  const out: Node[] = [];
-  let streak: TestNode[] = [];
-  const flush = () => {
-    if (streak.length >= FOLD_AT) out.push({ kind: 'fold', tests: streak });
-    else out.push(...streak);
-    streak = [];
+  const empty = loading ? (
+    <View style={{ gap: GAP }}>
+      {[0, 1].map((i) => (
+        <TestCardSkeleton key={i} />
+      ))}
+    </View>
+  ) : catalog.isError && all.length === 0 ? (
+    <ErrorState title="Couldn’t load the tests" message={describeError(catalog.error)} onRetry={() => catalog.refetch()} retrying={catalog.isFetching} />
+  ) : (
+    <View style={{ paddingTop: 12 }}>
+      <EmptyState icon={BookOpen} {...emptyWords(tab, q ? query.trim() : '')} />
+    </View>
+  );
+
+  const card = (c: Item) => {
+    const name = testName(c.title);
+    return c.kind === 'new' ? (
+      <NewTestCard test={c.test} name={name} line={c.test.published_at ? `Published ${day(c.test.published_at)}` : 'Full Digital SAT'} due={day(due.get(c.code)) || undefined} on={onPhone(c.test, c.code)!} offline={offline} />
+    ) : c.kind === 'locked' ? (
+      <LockedTestCard test={c.test} name={name} />
+    ) : c.kind === 'run' ? (
+      <RunTestCard run={c.run} name={name} line={`Started ${day(c.run.startedAt)}`} due={day(due.get(c.code)) || undefined} modules={c.run.sections.length * 2} progress={progressOf(c.run, c.test)} onDiscard={() => discard(c.code, name)} />
+    ) : (
+      <PassedTestCard code={c.code} name={name} latest={c.latest} line={`Taken ${day(c.latest.finished_at)}${c.attempts > 1 ? `, ${c.attempts} tries` : ''}`} attempts={c.attempts} on={onPhone(c.test, c.code)} offline={offline} />
+    );
   };
-  for (const n of nodes) {
-    if (n.done && !n.run && !n.update) streak.push(n);
-    else {
-      flush();
-      out.push(n);
-    }
-  }
-  flush();
-  return out;
-}
 
-function Quiet({ icon, text }: { icon: typeof CloudUpload; text: string }) {
-  const colors = useColors();
   return (
-    <View className="flex-row items-center gap-2">
-      <Icon as={icon} size={17} color={colors.ink3} />
-      <Text variant="subhead" style={{ color: colors.ink2 }}>
-        {text}
-      </Text>
+    <View className="flex-1 bg-brand">
+      {/* Only the cards on screen are drawn: a full program is fifty of them, each with its picture. */}
+      <FlatList
+        ref={list}
+        // The number of columns can't change under a list: a new one when the phone is turned.
+        key={columns}
+        data={loading ? [] : shown}
+        keyExtractor={(c) => c.code}
+        numColumns={columns}
+        columnWrapperStyle={columns > 1 ? { gap: GAP } : undefined}
+        renderItem={({ item }) => <View style={{ flex: 1, maxWidth: columns > 1 ? cardWidth : undefined, marginBottom: GAP }}>{card(item)}</View>}
+        ListHeaderComponent={header}
+        ListEmptyComponent={empty}
+        className="flex-1"
+        contentInsetAdjustmentBehavior="automatic"
+        contentContainerStyle={{ paddingTop: padTop, paddingBottom: padBottom, paddingHorizontal: 20 }}
+        keyboardDismissMode="on-drag"
+        keyboardShouldPersistTaps="handled"
+        initialNumToRender={3}
+        windowSize={7}
+        onViewableItemsChanged={onViewable}
+        viewabilityConfig={VIEWABLE}
+        // The card to go to isn't measured yet (it is far down): go near it, then to it.
+        onScrollToIndexFailed={({ index, averageItemLength }) => {
+          list.current?.scrollToOffset({ offset: Math.max(0, index * averageItemLength), animated: true });
+          setTimeout(() => list.current?.scrollToIndex({ index, viewOffset: 96, animated: true }), 350);
+        }}
+        refreshControl={
+          <RefreshControl
+            refreshing={pulling}
+            onRefresh={() => {
+              setPulling(true);
+              Promise.all([catalog.refetch(), upload.refetch()]).finally(() => setPulling(false));
+            }}
+            tintColor={colors.ink2}
+            colors={[colors.ink]}
+            progressBackgroundColor={colors.surface}
+          />
+        }
+      />
+
+      {/* The first test still to do, whenever its card is out of view: a pill that goes to it. Clear of the Scan button on the right. */}
+      {next && away && (
+        <View pointerEvents="box-none" style={{ position: 'absolute', left: 20, bottom: padBottom - 76 }}>
+          <Tappable
+            onPress={goToNext}
+            radius={22}
+            surfaceStyle={{ height: 44, flexDirection: 'row', alignItems: 'center', gap: 8, paddingHorizontal: 16, backgroundColor: colors.primary, boxShadow: '0 6px 16px rgba(0,0,0,0.22)' }}
+            accessibilityRole="button"
+            accessibilityLabel={`Your next test: ${testName(next.title)}. Scrolls to it`}>
+            <Icon as={away === 'below' ? ArrowDown : ArrowUp} size={16} strokeWidth={2.5} color={colors.onPrimary} />
+            <Text variant="subhead" weight="bold" style={{ color: colors.onPrimary }}>
+              Your next test: {testName(next.title)}
+            </Text>
+          </Tappable>
+        </View>
+      )}
     </View>
   );
 }
 
-// Both subjects' objects (Advanced sets: these are SAT tests), resting along
-// the screen's right edge, clear of the score, the change and the sparkline.
-// [shape, subject colour, scale, right, top, opacity]: densest at the edge.
-const HERO_OBJECTS: [string, keyof Palette, number, number, number, number][] = [
-  ['pi', 'math', 1.15, -8, 2, 0.5],
-  ['section', 'english', 1, 46, 0, 0.4],
-  ['integral', 'math2', 1.3, 4, 52, 0.42],
-  ['schwa', 'english', 0.9, 66, 48, 0.3],
-  ['theta', 'math', 0.75, 100, 8, 0.16],
-  ['ae', 'english2', 0.8, 50, 100, 0.32],
-  ['root', 'math2', 0.75, 98, 98, 0.16],
-];
+/** How far a test in progress is: the answers given, of the questions its chosen sections have. */
+function progressOf(run: Run, test: CatalogTest | undefined): number {
+  const total = test ? run.sections.reduce((n, s) => n + (s === 'english' ? test.english : test.math), 0) : 0;
+  const answered = Object.keys(run.answers).length;
+  // No counts (the catalog isn't there now): by the module it is in.
+  return total ? answered / total : run.stage / Math.max(1, run.sections.length * 2);
+}
 
-function ScoreHero({ scores, play }: { scores: number[]; play: number }) {
+function emptyWords(tab: Tab, search: string): { title: string; message: string } {
+  if (search) return { title: 'Nothing matches', message: `Nothing here matches “${search}”. Try another name, or another tab.` };
+  if (tab === 'run') return { title: 'Nothing half-finished', message: 'A test you leave part-way waits here, with your place kept.' };
+  if (tab === 'passed') return { title: 'Nothing passed yet', message: 'Your first result will land here.' };
+  return { title: 'No mock tests yet', message: 'Tests appear here one by one as they’re ready.' };
+}
+
+/** The latest full-test score, its change, the best one and the line of them all: one slim row over the cards. */
+function ScoreStrip({ scores }: { scores: number[] }) {
   const colors = useColors();
   const last = scores[scores.length - 1]!;
+  const best = Math.max(...scores);
   const change = scores.length > 1 ? last - scores[scores.length - 2]! : 0;
-  const objects: Thrown[] = HERO_OBJECTS.map(([shape, color, scale, right, top, opacity]) => ({ shape, color: colors[color], scale, right, top, opacity }));
   return (
     <View
-      style={{ marginBottom: 28, minHeight: 140 }}
+      style={{ flexDirection: 'row', alignItems: 'center', gap: 14, paddingHorizontal: 16, paddingVertical: 12, marginBottom: 14, borderRadius: 16, backgroundColor: colors.surface }}
       accessible
-      accessibilityLabel={`Latest full test ${last}${change ? `, ${change > 0 ? 'up' : 'down'} ${Math.abs(change)}` : ''}`}>
-      <View style={{ position: 'absolute', top: 0, bottom: 0, right: -20, width: 170 }}>
-        <ThrownObjects items={objects} play={play} travel={(o) => (o.right ?? 0) + 40} />
-      </View>
-      <Text variant="subhead" style={{ color: colors.ink2 }}>
-        Latest full test
-      </Text>
-      <View className="flex-row items-baseline gap-3">
-        <Text style={{ fontFamily: fonts.extraBold, fontSize: 64, lineHeight: 72, color: colors.ink, fontVariant: ['tabular-nums'] }} maxFontSizeMultiplier={1.2}>
-          {last}
+      accessibilityLabel={`Latest full test ${last}${change ? `, ${change > 0 ? 'up' : 'down'} ${Math.abs(change)}` : ''}${scores.length > 1 ? `. Best ${best}` : ''}`}>
+      <View style={{ flex: 1 }}>
+        <Text variant="caption" weight="bold" style={{ color: colors.ink3 }}>
+          Latest full test
         </Text>
-        {change !== 0 && (
-          <View className="flex-row items-center">
-            <Icon as={change > 0 ? ArrowUp : ArrowDown} size={20} strokeWidth={2.5} color={change > 0 ? colors.good : colors.bad} />
-            <Text style={{ fontFamily: fonts.extraBold, fontSize: 20, color: change > 0 ? colors.good : colors.bad, fontVariant: ['tabular-nums'] }} maxFontSizeMultiplier={1.2}>
-              {Math.abs(change)}
+        <View style={{ flexDirection: 'row', alignItems: 'baseline', gap: 8 }}>
+          <Text maxFontSizeMultiplier={1.2} style={{ fontFamily: fonts.extraBold, fontSize: 32, lineHeight: 38, color: colors.ink, fontVariant: ['tabular-nums'] }}>
+            {last}
+          </Text>
+          {change !== 0 && (
+            <View style={{ flexDirection: 'row', alignItems: 'center' }}>
+              <Icon as={change > 0 ? ArrowUp : ArrowDown} size={15} strokeWidth={2.5} color={change > 0 ? colors.good : colors.bad} />
+              <Text maxFontSizeMultiplier={1.2} style={{ fontFamily: fonts.extraBold, fontSize: 15, color: change > 0 ? colors.good : colors.bad, fontVariant: ['tabular-nums'] }}>
+                {Math.abs(change)}
+              </Text>
+            </View>
+          )}
+          {scores.length > 1 && (
+            <Text variant="footnote" style={{ color: colors.ink2, fontVariant: ['tabular-nums'] }}>
+              best {best}
             </Text>
-          </View>
-        )}
+          )}
+        </View>
       </View>
       {scores.length > 1 && <Sparkline scores={scores} />}
     </View>
@@ -262,296 +360,22 @@ function ScoreHero({ scores, play }: { scores: number[]; play: number }) {
 
 function Sparkline({ scores }: { scores: number[] }) {
   const colors = useColors();
-  const w = 168;
+  const w = 112;
   const h = 34;
   const lo = Math.min(...scores) - 20;
   const hi = Math.max(...scores) + 20;
   const points = scores.map((s, i) => [(i * w) / (scores.length - 1), h - ((s - lo) / (hi - lo)) * h] as const);
   const [lx, ly] = points[points.length - 1]!;
   return (
-    <Svg width={w + 4} height={h + 4} style={{ marginTop: 8, overflow: 'visible' }}>
-      <Polyline
-        points={points.map(([x, y]) => `${x + 2},${y + 2}`).join(' ')}
-        fill="none"
-        stroke={colors.ink3}
-        strokeWidth={1.75}
-        strokeLinejoin="round"
-        strokeLinecap="round"
-      />
+    <Svg width={w + 4} height={h + 4} style={{ overflow: 'visible' }} aria-hidden>
+      <Polyline points={points.map(([x, y]) => `${x + 2},${y + 2}`).join(' ')} fill="none" stroke={colors.ink3} strokeWidth={1.75} strokeLinejoin="round" strokeLinecap="round" />
       <Circle cx={lx + 2} cy={ly + 2} r={3.5} fill={colors.primary} />
     </Svg>
   );
 }
 
-// One stop on the path: the rail through a node, the test, and on the right
-// what matters about it (score, download size, or where you stopped).
-function PathNode({
-  node,
-  first,
-  last,
-  intoLocked,
-  startHere,
-  refold,
-  offline,
-  onToggleFold,
-}: {
-  node: Node;
-  first: boolean;
-  last: boolean;
-  intoLocked: boolean;
-  startHere: boolean;
-  /** The first of the finished tests shown unfolded: it folds them again. */
-  refold: boolean;
-  /** No connection: a test not downloaded can't be. */
-  offline: boolean;
-  onToggleFold: () => void;
-}) {
-  const colors = useColors();
-
-  if (node.kind === 'fold') {
-    const label = testRange(node.tests.map((n) => n.test.title));
-    return (
-      <Row first={first} last={last} intoLocked={intoLocked} dot={<Dot kind="fold" />} onPress={onToggleFold} label={`${label}, ${node.tests.length} done`} expanded={false}>
-        <View className="flex-1 gap-0.5">
-          <Text variant="title3" style={{ color: colors.ink }}>
-            {label}
-          </Text>
-          <Text variant="subhead" style={{ color: colors.ink2 }}>
-            {node.tests.length} done
-          </Text>
-        </View>
-        <Icon as={ChevronDown} size={20} color={colors.ink3} />
-      </Row>
-    );
-  }
-
-  const { test, done, run, update, size, latest } = node;
-  const name = testName(test.title);
-  const score = latest ? (latest.total != null ? String(latest.total) : `${SUBJECT_SHORT[latest.sections[0]!]} ${latest.scores[latest.sections[0]!]?.score}`) : null;
-  const where = run ? `${run.sections.length > 1 ? 'Full test' : SUBJECT_LABEL[run.sections[0]!]} · Part ${run.stage + 1}` : null;
-  const sub = run ? where : update ? 'Update available' : startHere ? 'Start here' : null;
-  const label = [name, run && `in progress, ${where}`, update && 'update available', score && (run ? `last ${score}` : score), size != null && (offline ? 'needs internet' : `download, ${formatBytes(size)}`), startHere && 'start here']
-    .filter(Boolean)
-    .join(', ');
-
-  return (
-    <Row
-      first={first}
-      last={last}
-      intoLocked={intoLocked}
-      dot={<Dot kind={run ? 'run' : update ? (done ? 'updateDone' : 'update') : done ? 'done' : 'open'} />}
-      onPress={() => router.push({ pathname: '/practice/test/[code]', params: { code: test.code } })}
-      label={label}>
-      <View className="flex-1 gap-0.5">
-        <Text variant="title3" style={{ color: colors.ink }}>
-          {name}
-        </Text>
-        {sub && (
-          <View className="flex-row items-center gap-1">
-            {run && <Icon as={ArrowRight} size={15} strokeWidth={2.25} color={colors.accent} />}
-            <Text variant="subhead" style={{ color: run ? colors.accent : update ? colors.watch : colors.ink2 }}>
-              {sub}
-            </Text>
-          </View>
-        )}
-      </View>
-      {refold ? (
-        <Pressable onPress={onToggleFold} hitSlop={12} accessibilityRole="button" accessibilityLabel="Fold finished tests">
-          <Icon as={ChevronUp} size={20} color={colors.ink3} />
-        </Pressable>
-      ) : null}
-      {score && latest?.total != null ? (
-        <Text
-          style={{ fontFamily: run ? fonts.bold : fonts.extraBold, fontSize: run ? 19 : 22, color: run ? colors.ink3 : colors.ink, fontVariant: ['tabular-nums'] }}
-          maxFontSizeMultiplier={1.2}>
-          {score}
-        </Text>
-      ) : score ? (
-        <Text variant="subhead" style={{ color: colors.ink2, fontVariant: ['tabular-nums'] }}>
-          {score}
-        </Text>
-      ) : size != null && offline ? (
-        <View className="flex-row items-center gap-1.5" style={{ opacity: 0.6 }}>
-          <Icon as={WifiOff} size={15} color={colors.ink3} />
-          <Text variant="footnote" style={{ color: colors.ink3 }}>
-            Needs internet
-          </Text>
-        </View>
-      ) : size != null ? (
-        <View className="flex-row items-center gap-1.5">
-          <Icon as={Download} size={18} color={colors.ink2} />
-          <Text variant="subhead" style={{ color: colors.ink2, fontVariant: ['tabular-nums'] }}>
-            {formatBytes(size)}
-          </Text>
-        </View>
-      ) : null}
-    </Row>
-  );
-}
-
-// The tests not open yet: one faded line at the end of the path, opening in
-// place (like the finished tests' fold) to each test with a lock and a green
-// bar of how far its questions have been checked. No number, no way in yet.
-function LockedTests({ tests, first, last = true, school = false }: { tests: CatalogTest[]; first: boolean; /** Nothing follows it on the path. */ last?: boolean; /** For SAT MAKON's own students: locked for a free account, whatever its state. */ school?: boolean }) {
-  const colors = useColors();
-  const [open, setOpen] = useState(false);
-  const label = testRange(tests.map((t) => t.title));
-  return (
-    <>
-      <Pressable
-        onPress={() => setOpen((o) => !o)}
-        accessibilityRole="button"
-        accessibilityLabel={school ? `${label}, for SATMAKON’s students` : `${label}, not open yet`}
-        accessibilityState={{ expanded: open }}
-        style={({ pressed }) => ({ marginHorizontal: -20, paddingHorizontal: 20, backgroundColor: pressed ? colors.surface2 : 'transparent' })}>
-        <View className="flex-row items-stretch gap-4" style={{ minHeight: 60 }}>
-          <Rail top={!first} faded bottom={open || !last} fadedBottom dot={<Dot kind="locked" />} />
-          <View className="flex-1 flex-row items-center gap-3" style={{ opacity: 0.55 }}>
-            <View className="flex-1">
-              <Text variant="callout" style={{ color: colors.ink2 }}>
-                {label}
-              </Text>
-              {school && (
-                <Text variant="caption" weight="medium" style={{ color: colors.ink2 }}>
-                  For SATMAKON’s students: they open when you enrol
-                </Text>
-              )}
-            </View>
-            <Icon as={open ? ChevronUp : ChevronDown} size={20} color={colors.ink3} />
-          </View>
-        </View>
-      </Pressable>
-      {open &&
-        tests.map((t, i) => {
-          const checked = t.questions ? Math.min(1, t.approved / t.questions) : 0;
-          return (
-            <View
-              key={t.code}
-              className="flex-row items-stretch gap-4"
-              style={{ minHeight: 56 }}
-              accessible
-              accessibilityLabel={school ? `${testName(t.title)}, for SATMAKON’s students` : `${testName(t.title)}, not open yet, being checked`}>
-              <Rail top faded bottom={i < tests.length - 1 || !last} fadedBottom dot={<Dot kind="lockedSmall" />} />
-              <View className="flex-1 flex-row items-center gap-3">
-                <Text variant="callout" className="flex-1" style={{ color: colors.ink2 }}>
-                  {testName(t.title)}
-                </Text>
-                <Icon as={Lock} size={15} color={colors.ink3} />
-                {/* How far its questions have been checked; a school's test is simply locked. */}
-                {!school && (
-                  <View style={{ width: 56, height: 6, borderRadius: 3, backgroundColor: colors.track, overflow: 'hidden' }}>
-                    <View style={{ width: `${checked * 100}%`, height: 6, borderRadius: 3, backgroundColor: colors.fillGood }} />
-                  </View>
-                )}
-              </View>
-            </View>
-          );
-        })}
-    </>
-  );
-}
-
-function Row({
-  first,
-  last,
-  intoLocked,
-  dot,
-  onPress,
-  label,
-  expanded,
-  children,
-}: {
-  first: boolean;
-  last: boolean;
-  intoLocked: boolean;
-  dot: ReactNode;
-  onPress: () => void;
-  label: string;
-  expanded?: boolean;
-  children: ReactNode;
-}) {
-  const colors = useColors();
-  return (
-    <Pressable
-      onPress={onPress}
-      accessibilityRole="button"
-      accessibilityLabel={label}
-      accessibilityState={expanded == null ? undefined : { expanded }}
-      style={({ pressed }) => ({ marginHorizontal: -20, paddingHorizontal: 20, backgroundColor: pressed ? colors.surface2 : 'transparent' })}>
-      <View className="flex-row items-stretch gap-4" style={{ minHeight: 68 }}>
-        <Rail top={!first} bottom={!last} fadedBottom={intoLocked} dot={dot} />
-        <View className="flex-1 flex-row items-center gap-3" style={{ paddingVertical: 10 }}>
-          {children}
-        </View>
-      </View>
-    </Pressable>
-  );
-}
-
-// The rail through a node: a segment above, the node, a segment below. The
-// segment into the locked line at the end is faded.
-function Rail({ top, bottom, dot, faded, fadedBottom }: { top: boolean; bottom: boolean; dot: ReactNode; faded?: boolean; fadedBottom?: boolean }) {
-  const colors = useColors();
-  const segment = (on: boolean, dim: boolean) => (
-    <View style={{ flex: 1, width: 2, backgroundColor: on ? colors.lineStrong : 'transparent', opacity: dim ? 0.5 : 1 }} />
-  );
-  return (
-    <View style={{ width: 22, alignItems: 'center' }}>
-      {segment(top, !!faded)}
-      {dot}
-      {segment(bottom, !!fadedBottom)}
-    </View>
-  );
-}
-
-type DotKind = 'done' | 'fold' | 'run' | 'open' | 'update' | 'updateDone' | 'locked' | 'lockedSmall';
-
-function Dot({ kind }: { kind: DotKind }) {
-  const colors = useColors();
-  const base = { width: 22, height: 22, borderRadius: 11, alignItems: 'center', justifyContent: 'center' } as const;
-  switch (kind) {
-    case 'done':
-      return <View style={{ ...base, backgroundColor: colors.primary }} />;
-    case 'fold':
-      return (
-        <View style={{ ...base, width: 26, height: 26, borderRadius: 13, borderWidth: 2, borderColor: colors.primary, backgroundColor: colors.bg }}>
-          <View style={{ width: 16, height: 16, borderRadius: 8, backgroundColor: colors.primary }} />
-        </View>
-      );
-    case 'run':
-      return (
-        <View style={{ ...base, width: 32, height: 32, borderRadius: 16, backgroundColor: colors.accentTint }}>
-          <View style={{ ...base, borderWidth: 3, borderColor: colors.accent, backgroundColor: colors.bg }} />
-        </View>
-      );
-    case 'update':
-      return (
-        <View style={{ ...base, borderWidth: 2, borderColor: colors.watch, backgroundColor: colors.bg }}>
-          <Icon as={RefreshCw} size={11} strokeWidth={2.5} color={colors.watch} />
-        </View>
-      );
-    case 'updateDone':
-      return (
-        <View style={{ ...base, backgroundColor: colors.watch }}>
-          <Icon as={RefreshCw} size={11} strokeWidth={2.5} color={colors.bg} />
-        </View>
-      );
-    case 'lockedSmall':
-      return <View style={{ width: 12, height: 12, borderRadius: 6, borderWidth: 2, borderColor: colors.lineStrong, backgroundColor: colors.bg }} />;
-    case 'locked':
-      return (
-        <View style={{ ...base, borderWidth: 2, borderColor: colors.lineStrong, backgroundColor: colors.bg }}>
-          <Icon as={Lock} size={11} strokeWidth={2.5} color={colors.ink3} />
-        </View>
-      );
-    default:
-      return <View style={{ ...base, borderWidth: 2, borderColor: colors.lineStrong, backgroundColor: colors.bg }} />;
-  }
-}
-
-// The other ways to practise, above the mock tests, two by two as on Home:
-// the question bank, the Training Hall (what the tests marked wrong), the
-// questions parked to ask, and the competitions.
+// The other ways to practise: the question bank, the Training Hall (what the
+// tests marked wrong), the questions parked to ask, and the competitions.
 function MorePractice() {
   const { answered } = useAnswered();
   const { resolved } = useResolved();

@@ -81,6 +81,37 @@ const uz = {
 
   today: 'Bugun',
   tomorrow: 'Ertaga',
+
+  // The teachers' rating and term grades (the API's specs 29 and 30); the page's own words are in ratingWords.ts.
+  ratingTitle: 'Baholar',
+  ratingRow: 'Baholar va imtihon natijalari',
+  ratingIntro: 'O‘qituvchilar farzandingiz darslarini qanday baholagani, oyma-oy, va imtihon natijalari.',
+  retry: 'Qayta urinish',
+
+  // Notifications (the API's spec 39.6).
+  notifications: 'Bildirishnomalar',
+  noNotifications: 'Hozircha bildirishnoma yo‘q',
+  noNotificationsBody: 'Farzandingiz darsga kelmasa yoki kechiksa, baho olsa, imtihon natijasi chiqsa yoki ofis javob bersa, shu yerda ko‘rinadi.',
+  notificationSettings: 'Bildirishnoma sozlamalari',
+  notifyAbout: 'Nimalar haqida xabar berilsin',
+  catAttendance: 'Davomat',
+  catAttendanceAbout: 'Farzandingiz darsga kelmasa yoki kechiksa.',
+  catRating: 'Dars baholari',
+  catRatingAbout: 'O‘qituvchi darsni baholaganda.',
+  catExams: 'Imtihonlar',
+  catExamsAbout: 'Oraliq va yakuniy imtihon natijalari.',
+  catOffice: 'Ofis javoblari',
+  catOfficeAbout: 'Ofis sizning xabaringizga javob berganda.',
+  quietHours: 'Tunda bezovta qilinmasin',
+  quietHoursAbout: 'Soat 22:00 dan 07:00 gacha kelgan xabarlar ertalab ko‘rsatiladi.',
+  pushOfferTitle: 'Bildirishnomalarni yoqing',
+  pushOfferBody: 'Farzandingiz darsga kelmasa, kechiksa yoki baho olsa, darhol xabar beramiz.',
+  pushAllow: 'Yoqish',
+  pushNotNow: 'Hozir emas',
+  pushOn: 'Bildirishnomalar yoqilgan',
+  pushDenied: 'Bildirishnomalar telefon sozlamalarida o‘chirilgan.',
+  pushOpenSettings: 'Telefon sozlamalarini ochish',
+  pushUnavailable: 'Ilovaning bu versiyasi bildirishnoma yubora olmaydi. Ilovani yangilang.',
 };
 
 export type Strings = typeof uz;
@@ -159,6 +190,37 @@ const ru: Strings = {
 
   today: 'Сегодня',
   tomorrow: 'Завтра',
+
+  // The teachers' rating and term grades (the API's specs 29 and 30); the page's own words are in ratingWords.ts.
+  ratingTitle: 'Оценки',
+  ratingRow: 'Оценки и результаты экзаменов',
+  ratingIntro: 'Как учителя оценивают уроки вашего ребёнка, месяц за месяцем, и результаты экзаменов.',
+  retry: 'Повторить',
+
+  // Notifications (the API's spec 39.6).
+  notifications: 'Уведомления',
+  noNotifications: 'Уведомлений пока нет',
+  noNotificationsBody: 'Здесь появится, если ребёнок пропустит урок или опоздает, получит оценку, выйдет результат экзамена или офис ответит вам.',
+  notificationSettings: 'Настройки уведомлений',
+  notifyAbout: 'О чём сообщать',
+  catAttendance: 'Посещаемость',
+  catAttendanceAbout: 'Если ребёнок пропустил урок или опоздал.',
+  catRating: 'Оценки за урок',
+  catRatingAbout: 'Когда учитель оценил урок.',
+  catExams: 'Экзамены',
+  catExamsAbout: 'Результаты промежуточных и итоговых экзаменов.',
+  catOffice: 'Ответы офиса',
+  catOfficeAbout: 'Когда офис ответил на ваше сообщение.',
+  quietHours: 'Не беспокоить ночью',
+  quietHoursAbout: 'Сообщения с 22:00 до 07:00 придут утром.',
+  pushOfferTitle: 'Включите уведомления',
+  pushOfferBody: 'Сразу сообщим, если ребёнок пропустит урок, опоздает или получит оценку.',
+  pushAllow: 'Включить',
+  pushNotNow: 'Не сейчас',
+  pushOn: 'Уведомления включены',
+  pushDenied: 'Уведомления отключены в настройках телефона.',
+  pushOpenSettings: 'Открыть настройки телефона',
+  pushUnavailable: 'Эта версия приложения не может присылать уведомления. Обновите приложение.',
 };
 
 export const STRINGS: Record<Lang, Strings> = { uz, ru };

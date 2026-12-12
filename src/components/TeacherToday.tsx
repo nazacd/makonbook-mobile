@@ -14,6 +14,7 @@ import { Icon } from '@/components/Icon';
 import { Notice } from '@/components/Notice';
 import { EmptyState, ErrorState, Skeleton } from '@/components/States';
 import { Text } from '@/components/Text';
+import { PushOffer } from '@/components/push/PushOffer';
 import { useColors, type Hue, type Palette } from '@/design/colors';
 import * as haptics from '@/design/haptics';
 import { fonts } from '@/design/typography';
@@ -24,6 +25,9 @@ import type { Profile, TeacherLesson } from '@/lib/api/types';
 import { useNow } from '@/lib/clock';
 import { parseClassName, roomNumber, teacherTitle } from '@/lib/groups';
 import { addDays, formatDate, schoolClock, schoolDate } from '@/lib/schedule';
+
+/** The offer to switch notifications on, in a teacher's words. */
+const TEACHER_PUSH = { title: 'Turn on notifications', body: 'Know at once about ratings still due, re-check requests and support requests.', allow: 'Turn on', notNow: 'Not now' };
 
 
 // The server keeps lesson days from 7 days back to 14 ahead.
@@ -102,6 +106,7 @@ export function TeacherToday({ profile }: { profile: Profile }) {
         />
       }>
       <HomeHeader profile={profile} screen="Today" />
+      <PushOffer words={TEACHER_PUSH} />
 
       <ConnectionLine />
 

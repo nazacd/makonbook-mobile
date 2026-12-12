@@ -1,6 +1,7 @@
 import { router, type Href } from 'expo-router';
 import {
   ArrowRight,
+  ChevronRight,
   BookOpenCheck,
   CalendarClock,
   ClipboardCheck,
@@ -32,7 +33,9 @@ import { Chip } from '@/components/Chip';
 import { Icon } from '@/components/Icon';
 import { ProgressBar, ProgressRing } from '@/components/Progress';
 import { Skeleton } from '@/components/States';
+import { CountryFlag } from '@/components/roadmap/Medallion';
 import { Tappable } from '@/components/Tappable';
+import { UniBadge } from '@/components/universities/parts';
 import { Text } from '@/components/Text';
 import { useColors, withAlpha } from '@/design/colors';
 import { fonts } from '@/design/typography';
@@ -242,8 +245,12 @@ function daysUntil(date: string, now: number): number {
   return Math.round((Date.parse(`${date}T00:00:00Z`) - Date.parse(`${schoolDate(now)}T00:00:00Z`)) / 86_400_000);
 }
 
-// The one solid card: the goal, the countdown, and how far the last mock was.
-// The same purple in both themes, so its text is always white.
+// The one solid card: the goal, the countdown, and how far the last mock was
+// (the web's YourSat, piece for piece). The same purple in both themes, so
+// its text is always white. The pencil edits the goal; what is missing
+// (a target, the exam date) is a button of its own; the dream university's
+// crest and row lead to the universities, where the dream is chosen (the
+// web's /dream; the phone has no picker of its own).
 export function YourSat({ goals, latest, now, onEdit }: { goals?: Goals; latest: number | null; now: number; onEdit: () => void }) {
   const id = useId();
   const days = goals?.exam_date ? daysUntil(goals.exam_date, now) : null;
@@ -252,31 +259,25 @@ export function YourSat({ goals, latest, now, onEdit }: { goals?: Goals; latest:
   const range = satRange(dream?.sat);
   const where = dream?.short_name ?? 'your dream';
   const white = '#ffffff';
-  const soft = 'rgba(255,255,255,0.82)';
+  const soft = 'rgba(255,255,255,0.85)';
+  const toDream = () => router.push('/universities');
   const line =
     latest != null && range
       ? latest >= range.p25
         ? `Your last mock, ${latest}, is in ${where}’s admitted range.`
-        : `Last mock ${latest} · ${range.p25 - latest} points to ${where}’s range.`
+        : `Last mock ${latest}, ${range.p25 - latest} points to ${where}’s range.`
       : latest == null
         ? target
           ? `Take your first mock to start the climb to ${target}.`
-          : 'Set a score target and the countdown starts.'
+          : 'Set a score target →'
         : target
           ? latest >= target
             ? `Your last mock, ${latest}, is on target. Keep it there.`
-            : `Last mock ${latest} · ${target - latest} points to go.`
+            : `Last mock ${latest}, ${target - latest} points to go.`
           : `Your last mock: ${latest}.`;
+  const pressed = (on: boolean) => ({ opacity: on ? 0.7 : 1 });
   return (
-    <Tappable
-      onPress={onEdit}
-      radius={20}
-      pressedScale={0.985}
-      rippleColor="rgba(255,255,255,0.18)"
-      surfaceStyle={{ overflow: 'hidden', backgroundColor: '#3e008e' }}
-      accessibilityRole="button"
-      accessibilityLabel={`Your SAT. ${target ? `Aiming at ${target}` : 'No target yet'}. ${days != null && days >= 0 ? `${days} days to go` : 'No exam date'}. ${line}`}
-      accessibilityHint="Opens your SAT goal">
+    <View style={{ borderRadius: 20, borderCurve: 'continuous', overflow: 'hidden', backgroundColor: '#3e008e' }}>
       <Svg pointerEvents="none" width="100%" height="100%" style={{ position: 'absolute' }}>
         <Defs>
           <LinearGradient id={id} x1="0" y1="0" x2="0.6" y2="1">
@@ -288,24 +289,30 @@ export function YourSat({ goals, latest, now, onEdit }: { goals?: Goals; latest:
         <Rect x="0" y="0" width="100%" height="100%" fill={`url(#${id})`} />
       </Svg>
       <View style={{ padding: 18 }}>
-        <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
-          <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
+        <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginBottom: 12 }}>
+          <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }} accessibilityRole="header">
             <View style={{ width: 24, height: 24, borderRadius: 7, alignItems: 'center', justifyContent: 'center', backgroundColor: 'rgba(255,255,255,0.15)', borderWidth: 1, borderColor: 'rgba(255,255,255,0.25)' }}>
-              <Icon as={Target} size={14} color={white} strokeWidth={2.2} />
+              <Icon as={Target} size={13} color={white} strokeWidth={2.2} />
             </View>
             <Text variant="micro" style={{ color: soft }}>
               Your SAT
             </Text>
           </View>
-          <View style={{ width: 32, height: 32, borderRadius: 9, alignItems: 'center', justifyContent: 'center', backgroundColor: 'rgba(255,255,255,0.1)', borderWidth: 1, borderColor: 'rgba(255,255,255,0.25)' }}>
+          <Pressable onPress={onEdit} hitSlop={6} accessibilityRole="button" accessibilityLabel="Edit your SAT goal" style={({ pressed: on }) => ({ width: 32, height: 32, borderRadius: 9, alignItems: 'center', justifyContent: 'center', backgroundColor: on ? 'rgba(255,255,255,0.2)' : 'rgba(255,255,255,0.1)', borderWidth: 1, borderColor: 'rgba(255,255,255,0.25)' })}>
             <Icon as={Pencil} size={14} color={white} />
-          </View>
+          </Pressable>
         </View>
-        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 16, marginTop: 14 }}>
-          <View style={{ width: 60, height: 60, borderRadius: 30, alignItems: 'center', justifyContent: 'center', backgroundColor: white }}>
-            <Icon as={GraduationCap} size={28} color="#3e008e" />
-          </View>
-          <View style={{ flex: 1 }}>
+        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 16 }}>
+          {dream ? (
+            <Pressable onPress={toDream} accessibilityRole="button" accessibilityLabel={`Your dream university: ${dream.name}. Change it`} style={({ pressed: on }) => pressed(on)}>
+              <UniBadge id={dream.id} name={dream.name} logo={dream.logo_url} size={58} />
+            </Pressable>
+          ) : (
+            <View style={{ width: 64, height: 64, borderRadius: 32, alignItems: 'center', justifyContent: 'center', backgroundColor: white }}>
+              <Icon as={GraduationCap} size={28} color="#3e008e" />
+            </View>
+          )}
+          <View style={{ flex: 1, alignItems: 'flex-start' }}>
             <Text variant="micro" style={{ color: 'rgba(255,255,255,0.75)' }}>
               Aiming at
             </Text>
@@ -314,35 +321,67 @@ export function YourSat({ goals, latest, now, onEdit }: { goals?: Goals; latest:
                 {target}
               </Figure>
             ) : (
-              <Text variant="title3" style={{ color: white }}>
-                Not chosen yet
-              </Text>
+              <Pressable onPress={onEdit} hitSlop={8} accessibilityRole="button" accessibilityLabel="No score target yet. Set one" style={({ pressed: on }) => pressed(on)}>
+                <Text weight="bold" style={{ fontSize: 17, lineHeight: 23, color: white }}>
+                  Not chosen yet — set one →
+                </Text>
+              </Pressable>
             )}
             {days != null && days >= 0 ? (
-              <Text variant="subhead" weight="semiBold" style={{ color: 'rgba(255,255,255,0.9)' }}>
-                {days} {days === 1 ? 'day' : 'days'} to go
+              <Text variant="subhead" weight="semiBold" style={{ marginTop: 2, color: 'rgba(255,255,255,0.9)' }}>
+                <Figure size={18} color="rgba(255,255,255,0.9)">
+                  {days}
+                </Figure>{' '}
+                {days === 1 ? 'day' : 'days'} to go
               </Text>
             ) : (
-              <Text variant="subhead" weight="semiBold" style={{ color: soft }}>
-                {target ? 'Add your exam date' : 'Set a target and your exam date'}
-              </Text>
+              <Pressable onPress={onEdit} hitSlop={8} accessibilityRole="button" accessibilityLabel="Set your exam date" style={({ pressed: on }) => ({ marginTop: 6, height: 28, justifyContent: 'center', borderRadius: 14, paddingHorizontal: 12, backgroundColor: on ? 'rgba(0,0,0,0.35)' : 'rgba(0,0,0,0.25)' })}>
+                <Text weight="bold" style={{ fontSize: 12, lineHeight: 16, color: white }}>
+                  + Set exam date
+                </Text>
+              </Pressable>
             )}
           </View>
         </View>
-        {dream && (
-          <View style={{ marginTop: 14, borderRadius: 10, backgroundColor: 'rgba(0,0,0,0.2)', paddingHorizontal: 10, paddingVertical: 8 }}>
-            <Text variant="footnote" weight="semiBold" numberOfLines={1} style={{ color: white }}>
-              {dream.name}
-            </Text>
-          </View>
-        )}
+        <Pressable
+          onPress={toDream}
+          accessibilityRole="button"
+          accessibilityLabel={dream ? `Dream university: ${dream.name}. Change` : 'Choose your dream university'}
+          style={({ pressed: on }) => ({ marginTop: 12, minHeight: 40, flexDirection: 'row', alignItems: 'center', gap: 8, borderRadius: 10, paddingHorizontal: 10, paddingVertical: 8, backgroundColor: on ? 'rgba(0,0,0,0.3)' : 'rgba(0,0,0,0.2)' })}>
+          {dream ? (
+            <>
+              <CountryFlag code={dream.country} size={20} />
+              <Text variant="footnote" weight="semiBold" numberOfLines={1} style={{ flex: 1, color: white }}>
+                {dream.name}
+              </Text>
+              <Text weight="bold" style={{ fontSize: 12, lineHeight: 16, color: 'rgba(255,255,255,0.7)' }}>
+                Change
+              </Text>
+            </>
+          ) : (
+            <>
+              <Text variant="footnote" weight="semiBold" style={{ flex: 1, color: white }}>
+                Choose your dream university
+              </Text>
+              <Icon as={ChevronRight} size={15} color={white} />
+            </>
+          )}
+        </Pressable>
         <View style={{ marginTop: 14, paddingTop: 12, borderTopWidth: 1, borderTopColor: 'rgba(255,255,255,0.2)' }}>
-          <Text variant="footnote" style={{ color: soft }}>
-            {line}
-          </Text>
+          {line === 'Set a score target →' ? (
+            <Pressable onPress={onEdit} hitSlop={8} accessibilityRole="button" accessibilityLabel="Set a score target" style={({ pressed: on }) => [{ alignSelf: 'flex-start' }, pressed(on)]}>
+              <Text variant="footnote" style={{ color: soft }}>
+                {line}
+              </Text>
+            </Pressable>
+          ) : (
+            <Text variant="footnote" style={{ color: soft }}>
+              {line}
+            </Text>
+          )}
         </View>
       </View>
-    </Tappable>
+    </View>
   );
 }
 

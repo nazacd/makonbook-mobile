@@ -8,6 +8,7 @@ import { meQueryKey } from '@/lib/api/queries';
 import { deleteSaved, keepSaved, restoreSaved } from '@/lib/api/saved';
 import { getDeviceId } from './device';
 import { erasePerson } from './erase';
+import { endSession, flushLogouts } from './logouts';
 import { deleteItem, getItem, setItem } from './secure-storage';
 
 const TOKEN_KEY = 'makonbook.session_token';
@@ -59,6 +60,9 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
   useEffect(() => keepSaved(queryClient), [queryClient]);
 
+  // Logouts the server hasn't heard of yet (the phone was offline then).
+  useEffect(() => void flushLogouts(), []);
+
   // Forget the session on this device. Never fails: a broken keychain must not
   // leave someone stuck signed in.
   async function forget() {
@@ -94,10 +98,13 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   }
 
   async function signOut() {
-    // Tell the server, but don't make the person wait on it or fail because
-    // of it: the token is deleted here either way.
-    api.post('/v1/auth/logout').catch(() => {});
+    // The token is deleted here whatever the server says, and the person
+    // doesn't wait on it. The server is told for certain, though: a logout it
+    // never heard of would leave this phone notified for the account
+    // (lib/auth/logouts).
+    const token = await getItem(TOKEN_KEY).catch(() => null);
     await forget();
+    if (token) await endSession(token, '/v1/auth/logout');
   }
 
   async function deleteAccount() {

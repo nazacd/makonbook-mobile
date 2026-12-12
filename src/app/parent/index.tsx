@@ -1,5 +1,5 @@
 import { router } from 'expo-router';
-import { ArrowRight, CalendarClock, CalendarX, Clock, DoorOpen, LogOut, MessageSquareText, Moon, Plus, Smartphone, Sun, User, UserPlus, type LucideIcon } from 'lucide-react-native';
+import { ArrowRight, Bell, BellRing, CalendarClock, CalendarX, Clock, Crown, DoorOpen, LogOut, MessageSquareText, Moon, Plus, Smartphone, Sun, User, UserPlus, type LucideIcon } from 'lucide-react-native';
 import { useState } from 'react';
 import { Pressable, RefreshControl, ScrollView, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -12,6 +12,7 @@ import { Chip } from '@/components/Chip';
 import { SectionHeading } from '@/components/home/launch';
 import { Icon } from '@/components/Icon';
 import { ListRow } from '@/components/ListRow';
+import { PushOffer } from '@/components/push/PushOffer';
 import { LangSwitch } from '@/components/parent/LangSwitch';
 import { ProgressBar } from '@/components/Progress';
 import { Section } from '@/components/Section';
@@ -28,11 +29,12 @@ import { useAppearance } from '@/lib/appearance';
 import { useNow } from '@/lib/clock';
 import { confirm } from '@/lib/confirm';
 import { normalCase, parseClassName, roomNumber } from '@/lib/groups';
-import { useChildAttendance, useChildReports, useChildView } from '@/lib/parent/hooks';
+import { useChildAttendance, useChildNotifications, useChildReports, useChildView } from '@/lib/parent/hooks';
 import { dayIn, describeParentError, weekdaysIn, type Lang, type Strings } from '@/lib/parent/i18n';
 import { useUnseenAnswers } from '@/lib/parent/seen';
 import { useParent, type SavedChild } from '@/lib/parent/session';
 import { nextClass, type Occurrence } from '@/lib/schedule';
+import { useAppConfig } from '@/lib/api/accounts';
 
 // A parent's home: the child, their next class, their classes as cards (who
 // teaches, when, where, and attendance as a figure that opens every lesson),
@@ -48,6 +50,9 @@ export default function ParentHome() {
   const attendance = useChildAttendance(kid);
   const reports = useChildReports(kid);
   const unseen = useUnseenAnswers(kid, reports.data?.reports);
+  // An older server knows neither the list nor the settings: no bell, no row, no request.
+  const serverPushes = useAppConfig().data?.push === true;
+  const unreadCount = useChildNotifications(serverPushes ? kid : undefined).data?.unread ?? 0;
   const now = useNow();
   const [pulling, setPulling] = useState(false);
   const appearance = useAppearance();
@@ -84,8 +89,28 @@ export default function ParentHome() {
               SATMAKON
             </Text>
           </View>
-          <LangSwitch />
+          <View style={{ flexDirection: 'row', alignItems: 'center', gap: 4 }}>
+            {serverPushes && (
+            <Pressable
+              onPress={() => router.push({ pathname: '/parent/notifications', params: { child: String(kid.client_id) } })}
+              hitSlop={4}
+              accessibilityRole="button"
+              accessibilityLabel={unreadCount ? `${t.notifications}, ${unreadCount}` : t.notifications}
+              style={({ pressed }) => ({ width: 44, height: 44, borderRadius: 22, alignItems: 'center', justifyContent: 'center', backgroundColor: pressed ? colors.surface2 : 'transparent' })}>
+              <Icon as={Bell} size={22} color={colors.ink2} />
+              {unreadCount > 0 && (
+                <View style={{ position: 'absolute', top: 5, right: 4, minWidth: 18, height: 18, paddingHorizontal: 4, borderRadius: 9, alignItems: 'center', justifyContent: 'center', backgroundColor: colors.primary, borderWidth: 2, borderColor: colors.bg }}>
+                  <Text allowFontScaling={false} style={{ fontFamily: fonts.extraBold, fontSize: 10, lineHeight: 13, color: colors.onPrimary, fontVariant: ['tabular-nums'] }}>
+                    {unreadCount > 9 ? '9+' : unreadCount}
+                  </Text>
+                </View>
+              )}
+            </Pressable>
+            )}
+            <LangSwitch />
+          </View>
         </View>
+        <PushOffer words={{ title: t.pushOfferTitle, body: t.pushOfferBody, allow: t.pushAllow, notNow: t.pushNotNow }} />
 
         {kids.length > 1 ? (
           <View style={{ gap: 12, marginTop: 6 }}>
@@ -136,12 +161,15 @@ export default function ParentHome() {
         )}
 
         <Section title={t.settings} style={{ marginTop: 10 }}>
+          <ListRow icon={Crown} label={t.ratingRow} onPress={() => router.push({ pathname: '/parent/rating', params: { child: String(kid.client_id) } })} />
           <ListRow
             icon={MessageSquareText}
             label={t.report}
+            separator
             onPress={() => router.push({ pathname: '/parent/report', params: { child: String(kid.client_id) } })}
             accessory={unseen.length > 0 ? <Chip label={t.answer} tone="primary" /> : undefined}
           />
+          {serverPushes && <ListRow icon={BellRing} label={t.notificationSettings} separator onPress={() => router.push({ pathname: '/parent/notification-settings', params: { child: String(kid.client_id) } })} />}
           <ListRow icon={UserPlus} label={t.addChild} separator onPress={() => router.push('/parent/add')} />
           {/* The same setting as the student's Me: saved on the phone, for everyone using it. */}
           <View style={{ padding: 12, borderTopWidth: 1, borderTopColor: colors.line }}>

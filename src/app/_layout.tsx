@@ -16,6 +16,7 @@ import { useEffect, useState, type ReactNode } from 'react';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
 
 import { LaunchScreen, LAUNCH_LOGO } from '@/components/LaunchScreen';
+import { PushGate } from '@/components/push/PushGate';
 import { TextConfigEpoch } from '@/components/Text';
 import { UpdateRequired } from '@/components/UpdateRequired';
 import { placementImages } from '@/data/assetMap';
@@ -77,6 +78,7 @@ export default function RootLayout() {
                 <TextConfigEpoch>
                   <Themed>
                     <RootNavigator fontsReady={fontsLoaded || !!fontError} />
+                    <PushReady fontsReady={fontsLoaded || !!fontError} />
                     <Launch assetsReady={assetsReady && (fontsLoaded || !!fontError)} />
                   </Themed>
                 </TextConfigEpoch>
@@ -87,6 +89,16 @@ export default function RootLayout() {
       </QueryClientProvider>
     </GestureHandlerRootView>
   );
+}
+
+// Push notifications' gate, told when the navigator draws routes (the same
+// condition as RootNavigator's): a tapped notification opens its screen only
+// then. Beside the navigator, so nothing it holds re-renders a screen.
+function PushReady({ fontsReady }: { fontsReady: boolean }) {
+  const { status } = useAuth();
+  const parent = useParent();
+  const start = useStart();
+  return <PushGate ready={status !== 'loading' && parent.ready && start.ready && fontsReady} />;
 }
 
 // Navigation colours, the status bar and the window behind every screen follow

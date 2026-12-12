@@ -106,6 +106,15 @@ export function useReportQuestion() {
   return useMutation({ mutationFn: (body: ReportInput) => api.POST('/v1/practice/reports', { body }) });
 }
 
+/** The same report from a set of bank questions (a practice set, homework, a level check, a competition): the set and the question instead of a test and a place. */
+export type SetReportInput = { assessment: string; id: string; question_id: string; kind: 'question' | 'technical'; reason: ReportReason | null; text: string };
+
+export function useReportSetQuestion() {
+  return useMutation({
+    mutationFn: ({ assessment, ...body }: SetReportInput) => api.POST('/v1/me/assessments/{id}/reports', { params: { path: { id: assessment } }, body }),
+  });
+}
+
 const goalsKey = (person: string) => ['goals', person] as const;
 
 export function useGoals(enabled = true) {

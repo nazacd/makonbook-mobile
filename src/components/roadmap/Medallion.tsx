@@ -5,6 +5,7 @@ import { View } from 'react-native';
 import { Icon } from '@/components/Icon';
 import { Text } from '@/components/Text';
 import { useColors } from '@/design/colors';
+import { FLAGS } from '@/design/flags';
 import { fonts } from '@/design/typography';
 import { apiUrl } from '@/lib/api/client';
 import { initials } from '@/lib/roadmap/journey';
@@ -46,20 +47,32 @@ export function Medallion({ name, size, state, country, current = false, logo = 
   );
 }
 
-/** A country's flag as a round badge, from its two-letter code; a globe when there is none. */
+/**
+ * A country's flag as a round badge, from its two-letter code, as the web
+ * draws it: the flag-icons picture (`design/flags.ts`, made by
+ * scripts/make-flags.mjs) cut to a circle from its middle, with a light ring.
+ * A code the table lacks falls back to the phone's own emoji, made large
+ * enough to cover the circle; no code at all is a globe.
+ */
 export function CountryFlag({ code, size = 28 }: { code: string | null; size?: number }) {
   const colors = useColors();
-  const flag = code && /^[a-z]{2}$/i.test(code) ? String.fromCodePoint(...[...code.toUpperCase()].map((c) => 0x1f1e6 + c.charCodeAt(0) - 65)) : null;
+  const lower = code && /^[a-z]{2}$/i.test(code) ? code.toLowerCase() : null;
+  const picture = lower ? FLAGS[lower] : undefined;
+  const emoji = lower && !picture ? String.fromCodePoint(...[...lower.toUpperCase()].map((c) => 0x1f1e6 + c.charCodeAt(0) - 65)) : null;
+  const ring = Math.max(1.5, Math.round(size / 14));
   return (
-    <View style={{ width: size, height: size, borderRadius: size / 2, alignItems: 'center', justifyContent: 'center', overflow: 'hidden', backgroundColor: flag ? 'rgba(255,255,255,0.14)' : colors.accentTint }} aria-hidden>
-      {flag ? (
-        // The flag is the phone's own emoji, drawn large enough to fill the circle.
-        <Text allowFontScaling={false} style={{ fontSize: size * 0.82, lineHeight: size * 1.08 }}>
-          {flag}
+    <View style={{ width: size, height: size, borderRadius: size / 2, alignItems: 'center', justifyContent: 'center', overflow: 'hidden', backgroundColor: lower ? 'rgba(255,255,255,0.14)' : colors.accentTint }} aria-hidden>
+      {picture ? (
+        <Image source={picture} style={{ width: size, height: size }} contentFit="cover" />
+      ) : emoji ? (
+        // The emoji is a rectangle with margins: drawn half again as large, its middle covers the circle.
+        <Text allowFontScaling={false} style={{ fontSize: size * 1.25, lineHeight: size * 1.5, marginTop: -size * 0.04 }}>
+          {emoji}
         </Text>
       ) : (
         <Icon as={Globe2} size={size * 0.6} color={colors.accent} />
       )}
+      {lower && <View pointerEvents="none" style={{ position: 'absolute', top: 0, left: 0, right: 0, bottom: 0, borderRadius: size / 2, borderWidth: ring, borderColor: 'rgba(255,255,255,0.8)' }} />}
     </View>
   );
 }

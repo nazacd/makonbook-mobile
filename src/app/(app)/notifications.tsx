@@ -1,11 +1,11 @@
 import { router } from 'expo-router';
-import { BookOpenCheck, CheckCheck } from 'lucide-react-native';
+import { Bell, BookOpenCheck, CheckCheck, Crown, Flame, LifeBuoy, ScrollText, Settings2, Swords, Trophy, FileText, UserCheck, type LucideIcon } from 'lucide-react-native';
 import { useState } from 'react';
-import { View } from 'react-native';
+import { Pressable, View } from 'react-native';
 
-import { assignedHref, kindOfSlug } from '@/components/assignments/AssignmentCard';
 import { Button } from '@/components/Button';
 import { Icon } from '@/components/Icon';
+import { PushOffer } from '@/components/push/PushOffer';
 import { SegmentedControl } from '@/components/SegmentedControl';
 import { SheetHeader } from '@/components/SheetHeader';
 import { SheetScroll } from '@/components/SheetScroll';
@@ -13,15 +13,33 @@ import { EmptyState, ErrorState, Skeleton } from '@/components/States';
 import { Tappable } from '@/components/Tappable';
 import { Text } from '@/components/Text';
 import { useColors, withAlpha } from '@/design/colors';
+import { useAppConfig } from '@/lib/api/accounts';
 import { useNotifications, useReadNotifications, type Notification } from '@/lib/api/assignments';
 import { describeError } from '@/lib/api/errors';
+import { useMe } from '@/lib/api/queries';
 import { useNow } from '@/lib/clock';
+import { hrefForLink } from '@/lib/push/route';
 import { relativeDay, schoolClock, schoolDate } from '@/lib/schedule';
 
-// Notifications (a sheet from the bell on Home): new homework, level checks
-// and exams from the teachers (the API's spec 23.5). Opening one marks it
-// read and goes to its list; "Mark all read" clears the rest.
+// Notifications (a sheet from the bell on Home and Today): what happened for
+// the person (the API's spec 23.5): new work from a teacher, a rating, a term
+// exam's time and results, a support lesson, and what the phone was pushed
+// (spec 39). Opening one marks it read and goes to its screen; "Mark all
+// read" clears the rest. The gear leads to what is pushed.
 type Filter = 'all' | 'unread';
+
+/** Each kind's icon, the web's own where it has one; a kind from a newer server gets the bell. */
+const KIND_ICON: Record<string, LucideIcon> = {
+  assignment: BookOpenCheck,
+  rating: Crown,
+  exam: ScrollText,
+  support: LifeBuoy,
+  arena: Swords,
+  practice: FileText,
+  competition: Trophy,
+  reminder: Flame,
+  attendance: UserCheck,
+};
 
 function when(iso: string, now: number): string {
   const t = Date.parse(iso);
@@ -34,16 +52,18 @@ export default function NotificationsSheet() {
   const [filter, setFilter] = useState<Filter>('all');
   const list = useNotifications();
   const read = useReadNotifications();
+  const role = useMe().data?.kind === 'teacher' ? 'teacher' : 'student';
+  const serverPushes = useAppConfig().data?.push === true;
   const unread = list.data?.unread ?? 0;
   const items = (list.data?.items ?? []).filter((n) => filter === 'all' || !n.read_at);
 
-  // A notification's link is a path of the web app; the ones the phone has a screen for open it.
+  // A notification's link is a path of the web app; the ones the phone has a screen for open it (lib/push/route).
   const open = (n: Notification) => {
     if (!n.read_at) read.mutate({ ids: [n.id] });
-    const kind = n.link ? kindOfSlug(n.link.replace(/^\//, '').split(/[/?#]/)[0] ?? '') : null;
-    if (!kind) return;
+    const href = hrefForLink(n.link, role);
+    if (!href) return;
     router.back();
-    router.push(assignedHref(kind));
+    router.push(href);
   };
 
   return (
@@ -51,6 +71,7 @@ export default function NotificationsSheet() {
       <View collapsable={false}>
         <SheetHeader title="Notifications" onClose={() => router.back()} />
         <View style={{ paddingHorizontal: 16, paddingBottom: 10, gap: 10 }}>
+          <PushOffer />
           <SegmentedControl
             accessibilityLabel="Filter notifications"
             value={filter}
@@ -75,7 +96,7 @@ export default function NotificationsSheet() {
           </View>
         ) : items.length === 0 ? (
           <View style={{ paddingTop: 24, paddingHorizontal: 16 }}>
-            <EmptyState picture="emptyNotifications" title={filter === 'unread' ? 'Nothing unread' : 'No notifications yet'} message="New homework, level checks and exams from your teachers show up here." />
+            <EmptyState picture="emptyNotifications" title={filter === 'unread' ? 'Nothing unread' : 'No notifications yet'} message={role === 'teacher' ? 'Ratings due, re-check requests and support requests show up here.' : 'New work from your teachers, exam times and results, and your lessons show up here.'} />
           </View>
         ) : (
           <>
@@ -88,9 +109,9 @@ export default function NotificationsSheet() {
                 style={{ marginBottom: 2 }}
                 accessibilityRole="button"
                 accessibilityLabel={`${n.read_at ? '' : 'Unread. '}${n.title}. ${n.body} ${when(n.created_at, now)}`}
-                accessibilityHint={n.link ? 'Opens it' : n.read_at ? undefined : 'Marks it as read'}>
+                accessibilityHint={hrefForLink(n.link, role) ? 'Opens it' : n.read_at ? undefined : 'Marks it as read'}>
                 <View style={{ width: 36, height: 36, borderRadius: 18, alignItems: 'center', justifyContent: 'center', backgroundColor: colors.accentTint }}>
-                  <Icon as={BookOpenCheck} size={17} color={colors.accent} />
+                  <Icon as={KIND_ICON[n.kind] ?? Bell} size={17} color={colors.accent} />
                 </View>
                 <View style={{ flex: 1 }}>
                   <View style={{ flexDirection: 'row', alignItems: 'baseline', gap: 8 }}>
@@ -116,6 +137,24 @@ export default function NotificationsSheet() {
               </View>
             )}
           </>
+        )}
+        {serverPushes && (
+        <View style={{ alignItems: 'center', paddingTop: 6 }}>
+          <Pressable
+            onPress={() => {
+              router.back();
+              router.push('/notification-settings');
+            }}
+            hitSlop={6}
+            accessibilityRole="button"
+            accessibilityLabel="Notification settings"
+            style={({ pressed }) => ({ minHeight: 44, flexDirection: 'row', alignItems: 'center', gap: 8, paddingHorizontal: 14, borderRadius: 22, backgroundColor: pressed ? colors.surface2 : 'transparent' })}>
+            <Icon as={Settings2} size={17} color={colors.ink2} />
+            <Text variant="footnote" weight="bold" style={{ color: colors.ink2 }}>
+              What you’re notified about
+            </Text>
+          </Pressable>
+        </View>
         )}
       </SheetScroll>
     </View>

@@ -108,3 +108,24 @@ export const achievementFrames = {
 } as const;
 
 export const achievementPit = require('../../assets/images/achievements/pit.webp');
+
+// A mock test's cover (the web's public/covers: SATMAKON's own pictures). A
+// test keeps its picture, the same one as on the web (lib/practice/covers).
+export const testCovers = [
+  require('../../assets/images/covers/test-1.webp'),
+  require('../../assets/images/covers/test-2.webp'),
+  require('../../assets/images/covers/test-3.webp'),
+  require('../../assets/images/covers/test-4.webp'),
+  require('../../assets/images/covers/test-5.webp'),
+  require('../../assets/images/covers/test-6.webp'),
+  require('../../assets/images/covers/test-7.webp'),
+  require('../../assets/images/covers/test-8.webp'),
+] as const;
+
+/** The covers of work from a teacher, by its kind. */
+export const assignmentCovers = {
+  homework: require('../../assets/images/covers/homework.webp'),
+  level_check: require('../../assets/images/covers/level_check.webp'),
+  exam: require('../../assets/images/covers/exam.webp'),
+} as const;
+

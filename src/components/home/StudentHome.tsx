@@ -9,6 +9,7 @@ import { useTabBottomPadding, useTabTopPadding } from '@/components/shell/AppTab
 import { Icon } from '@/components/Icon';
 import { Text } from '@/components/Text';
 import { SECTIONS } from '@/components/shell/sections';
+import { PushOffer } from '@/components/push/PushOffer';
 import { useColors } from '@/design/colors';
 import { isDue, useMyAssignments } from '@/lib/api/assignments';
 import { useMyAttendance } from '@/lib/api/attendance';
@@ -220,6 +221,8 @@ export function StudentHome({ profile }: { profile: Profile }) {
       refreshControl={<RefreshControl refreshing={pulling} onRefresh={refresh} tintColor={colors.ink2} colors={[colors.accent]} progressBackgroundColor={colors.surface} />}>
       <StudentHeader profile={profile} level={g ? `Level ${g.level} · ${g.level_title}` : undefined} streak={g?.streak.current} atRisk={g?.streak.at_risk} />
       <ConnectionLine />
+      {/* Offered once someone is signed in, never at launch; "Not now" puts it away (lib/push/permission). */}
+      <PushOffer />
       <MakoLine mood={mood} />
       {shown.map((k) => (
         <Fragment key={k}>

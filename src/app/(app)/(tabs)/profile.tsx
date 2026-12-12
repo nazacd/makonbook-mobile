@@ -1,5 +1,5 @@
 import { router } from 'expo-router';
-import { Armchair, AtSign, CalendarDays, Camera, KeyRound, LogOut, Mail, Medal, Moon, Palette, Phone, Share2, ShieldAlert, SlidersHorizontal, Smartphone, Sun, Target, Trash2, UserRound, Users, Volume2, VolumeX } from 'lucide-react-native';
+import { Armchair, AtSign, BellRing, CalendarDays, Camera, KeyRound, LogOut, Mail, Medal, Moon, Palette, Phone, Share2, ShieldAlert, SlidersHorizontal, Smartphone, Sun, Target, Trash2, UserRound, Users, Volume2, VolumeX } from 'lucide-react-native';
 import { Pressable, ScrollView, Share, View } from 'react-native';
 
 import { Avatar } from '@/components/Avatar';
@@ -15,7 +15,7 @@ import { Text } from '@/components/Text';
 import { Toggle } from '@/components/Toggle';
 import { useColors } from '@/design/colors';
 import { fonts } from '@/design/typography';
-import { canDeleteAccount, formatUzPhone } from '@/lib/api/accounts';
+import { canDeleteAccount, formatUzPhone, useAppConfig } from '@/lib/api/accounts';
 import { apiUrl } from '@/lib/api/client';
 import { useGamification } from '@/lib/api/gamification';
 import { useGoals } from '@/lib/api/learning';
@@ -56,6 +56,7 @@ export default function ProfileTab() {
 
 function ProfileScreen({ profile }: { profile: Profile }) {
   const colors = useColors();
+  const serverPushes = useAppConfig().data?.push === true;
   const { signOut } = useAuth();
   const appearance = useAppearance();
   const student = profile.kind === 'student';
@@ -156,6 +157,8 @@ function ProfileScreen({ profile }: { profile: Profile }) {
             ]}
           />
         </View>
+        {/* Only where the server sends pushes: an older one has nothing to set. */}
+        {serverPushes && <ListRow icon={BellRing} label="Notifications" subtitle="What you’re told about when the app is closed." separator onPress={() => router.push('/notification-settings')} />}
         {canPlaySounds() && <SoundsRow />}
         {__DEV__ && <ListRow icon={Palette} label="Design kit" separator onPress={() => router.push('/kit')} />}
       </Section>

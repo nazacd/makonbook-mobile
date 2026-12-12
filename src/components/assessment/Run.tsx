@@ -12,6 +12,7 @@ import { Icon } from '@/components/Icon';
 import { Notice } from '@/components/Notice';
 import { RichContent } from '@/components/practice/RichContent';
 import { FixedTextScale, Text } from '@/components/Text';
+import { MakoRow } from '@/components/tutor/MakoRow';
 import { useColors } from '@/design/colors';
 import * as haptics from '@/design/haptics';
 import { ApiError } from '@/lib/api/client';
@@ -296,6 +297,8 @@ export function Run({ a, skew }: { a: Assessment; /** How far this phone's clock
                     )}
                   </View>
                 )}
+                {/* Mako the tutor (the API's spec 34): hints and a way through, the answer held back while the work is open. Not in a competition. */}
+                {!a.competition && <MakoRow key={q.id} target={{ questionId: q.id, assessmentId: a.id, letters: q.choices ? Object.keys(q.choices) : [], counted: a.kind === 'homework' || a.kind === 'level_check' }} remix={false} />}
                 {(submit.isError || checkError != null) && <Notice tone="error" message={describeError(submit.isError ? submit.error : checkError)} />}
               </ScrollView>
             )}

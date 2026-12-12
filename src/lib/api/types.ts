@@ -16,8 +16,19 @@ export type Weekday = Slot['weekdays'][number];
 export type LoginResponse = Schemas['LoginResponse'];
 export type AppConfig = Schemas['AppConfig'];
 
-/** Every code the server can answer with: the contract's list, and two it sends that the list lacks. */
-export type ServerErrorCode = components['schemas']['Error']['error']['code'] | 'invalid_room_item' | 'room_item_locked';
+/** Every code the server can answer with: the contract's list, and those it sends that the list lacks (the web's client reads a code as any string; here each is named, so a screen can branch on it). */
+export type ServerErrorCode =
+  | components['schemas']['Error']['error']['code']
+  | 'invalid_room_item'
+  | 'room_item_locked'
+  // Term exams, the teachers' rating, support lessons (the API's specs 29, 35, 36).
+  | 'appeal_answered' | 'appeal_closed' | 'exam_not_over' | 'exam_not_published' | 'exam_published' | 'invalid_exam'
+  | 'not_lesson_day' | 'rating_closed'
+  | 'invalid_support' | 'not_support_teacher' | 'support_clash' | 'support_closed' | 'support_requested' | 'support_too_late' | 'support_too_many'
+  // The Arena (spec 32) and its moderation (33).
+  | 'already_answered' | 'blocked' | 'cup_full' | 'cup_started' | 'in_match' | 'invalid_arena' | 'muted' | 'no_cup' | 'no_questions' | 'no_room'
+  | 'not_accepting' | 'not_cup_creator' | 'not_friends' | 'not_judged' | 'not_your_match' | 'question_closed' | 'slow_down' | 'too_many_cups' | 'wrong_password'
+  | 'name_not_allowed' | 'phone_required';
 
 /** Server codes, plus what can go wrong before a response arrives. */
 export type ErrorCode = ServerErrorCode | 'network' | 'timeout' | 'unknown';

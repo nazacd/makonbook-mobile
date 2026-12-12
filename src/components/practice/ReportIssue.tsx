@@ -14,14 +14,17 @@ import { TextField } from '@/components/TextField';
 import { useColors } from '@/design/colors';
 import * as haptics from '@/design/haptics';
 import { describeError } from '@/lib/api/errors';
-import { REPORT_REASONS, useReportQuestion, type ReportReason } from '@/lib/api/learning';
+import { REPORT_REASONS, useReportQuestion, useReportSetQuestion, type ReportReason } from '@/lib/api/learning';
 import type { Subject } from '@/lib/practice/types';
 
-// "Report an issue" on a question of a mock test (the API's
-// `POST /v1/practice/reports`): what looks wrong, as chips, and a note. It goes
-// to the people who keep the bank; the student's answer and score don't change.
+// "Report an issue" on a question: what looks wrong, as chips, and a note. It
+// goes to the people who keep the bank; the student's answer and score don't
+// change. A mock test's question is named by its test and place (the API's
+// `POST /v1/practice/reports`); a question of a set from the bank (a practice
+// set, homework, a level check, a competition) by the set it was in
+// (`POST /v1/me/assessments/{id}/reports`).
 
-export type QuestionRef = { code: string; version: number; subject: Subject; module: number; position: number; id: string };
+export type QuestionRef = { code: string; version: number; subject: Subject; module: number; position: number; id: string } | { assessment: string; id: string };
 
 export function ReportIssue({ question }: { question: QuestionRef }) {
   const colors = useColors();
@@ -51,23 +54,25 @@ export function ReportIssue({ question }: { question: QuestionRef }) {
 function ReportSheet({ question, onClose, onSent }: { question: QuestionRef; onClose: () => void; onSent: () => void }) {
   const colors = useColors();
   const insets = useSafeAreaInsets();
-  const report = useReportQuestion();
+  const ofTest = useReportQuestion();
+  const ofSet = useReportSetQuestion();
+  const report = 'assessment' in question ? ofSet : ofTest;
   const [reason, setReason] = useState<ReportReason | null>(null);
   const [text, setText] = useState('');
   // The report's own id: sending twice (a retry) is one report.
   const [id] = useState(() => Crypto.randomUUID());
+  const sent = {
+    onSuccess: () => {
+      haptics.success();
+      onSent();
+      onClose();
+    },
+    onError: () => haptics.error(),
+  };
   const send = () =>
-    report.mutate(
-      { id, kind: 'question', test: question.code, version: question.version, subject: question.subject, module: question.module as 1 | 2, position: question.position, question_id: question.id, reason, text: text.trim() },
-      {
-        onSuccess: () => {
-          haptics.success();
-          onSent();
-          onClose();
-        },
-        onError: () => haptics.error(),
-      },
-    );
+    'assessment' in question
+      ? ofSet.mutate({ assessment: question.assessment, id, question_id: question.id, kind: 'question', reason, text: text.trim() }, sent)
+      : ofTest.mutate({ id, kind: 'question', test: question.code, version: question.version, subject: question.subject, module: question.module as 1 | 2, position: question.position, question_id: question.id, reason, text: text.trim() }, sent);
   return (
     <ModalSheet onClose={onClose}>
       <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={{ paddingHorizontal: 20, paddingTop: 10, paddingBottom: insets.bottom + 20, gap: 14 }}>

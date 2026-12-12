@@ -12,6 +12,7 @@ import { RichContent } from '@/components/practice/RichContent';
 import { ProgressBar } from '@/components/Progress';
 import { Text } from '@/components/Text';
 import { AskLater } from '@/components/training/AskLater';
+import { MakoRow } from '@/components/tutor/MakoRow';
 import { useColors } from '@/design/colors';
 import { correctRate, useQuestionStats } from '@/lib/api/learning';
 import { useMe } from '@/lib/api/queries';
@@ -122,6 +123,9 @@ export default function PracticeReviewScreen() {
           </Text>
           <RichContent text={q.explanation} images={pkg.data.images} fontSize={16} color={colors.ink} />
         </View>
+
+        {/* Mako the tutor: explain it, why this choice, solve it together, or a new question like it (not one with a figure). */}
+        {student && <MakoRow key={q.id} target={{ questionId: q.id, picked: given ?? undefined, letters: q.choices ? Object.keys(q.choices) : [] }} remix={q.figures.length === 0} />}
 
         {/* What to do about it: bring it to class, or say something is wrong with the question. */}
         {student && (

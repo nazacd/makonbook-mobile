@@ -1,5 +1,5 @@
 import type { Href } from 'expo-router';
-import { Armchair, Bell, BookOpenText, Bookmark, CalendarDays, ClipboardCheck, ClipboardList, Dumbbell, FileText, GraduationCap, Landmark, LibraryBig, LineChart, Map, Medal, NotebookPen, Palette, ScanLine, Target, Trophy, UserRound, UsersRound, Zap, type LucideIcon } from 'lucide-react-native';
+import { Armchair, Bell, BookOpenText, Bookmark, CalendarDays, ClipboardCheck, ClipboardList, Crown, Dumbbell, FileText, GraduationCap, Landmark, LibraryBig, LifeBuoy, LineChart, Map, Medal, NotebookPen, Palette, ScanLine, ScrollText, Swords, Target, Trophy, UserRound, UsersRound, Zap, type LucideIcon } from 'lucide-react-native';
 
 import type { Hue } from '@/design/colors';
 import type { Profile } from '@/lib/api/types';
@@ -25,6 +25,10 @@ const S = {
   homework: { key: 'homework', label: 'Homework', icon: NotebookPen, hue: 'blue', href: '/assigned/homework' },
   levelChecks: { key: 'level-checks', label: 'Level checks', icon: LineChart, hue: 'violet', href: '/assigned/level-checks' },
   exams: { key: 'exams', label: 'Exams', icon: GraduationCap, hue: 'orange', href: '/assigned/exams' },
+  // The school's own exams on paper (the API's spec 35), not the mock tests a teacher sets as "Exams" above.
+  support: { key: 'support', label: 'Support lessons', icon: LifeBuoy, hue: 'teal', href: '/support' },
+  rating: { key: 'rating', label: 'Rating', icon: Crown, hue: 'amber', href: '/rating' },
+  termExams: { key: 'term-exams', label: 'Mid-term & final', icon: ScrollText, hue: 'accent', href: '/term-exams' },
   tests: { key: 'tests', label: 'Mock tests', icon: FileText, hue: 'slate', href: '/practice', tab: true },
   bank: { key: 'bank', label: 'Question bank', icon: Zap, hue: 'primary', href: '/bank' },
   training: { key: 'training', label: 'Training Hall', icon: Dumbbell, hue: 'amber', href: '/training' },
@@ -33,6 +37,7 @@ const S = {
   universities: { key: 'universities', label: 'Universities', icon: Landmark, hue: 'blue', href: '/universities' },
   library: { key: 'library', label: 'Library', icon: LibraryBig, hue: 'amber', href: '/library' },
   competitions: { key: 'competitions', label: 'Competitions', icon: Trophy, hue: 'pink', href: '/competitions' },
+  arena: { key: 'arena', label: 'Arena', icon: Swords, hue: 'violet', href: '/arena' },
   progress: { key: 'progress', label: 'Progress', icon: Medal, hue: 'accent', href: '/progress' },
   room: { key: 'room', label: 'Mako’s room', icon: Armchair, hue: 'violet', href: '/room' },
   sat: { key: 'sat', label: 'Your SAT', icon: Target, hue: 'teal', href: '/goals' },
@@ -50,15 +55,16 @@ export const SECTIONS: Record<keyof typeof S, Section> = S;
 export function sectionsFor(me: Profile): SectionGroup[] {
   if (me.kind === 'teacher')
     return [
-      { title: 'Teach', sections: [S.today, S.assign, S.groups] },
-      { title: 'More', sections: [S.competitions, S.library, S.universities] },
+      // Support lessons only for the teachers the office made support teachers.
+      { title: 'Teach', sections: [S.today, S.assign, S.groups, S.rating, ...(me.support ? [S.support] : [])] },
+      { title: 'More', sections: [S.arena, S.competitions, S.library, S.universities] },
     ];
   // In a group: work from teachers, classes and a code to scan.
   const enrolled = me.kind === 'student' && me.status !== 'registered';
   return [
-    { title: 'Study & practice', sections: [S.roadmaps, ...(enrolled ? [S.homework, S.levelChecks, S.exams] : []), S.tests, S.bank, S.training, S.problems, S.words, S.library, S.universities] },
-    { title: 'Compete', sections: [S.competitions] },
-    { title: 'You', sections: [S.progress, S.room, S.sat, ...(enrolled ? [S.classes, S.scan] : [])] },
+    { title: 'Study & practice', sections: [S.roadmaps, ...(enrolled ? [S.homework, S.levelChecks, S.exams, S.termExams, S.support] : []), S.tests, S.bank, S.training, S.problems, S.words, S.library, S.universities] },
+    { title: 'Compete', sections: [S.arena, S.competitions] },
+    { title: 'You', sections: [S.progress, S.room, S.sat, ...(enrolled ? [S.rating, S.classes, S.scan] : [])] },
   ];
 }
 
@@ -68,7 +74,7 @@ export type SectionLink = { label: string; icon: LucideIcon; href: Href; tab?: b
 export function linksFor(me: Profile): SectionLink[] {
   return [
     { label: me.kind === 'teacher' ? 'More' : 'Profile', icon: UserRound, href: '/profile', tab: true },
-    ...(me.kind === 'student' ? [{ label: 'Notifications', icon: Bell, href: '/notifications' as const }] : []),
+    { label: 'Notifications', icon: Bell, href: '/notifications' as const },
     { label: 'Level Check', icon: ClipboardCheck, href: '/level-check' },
     ...(__DEV__ ? [{ label: 'Design kit', icon: Palette, href: '/kit' as const }] : []),
   ];

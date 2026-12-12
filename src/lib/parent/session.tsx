@@ -3,6 +3,7 @@ import { createContext, use, useEffect, useRef, useState, type ReactNode } from 
 
 import { ApiError, requestAs } from '@/lib/api/client';
 import { getDeviceId } from '@/lib/auth/device';
+import { endSession } from '@/lib/auth/logouts';
 import { deleteItem, getItem, setItem } from '@/lib/auth/secure-storage';
 import { STRINGS, type Lang, type Strings } from './i18n';
 import type { ParentChild } from './types';
@@ -19,7 +20,7 @@ export type SavedChild = ParentChild & { token: string };
 
 export class TooManyChildrenError extends Error {}
 
-type Method = 'GET' | 'POST';
+type Method = 'GET' | 'POST' | 'PUT' | 'DELETE';
 
 type ParentContextValue = {
   /** False until the saved children and language are read at launch. */
@@ -93,7 +94,7 @@ export function ParentProvider({ children }: { children: ReactNode }) {
       throw new TooManyChildrenError();
     }
     // The same child again: the new session replaces the old one.
-    if (old) requestAs(old.token, 'POST', '/v1/parent/logout').catch(() => {});
+    if (old) void endSession(old.token, '/v1/parent/logout');
     await commit(old ? saved.current.map((k) => (k.client_id === kid.client_id ? kid : k)) : [...saved.current, kid]);
     setSelectedId(kid.client_id);
     return kid;
@@ -106,8 +107,10 @@ export function ParentProvider({ children }: { children: ReactNode }) {
 
   async function removeChild(clientId: number) {
     const kid = saved.current.find((k) => k.client_id === clientId);
-    // Tell the server, but never wait on it: the token is deleted here either way.
-    if (kid) requestAs(kid.token, 'POST', '/v1/parent/logout').catch(() => {});
+    // The token is deleted here either way, and nobody waits on the server;
+    // it is told for certain, though, or this phone would keep getting the
+    // child's notifications (lib/auth/logouts).
+    if (kid) void endSession(kid.token, '/v1/parent/logout');
     await forget(clientId);
   }
 

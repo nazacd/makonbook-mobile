@@ -87,6 +87,13 @@
           "recordAudioAndroid": false,
           "enableBackgroundPlayback": false
         }
+      ],
+      [
+        "expo-notifications",
+        {
+          "color": "#3E008E",
+          "defaultChannel": "general"
+        }
       ]
     ],
     "experiments": {
