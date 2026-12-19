@@ -23,11 +23,11 @@ import { isConverted, prewarm, texStats, type TexJob } from '@/lib/tex/engine';
 // practice. A strip of the parts at the top, Back and Next at the bottom;
 // the hub (Start) is the screen under this one.
 //
-// A step's formulas are converted before they are drawn, a block at a time
-// from the top (lib/tex/engine `prewarm`, in slices that leave the screen
-// free), so the first blocks show at once and the rest follow; then the next
-// part's are converted while the student reads, and the cache keeps every
-// one, so going back and forth is immediate.
+// A step is drawn a block at a time from the top, each block's formulas
+// converted just before (lib/tex/engine `prewarm`, in slices that leave the
+// screen free), so the first blocks show at once and the rest follow a frame
+// apart; then the next part's are converted while the student reads, and the
+// cache keeps every one, so going back and forth only draws.
 
 export default function FoundationLessonPart() {
   const colors = useColors();
@@ -161,12 +161,19 @@ function Strip({ d, part, go }: { d: LessonDetail; part: Part; go: (p: Part | 's
 
 const GroupView = memo(BlockGroupView);
 
-/** How many of a step's groups have their formulas ready (all of them on a second visit), counting up as they are converted. */
+/** Blocks drawn in the first frame; the rest follow a block a frame, so the screen answers at once. */
+const FIRST = 2;
+
+/**
+ * How many of a step's groups are drawn, counting up: each group's formulas
+ * are converted first (instantly when the cache has them, as on a second
+ * visit), then it is drawn, a group a frame.
+ */
 function useReady(key: string, jobs: TexJob[][], after: TexJob[]) {
   const theme = useScheme();
   const leading = (() => {
     let n = 0;
-    while (n < jobs.length && jobs[n]!.every((j) => isConverted(j))) n++;
+    while (n < Math.min(FIRST, jobs.length) && jobs[n]!.every((j) => isConverted(j))) n++;
     return n;
   })();
   const [state, setState] = useState({ key, n: leading });
@@ -180,8 +187,11 @@ function useReady(key: string, jobs: TexJob[][], after: TexJob[]) {
         if (!live) return;
         if (i === 0 && __DEV__) console.log(`[foundation] ${key}: first block ready in ${Date.now() - t0} ms`);
         setState((s) => (s.key === key && s.n > i + 1 ? s : { key, n: i + 1 }));
+        // The next group is drawn in the next frame.
+        await new Promise((r) => setTimeout(r, 0));
+        if (!live) return;
       }
-      if (__DEV__) console.log(`[foundation] ${key}: ${jobs.flat().length} formulas ready in ${Date.now() - t0} ms`, texStats());
+      if (__DEV__) console.log(`[foundation] ${key}: ${jobs.flat().length} formulas drawn in ${Date.now() - t0} ms`, texStats());
       // The next part's, while this one is read.
       await prewarm(after, theme);
     })();
@@ -209,9 +219,11 @@ function Step({ d, n, next }: { d: LessonDetail; n: number; next: Part | null })
           <Rich text={title} size={19} bold />
         </View>
       </View>
-      {groups.slice(0, ready).map((g, i) => (
-        <GroupView key={i} g={g} />
-      ))}
+      <View testID="step-blocks" style={{ gap: 18 }}>
+        {groups.slice(0, ready).map((g, i) => (
+          <GroupView key={i} g={g} />
+        ))}
+      </View>
       {ready < groups.length && (
         <View accessibilityRole="progressbar" accessibilityLabel="Preparing the step" style={{ alignItems: 'center', paddingVertical: 24 }}>
           <ActivityIndicator color={colors.accent} />

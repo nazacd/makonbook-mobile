@@ -110,9 +110,13 @@ export const Rich = memo(function Rich({ text, big = false, size = BODY, color, 
   list.forEach((p, i) => {
     const heavy = bold || p.bold;
     const style = { fontSize: size, lineHeight, color: ink, fontFamily: heavy ? fonts.bold : fonts.medium };
+    const prev = list[i - 1];
+    const next = list[i + 1];
     if (p.kind === 'text') {
+      // After an inline formula the space is the formula's margin, so a line never starts with a blank.
+      const text = prev?.kind === 'math' && !prev.display ? p.text.replace(/^\s+/, '') : p.text;
       // Each word with the space after it, so lines can break between words.
-      (p.text.match(/\S+\s*|\s+/g) ?? []).forEach((w, k) =>
+      (text.match(/\S+\s*|\s+/g) ?? []).forEach((w, k) =>
         line.push(
           <Text key={`${i}-${k}`} style={style}>
             {w}
@@ -127,16 +131,12 @@ export const Rich = memo(function Rich({ text, big = false, size = BODY, color, 
         </View>,
       );
     } else {
-      // The formula, with the punctuation after it kept on its line.
+      // The formula, with the punctuation after it kept on its line, and a space's width after it when the text has one.
+      const spaced = next?.kind === 'text' && /^\s/.test(next.text);
       line.push(
-        <View key={i} style={{ flexDirection: 'row', alignItems: 'center', minHeight: lineHeight, marginRight: 3 }}>
+        <View key={i} style={{ flexDirection: 'row', alignItems: 'center', minHeight: lineHeight, marginRight: spaced ? Math.round(size * 0.28) : 1 }}>
           <TexSvg tex={big ? shown(p.tex) : p.tex} fontSize={big ? size + 1 : size} color={ink} />
-          {p.tail ? (
-            <Text style={style}>
-              {p.tail}
-              {' '}
-            </Text>
-          ) : null}
+          {p.tail ? <Text style={style}>{p.tail}</Text> : null}
         </View>,
       );
     }
