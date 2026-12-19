@@ -15,11 +15,13 @@ import { Text } from '@/components/Text';
 import { useColors } from '@/design/colors';
 import { isDue, KIND, useMyAssignments, type AssignmentKind } from '@/lib/api/assignments';
 import { useMe } from '@/lib/api/queries';
-import { useRoadmaps } from '@/lib/api/roadmaps';
 import { useNow } from '@/lib/clock';
+import { summarize, useCourses } from '@/lib/roadmap/courses';
 
 // Learn: the student's roadmaps (a free account that hasn't answered the
-// questions yet is offered them first: they build its roadmap), what the
+// questions yet is offered them first: they build its roadmap; the new
+// Foundation Math course stands in the old Foundation roadmap's card while it
+// is on: lib/roadmap/courses), what the
 // teachers set (homework, level checks, exams), and, as their milestones
 // arrive, the library and universities.
 
@@ -35,7 +37,7 @@ export default function LearnTab() {
   const student = me?.kind === 'student';
   const free = student && me.status === 'registered';
   const needsOnboarding = free && me.onboarded === false;
-  const roadmaps = useRoadmaps(student && !needsOnboarding);
+  const roadmaps = useCourses(student && !needsOnboarding);
   const padBottom = useTabBottomPadding(96);
   const padTop = useTabTopPadding(16);
 
@@ -80,8 +82,8 @@ export default function LearnTab() {
             </Text>
           ) : (
             <>
-              {roadmaps.data!.map((r) => (
-                <RoadmapCard key={r.id} r={r} />
+              {roadmaps.data!.map((c) => (
+                <RoadmapCard key={c.id} c={summarize(c)} />
               ))}
               {free && <Button label="Answer the questions again" variant="plain" onPress={() => router.push('/onboarding')} accessibilityHint="For a different level or subject. Your progress stays." />}
             </>

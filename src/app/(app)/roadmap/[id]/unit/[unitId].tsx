@@ -1,4 +1,4 @@
-import { router, Stack, useLocalSearchParams } from 'expo-router';
+import { Redirect, router, Stack, useLocalSearchParams } from 'expo-router';
 import { Check, ChevronRight, Clock, Lock, MapPin, PlayCircle } from 'lucide-react-native';
 import { ScrollView, View } from 'react-native';
 
@@ -13,9 +13,11 @@ import { Text } from '@/components/Text';
 import { useColors } from '@/design/colors';
 import { describeError } from '@/lib/api/errors';
 import { useRoadmap, type RoadmapLesson } from '@/lib/api/roadmaps';
+import { useOldFoundation } from '@/lib/roadmap/courses';
 
 // A stop on the journey (a unit): its university and the lessons there, in
-// order, each with its level check and homework progress.
+// order, each with its level check and homework progress. The old Foundation
+// roadmap's stops lead to the new course while it is on.
 export default function RoadmapUnitScreen() {
   const colors = useColors();
   const { id, unitId } = useLocalSearchParams<{ id: string; unitId: string }>();
@@ -25,6 +27,8 @@ export default function RoadmapUnitScreen() {
   const countryIndex = r ? r.countries.findIndex((c) => c.units.includes(unitId)) : -1;
   const country = r?.countries[countryIndex];
   const done = unit ? unit.lessons.filter((l) => l.status === 'done').length : 0;
+  const replaced = useOldFoundation(id);
+  if (replaced) return <Redirect href="/foundation" />;
 
   return (
     <ScrollView style={{ flex: 1, backgroundColor: colors.bg }} contentInsetAdjustmentBehavior="automatic" contentContainerStyle={{ paddingHorizontal: 16, paddingTop: 12, paddingBottom: 48, gap: 14 }}>

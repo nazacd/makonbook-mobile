@@ -1,6 +1,7 @@
 import { Image } from 'expo-image';
 import { router } from 'expo-router';
 import { ArrowLeft } from 'lucide-react-native';
+import { useQueryClient } from '@tanstack/react-query';
 import { useState } from 'react';
 import { ActivityIndicator, Pressable, ScrollView, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -14,6 +15,7 @@ import { art } from '@/design/assets';
 import { useColors } from '@/design/colors';
 import * as haptics from '@/design/haptics';
 import { describeError } from '@/lib/api/errors';
+import { fetchFoundationMap } from '@/lib/api/foundation';
 import { useSaveOnboarding } from '@/lib/api/roadmaps';
 import { useSeason } from '@/lib/season';
 import { answered, clamp, EMPTY_DRAFT, QUESTIONS, toAnswers, type Draft } from '@/lib/start/draft';
@@ -37,6 +39,7 @@ export default function OnboardingScreen() {
   const { season } = useSeason();
   const save = useSaveOnboarding();
   const start = useStart();
+  const queryClient = useQueryClient();
   const [step, setStep] = useState(0);
   // What was answered before the account, if this phone has it.
   const [draft, setDraft] = useState<Draft>(() => (start.state.who === 'new' ? start.state.draft : EMPTY_DRAFT));
@@ -53,12 +56,18 @@ export default function OnboardingScreen() {
     const answers = toAnswers(draft, placementOf(levels));
     if (!answers) return;
     save.mutate(answers, {
-      onSuccess: (r) => {
+      onSuccess: async (r) => {
         haptics.success();
         start.clear();
-        // The map of the one roadmap built, over Learn; with two, Learn lists them.
+        // Foundation Math chosen means the new course (spec 41.5), which isn't in the roadmaps' list.
+        const foundation = await fetchFoundationMap(queryClient).then(
+          (m) => m.yours,
+          () => false,
+        );
+        // The map of the one course built, over Learn; with two, Learn lists them.
         router.back();
-        if (r.roadmaps.length === 1) router.push({ pathname: '/roadmap/[id]', params: { id: r.roadmaps[0]!.id } });
+        if (foundation && r.roadmaps.length === 0) router.push('/foundation');
+        else if (!foundation && r.roadmaps.length === 1) router.push({ pathname: '/roadmap/[id]', params: { id: r.roadmaps[0]!.id } });
       },
       onError: () => haptics.error(),
     });

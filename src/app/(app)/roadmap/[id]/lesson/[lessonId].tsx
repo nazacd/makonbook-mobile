@@ -1,4 +1,4 @@
-import { router, Stack, useLocalSearchParams } from 'expo-router';
+import { Redirect, router, Stack, useLocalSearchParams } from 'expo-router';
 import { AlertTriangle, Check, ChevronDown, ChevronUp, ClipboardCheck, Clock, Lightbulb, ListChecks, NotebookPen, RotateCcw, Target, type LucideIcon } from 'lucide-react-native';
 import { useState, type ReactNode } from 'react';
 import { Pressable, ScrollView, View } from 'react-native';
@@ -15,10 +15,12 @@ import { useColors } from '@/design/colors';
 import { ApiError } from '@/lib/api/client';
 import { describeError } from '@/lib/api/errors';
 import { useLesson, useRoadmap, useStartAssessment, type Example, type LessonDetail } from '@/lib/api/roadmaps';
+import { useOldFoundation } from '@/lib/roadmap/courses';
 
 // A lesson: what you'll be able to do, the notes, worked examples, the
 // mistakes people make, then the level check (70 % to pass) and the
-// homework. The lesson is done once both are; the next one opens.
+// homework. The lesson is done once both are; the next one opens. The old
+// Foundation roadmap's lessons lead to the new course while it is on.
 
 const NO_IMAGES = {};
 
@@ -28,6 +30,8 @@ export default function RoadmapLessonScreen() {
   const roadmap = useRoadmap(id);
   const lesson = useLesson(id, lessonId);
   const code = lesson.error instanceof ApiError ? lesson.error.code : null;
+  const replaced = useOldFoundation(id);
+  if (replaced) return <Redirect href="/foundation" />;
   return (
     <ScrollView style={{ flex: 1, backgroundColor: colors.bg }} contentInsetAdjustmentBehavior="automatic" contentContainerStyle={{ paddingHorizontal: 16, paddingTop: 12, paddingBottom: 48, gap: 14 }}>
       <Stack.Screen options={{ title: 'Lesson' }} />

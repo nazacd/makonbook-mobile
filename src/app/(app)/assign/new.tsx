@@ -22,6 +22,7 @@ import * as haptics from '@/design/haptics';
 import { drawQuestions, useCreateAssignment, useTeacherCurriculum, useTeacherQuestions, useTeacherTaxonomy, type AssignmentKind, type AssignmentQuestion, type CurriculumCourse, type DrawInput, type ImageLinks, type Mix } from '@/lib/api/assignments';
 import { ApiError } from '@/lib/api/client';
 import { describeError } from '@/lib/api/errors';
+import { OLD_FOUNDATION_ID, useFoundationMap } from '@/lib/api/foundation';
 import { useMe } from '@/lib/api/queries';
 import type { Group } from '@/lib/api/types';
 import { parseClassName } from '@/lib/groups';
@@ -69,6 +70,8 @@ export default function NewAssignment() {
   const insets = useSafeAreaInsets();
   const groups = useMe().data?.groups ?? [];
   const curriculum = useTeacherCurriculum();
+  // While the new Foundation course is on, the old Foundation roadmap's lessons aren't offered (spec 41.5).
+  const foundationOn = useFoundationMap().isSuccess;
   const catalog = useCatalog();
   const create = useCreateAssignment();
   // The moment the form was opened: "now" for its dates, kept still while it is filled in.
@@ -100,7 +103,7 @@ export default function NewAssignment() {
   const img = useRichImages(links);
 
   // The course picked, else the group's own, else the first.
-  const courses = curriculum.data ?? [];
+  const courses = (curriculum.data ?? []).filter((x) => !(foundationOn && x.id === OLD_FOUNDATION_ID));
   const groupCourse = courseOf(group);
   const course = pickedCourse ?? courses.find((x) => x.id === groupCourse)?.id ?? courses[0]?.id ?? null;
   const c = courses.find((x) => x.id === course);
@@ -269,6 +272,9 @@ export default function NewAssignment() {
                   { value: 'custom', label: 'Pick skills' },
                 ]}
               />
+            )}
+            {fromLesson && foundationOn && groupCourse === OLD_FOUNDATION_ID && (
+              <Notice tone="info" message="This group studies the new Foundation Math course: its homework, checkpoints and month tests have due dates on the website, in the group’s Foundation tab. A lesson of another course can still be set here." />
             )}
             {fromLesson ? (
               <LessonPicker
