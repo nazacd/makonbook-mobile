@@ -143,7 +143,10 @@ function convert(tex: string, display: boolean): Converted | null {
         .replace(/\s*style="[^"]*"/gi, '')
         .replace(/\s*width="[^"]*"/gi, '')
         .replace(/\s*height="[^"]*"/gi, '');
-      out = { widthEx, heightEx, depthEx: Number.isFinite(alignEx) ? -alignEx : 0, error: /data-mjx-error/.test(raw), xml: cleanedOpen + raw.slice(open.length), ast: {} };
+      // MathJax's own data-* attributes (data-c, data-mml-node…) draw nothing; react-native-svg would hand them
+      // to the web's DOM as unknown props (dataC, dataMmlNode), so they are dropped, and the drawing gets smaller.
+      const xml = (cleanedOpen + raw.slice(open.length)).replace(/\s+data-[\w-]+="[^"]*"/g, '');
+      out = { widthEx, heightEx, depthEx: Number.isFinite(alignEx) ? -alignEx : 0, error: /data-mjx-error/.test(raw), xml, ast: {} };
     }
   } catch {
     out = null;
