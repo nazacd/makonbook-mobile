@@ -39,6 +39,16 @@ info:
     level check and homework, drawn from the bank and graded on the server
     (`/v1/me/roadmaps/*`, `/v1/me/assessments/*`).
 
+    Foundation (spec 41): the Foundation Math course, 36 lessons written as steps
+    of blocks with their exercises and figures (`/v1/me/foundation*`,
+    `/v1/teacher/foundation/*`), served while the server's `FOUNDATION_V2` is
+    on. It is SAT MAKON's own material, loaded from a private package; nothing
+    of it is in this repository. Students practise with typed maths answers,
+    marked on the server (`/v1/me/foundation/attempts*`, `…/preview`, "your
+    turn" checks); lessons open in order or as the student's group reaches
+    them; teachers see their groups' place and progress and set due dates
+    (`/v1/teacher/groups/{id}/foundation*`, `/v1/teacher/foundation/today`).
+
     Assignments (spec 23): teachers give their groups homework, level checks
     and exams with deadlines (`/v1/teacher/assignments*`); students see and
     start theirs (`/v1/me/assignments*`), homework and level checks as
@@ -2237,7 +2247,11 @@ paths:
         disciplines teach (`source: group`), everything open as they go.
         Registered students: those onboarding gave (`source: onboarding`),
         only the first country's units open (`free_units`). Teachers: none.
-        Math first, then by level.
+        Math first, then by level. While the new Foundation course is served
+        and imported (spec 41.5), `math-foundation` is left out here and
+        everywhere else (its map, lessons and assessments answer 404; groups'
+        roadmaps and the teachers' curriculum leave it out): the course's
+        `GET /v1/me/foundation` says whether it is the student's (`yours`).
       operationId: myRoadmaps
       tags: [roadmaps]
       security: [{ bearer: [] }]
@@ -2343,6 +2357,600 @@ paths:
           content: { application/json: { schema: { $ref: "#/components/schemas/Error" } } }
         "422":
           description: "`invalid_assessment`: kind isn't level_check or homework, or homework without an index"
+          content: { application/json: { schema: { $ref: "#/components/schemas/Error" } } }
+
+  /v1/me/foundation:
+    get:
+      summary: The Foundation course as a route
+      description: |
+        The Foundation Math course (spec 41): 12 units (a university stop each) of 3 lessons, a
+        checkpoint per unit and a month test per month. Every lesson shows, `done`, `open` or
+        `locked`, with the student's progress. A lesson opens when the lesson before is done, or
+        (a student of a Foundation group) when the group has reached it in class (`group_lesson`);
+        otherwise `lock: previous_lesson`. A registered (free) student opens the first
+        `free_lessons` lessons only, in order; the rest are `lock: enrolled_only`. Teachers open
+        every lesson and have no progress. Served only when the server's `FOUNDATION_V2` is on
+        (otherwise 404).
+      operationId: myFoundation
+      tags: [foundation]
+      security: [{ bearer: [] }]
+      responses:
+        "200":
+          description: The course
+          content: { application/json: { schema: { $ref: "#/components/schemas/FoundationMap" } } }
+        "401": { $ref: "#/components/responses/Error" }
+        "403":
+          description: "`phone_required`"
+          content: { application/json: { schema: { $ref: "#/components/schemas/Error" } } }
+        "404":
+          description: "`no_course`: the course has not been imported yet"
+          content: { application/json: { schema: { $ref: "#/components/schemas/Error" } } }
+
+  /v1/me/foundation/lessons/{lessonId}:
+    get:
+      summary: A Foundation lesson, as a student reads it
+      description: |
+        The lesson's plan (steps, practice lists), the written lesson, every exercise it names as
+        printed, their sets' instructions, the figures (SVG text) and the maths macros. Only worked
+        examples carry their answer; "your turn" hints and solutions come from
+        `…/items/{itemId}/reveal`; teacher notes never come to students.
+      operationId: myFoundationLesson
+      tags: [foundation]
+      security: [{ bearer: [] }]
+      parameters:
+        - { name: lessonId, in: path, required: true, schema: { type: string } }
+      responses:
+        "200":
+          description: The lesson
+          content: { application/json: { schema: { $ref: "#/components/schemas/FoundationLessonDetail" } } }
+        "401": { $ref: "#/components/responses/Error" }
+        "403":
+          description: "`enrolled_only`: past what a free account opens; `lesson_locked`: the lesson before is not done and the student's group has not reached it; `phone_required`"
+          content: { application/json: { schema: { $ref: "#/components/schemas/Error" } } }
+        "404":
+          description: "No such lesson; `no_course`"
+          content: { application/json: { schema: { $ref: "#/components/schemas/Error" } } }
+
+  /v1/me/foundation/lessons/{lessonId}/items/{itemId}/reveal:
+    get:
+      summary: The hint, solution and answer of a "your turn" exercise
+      description: Only for the lesson's "your turn" exercises (404 for any other).
+      operationId: myFoundationReveal
+      tags: [foundation]
+      security: [{ bearer: [] }]
+      parameters:
+        - { name: lessonId, in: path, required: true, schema: { type: string } }
+        - { name: itemId, in: path, required: true, schema: { type: string } }
+      responses:
+        "200":
+          description: The hint, the solution and the answer
+          content: { application/json: { schema: { $ref: "#/components/schemas/FoundationReveal" } } }
+        "401": { $ref: "#/components/responses/Error" }
+        "403":
+          description: "`enrolled_only`; `lesson_locked`; `phone_required`"
+          content: { application/json: { schema: { $ref: "#/components/schemas/Error" } } }
+        "404":
+          description: Not a "your turn" exercise of this lesson
+          content: { application/json: { schema: { $ref: "#/components/schemas/Error" } } }
+
+  /v1/teacher/foundation/lessons/{lessonId}:
+    get:
+      summary: A Foundation lesson as a teacher reads it
+      description: |
+        The student's lesson plus the teacher's notes (`teacher`), the hints and solutions of the
+        "your turn" exercises (`reveal`), every exercise's answer and the notes on exercises.
+        Teachers only.
+      operationId: teacherFoundationLesson
+      tags: [foundation]
+      security: [{ bearer: [] }]
+      parameters:
+        - { name: lessonId, in: path, required: true, schema: { type: string } }
+      responses:
+        "200":
+          description: The lesson
+          content: { application/json: { schema: { $ref: "#/components/schemas/FoundationLessonDetail" } } }
+        "401": { $ref: "#/components/responses/Error" }
+        "403":
+          description: "`forbidden`: not a teacher"
+          content: { application/json: { schema: { $ref: "#/components/schemas/Error" } } }
+        "404":
+          description: "No such lesson; `no_course`"
+          content: { application/json: { schema: { $ref: "#/components/schemas/Error" } } }
+
+  /v1/me/foundation/preview:
+    post:
+      summary: The live preview of a typed answer
+      description: |
+        How the marker reads what a student types into an answer field of the kind (LaTeX
+        without `\( \)`, to draw under the field), or a `message` when it can't be read. No
+        marking, no item. At most 200 characters, no control characters; empty text reads as
+        empty. Debounce it in the app: previews have their own limit of 120 a minute per person
+        (`429 rate_limited`, `Retry-After`), apart from the checks' 60, so typing never uses up
+        the checks; readings from the API's cache don't count.
+      operationId: myFoundationPreview
+      tags: [foundation]
+      security: [{ bearer: [] }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [kind, text]
+              properties:
+                kind: { $ref: "#/components/schemas/FoundationInputKind" }
+                text: { type: string, maxLength: 200, examples: ["(x+3)(x-3)"] }
+      responses:
+        "200":
+          description: The reading, or why it can't be read
+          content: { application/json: { schema: { $ref: "#/components/schemas/FoundationReading" } } }
+        "401": { $ref: "#/components/responses/Error" }
+        "403":
+          description: "`phone_required`"
+          content: { application/json: { schema: { $ref: "#/components/schemas/Error" } } }
+        "422":
+          description: "`invalid_answer`: an unknown kind (or `self`), text too long or with control characters (`fields`)"
+          content: { application/json: { schema: { $ref: "#/components/schemas/Error" } } }
+        "429": { $ref: "#/components/responses/Error" }
+        "503":
+          description: "`marker_unavailable`"
+          content: { application/json: { schema: { $ref: "#/components/schemas/Error" } } }
+
+  /v1/me/foundation/lessons/{lessonId}/items/{itemId}/check:
+    post:
+      summary: Check a "your turn" exercise
+      description: |
+        Marks a "your turn" exercise of a lesson open to the reader: any number of tries, nothing
+        counts; hint and solution stay with `…/reveal`. One string per answer part (the item's
+        `input.parts`), each 1–200 characters without control characters. A student's tries are
+        kept for their teachers. Marks that need the marker count against the per-person limit
+        of 60 a minute shared with own-pace checks (`429 rate_limited`); plain
+        numbers marked by the API itself and cached marks don't.
+      operationId: myFoundationTry
+      tags: [foundation]
+      security: [{ bearer: [] }]
+      parameters:
+        - { name: lessonId, in: path, required: true, schema: { type: string } }
+        - { name: itemId, in: path, required: true, schema: { type: string } }
+      requestBody:
+        required: true
+        content: { application/json: { schema: { $ref: "#/components/schemas/FoundationParts" } } }
+      responses:
+        "200":
+          description: The mark
+          content: { application/json: { schema: { $ref: "#/components/schemas/FoundationTryResult" } } }
+        "401": { $ref: "#/components/responses/Error" }
+        "403":
+          description: "`enrolled_only`, `lesson_locked`, `phone_required`"
+          content: { application/json: { schema: { $ref: "#/components/schemas/Error" } } }
+        "404":
+          description: Not a "your turn" exercise of the lesson; `no_course`
+          content: { application/json: { schema: { $ref: "#/components/schemas/Error" } } }
+        "409":
+          description: "`not_markable` (the course was imported before marking), `self_item`"
+          content: { application/json: { schema: { $ref: "#/components/schemas/Error" } } }
+        "422":
+          description: "`invalid_answer`: the wrong number of parts, an empty or too long part, control characters (`fields`: `parts`, `parts.0`)"
+          content: { application/json: { schema: { $ref: "#/components/schemas/Error" } } }
+        "429":
+          description: "`rate_limited`: too many marks by the marker this minute"
+          content: { application/json: { schema: { $ref: "#/components/schemas/Error" } } }
+        "503":
+          description: "`marker_unavailable`: try again later"
+          content: { application/json: { schema: { $ref: "#/components/schemas/Error" } } }
+
+  /v1/me/foundation/attempts:
+    post:
+      summary: Start or resume a practice attempt
+      description: |
+        The student's open attempt at a practice, or a new one. `kind` is a lesson's practice
+        (`warm_up`, `classwork`, `homework_core`, `homework_extra`, `level_check`,
+        `extra_practice`; `place` is the lesson id), `checkpoint` (`place`: the unit id) or
+        `month_test` (`place`: the test id). One open attempt per student, place and kind; a
+        finished one may be followed by a new one. A level check's retake swaps each exercise
+        for an unseen one of the same set and difficulty from the lesson's free pool (exercises
+        of its sets the course names nowhere else: no practice list, worked example, "your
+        turn", checkpoint or month test), when there is one. Extra practice takes up to 3
+        exercises of each set the latest level check had wrong (10 at most) from the same pool,
+        unseen first, never one of the student's open attempts. Checkpoints and month tests
+        open with the lesson they follow and have a time limit (3 minutes an exercise, rounded
+        up to 5 minutes); a submit after it is marked and flagged `late`. Students only.
+      operationId: myFoundationStart
+      tags: [foundation]
+      security: [{ bearer: [] }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [kind, place]
+              properties:
+                kind: { $ref: "#/components/schemas/FoundationKind" }
+                place: { type: string, examples: [l-1] }
+      responses:
+        "200":
+          description: The attempt
+          content: { application/json: { schema: { $ref: "#/components/schemas/FoundationAttempt" } } }
+        "401": { $ref: "#/components/responses/Error" }
+        "403":
+          description: "`enrolled_only`, `lesson_locked` (the lesson, or the lesson a checkpoint or test follows), `students_only`, `phone_required`"
+          content: { application/json: { schema: { $ref: "#/components/schemas/Error" } } }
+        "404":
+          description: No such lesson, unit or test; `no_course`
+          content: { application/json: { schema: { $ref: "#/components/schemas/Error" } } }
+        "409":
+          description: "`not_markable`, `no_items` (the lesson has no exercises of this kind), `no_extra_practice` (no level check with wrong answers yet, or no exercises left)"
+          content: { application/json: { schema: { $ref: "#/components/schemas/Error" } } }
+        "422":
+          description: "`invalid_answer`: an unknown kind (`fields.kind`)"
+          content: { application/json: { schema: { $ref: "#/components/schemas/Error" } } }
+
+  /v1/me/foundation/attempts/{attemptId}:
+    get:
+      summary: One of the student's attempts
+      operationId: myFoundationAttempt
+      tags: [foundation]
+      security: [{ bearer: [] }]
+      parameters:
+        - { name: attemptId, in: path, required: true, schema: { type: string, format: uuid } }
+      responses:
+        "200":
+          description: The attempt
+          content: { application/json: { schema: { $ref: "#/components/schemas/FoundationAttempt" } } }
+        "401": { $ref: "#/components/responses/Error" }
+        "403":
+          description: "`students_only`, `phone_required`"
+          content: { application/json: { schema: { $ref: "#/components/schemas/Error" } } }
+        "404":
+          description: No such attempt of the student's
+          content: { application/json: { schema: { $ref: "#/components/schemas/Error" } } }
+
+  /v1/me/foundation/attempts/{attemptId}/items/{itemId}/check:
+    post:
+      summary: Check one exercise of an own-pace set
+      description: |
+        Marks one exercise of a warm-up, class work, homework or extra practice. Two wrong
+        answers at most: `form` (equivalent, not in the asked form) and `unreadable` use no try.
+        The exercise is final once right or after its second wrong answer; then its answer
+        comes with it, unless the exercise is also in one of the student's open tests (then only
+        after that test is submitted). The attempt finishes when every exercise is final; the
+        response that finishes it says the XP earned (`xp_awarded`). Marks that need the marker
+        count against the per-person limit of 60 a minute shared with "your turn" checks
+        (`429 rate_limited`).
+      operationId: myFoundationCheck
+      tags: [foundation]
+      security: [{ bearer: [] }]
+      parameters:
+        - { name: attemptId, in: path, required: true, schema: { type: string, format: uuid } }
+        - { name: itemId, in: path, required: true, schema: { type: string } }
+      requestBody:
+        required: true
+        content: { application/json: { schema: { $ref: "#/components/schemas/FoundationParts" } } }
+      responses:
+        "200":
+          description: The attempt after the check
+          content: { application/json: { schema: { $ref: "#/components/schemas/FoundationAttempt" } } }
+        "401": { $ref: "#/components/responses/Error" }
+        "403":
+          description: "`students_only`, `phone_required`"
+          content: { application/json: { schema: { $ref: "#/components/schemas/Error" } } }
+        "404":
+          description: No such attempt of the student's, or the exercise is not in it
+          content: { application/json: { schema: { $ref: "#/components/schemas/Error" } } }
+        "409":
+          description: "`attempt_finished`, `not_own_pace` (a test), `item_final`, `self_item` (use `…/self`)"
+          content: { application/json: { schema: { $ref: "#/components/schemas/Error" } } }
+        "422":
+          description: "`invalid_answer` (`fields`: `parts`, `parts.0`)"
+          content: { application/json: { schema: { $ref: "#/components/schemas/Error" } } }
+        "429":
+          description: "`rate_limited`: nothing is used up; try again in a minute"
+          content: { application/json: { schema: { $ref: "#/components/schemas/Error" } } }
+        "503":
+          description: "`marker_unavailable`: nothing is used up; try again"
+          content: { application/json: { schema: { $ref: "#/components/schemas/Error" } } }
+
+  /v1/me/foundation/attempts/{attemptId}/items/{itemId}/self:
+    post:
+      summary: Say whether you got an exercise a person marks
+      description: |
+        For an exercise with a `self` field (drawings, explanations) in an own-pace set: the
+        student compares with the answer (sent with the exercise from the start) and says
+        whether they got it. It finishes the exercise and never counts in a score.
+      operationId: myFoundationSelfCheck
+      tags: [foundation]
+      security: [{ bearer: [] }]
+      parameters:
+        - { name: attemptId, in: path, required: true, schema: { type: string, format: uuid } }
+        - { name: itemId, in: path, required: true, schema: { type: string } }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [right]
+              properties: { right: { type: boolean } }
+      responses:
+        "200":
+          description: The attempt after it
+          content: { application/json: { schema: { $ref: "#/components/schemas/FoundationAttempt" } } }
+        "401": { $ref: "#/components/responses/Error" }
+        "403":
+          description: "`students_only`, `phone_required`"
+          content: { application/json: { schema: { $ref: "#/components/schemas/Error" } } }
+        "404":
+          description: No such attempt of the student's, or the exercise is not in it
+          content: { application/json: { schema: { $ref: "#/components/schemas/Error" } } }
+        "409":
+          description: "`attempt_finished`, `not_own_pace`, `item_final`, `not_self_item`"
+          content: { application/json: { schema: { $ref: "#/components/schemas/Error" } } }
+        "422":
+          description: "`invalid_answer`: `right` missing"
+          content: { application/json: { schema: { $ref: "#/components/schemas/Error" } } }
+
+  /v1/me/foundation/attempts/{attemptId}/answers:
+    put:
+      summary: Save a test's answers as you go
+      description: |
+        For a level check, checkpoint or month test: per exercise the parts typed (an empty
+        list clears it; blank parts are kept as blank) and the seconds spent so far (whole
+        seconds, 0–21600, each replacing that exercise's). Nothing is marked before submit.
+      operationId: myFoundationSaveAnswers
+      tags: [foundation]
+      security: [{ bearer: [] }]
+      parameters:
+        - { name: attemptId, in: path, required: true, schema: { type: string, format: uuid } }
+      requestBody:
+        required: true
+        content: { application/json: { schema: { $ref: "#/components/schemas/FoundationAnswers" } } }
+      responses:
+        "200":
+          description: The attempt
+          content: { application/json: { schema: { $ref: "#/components/schemas/FoundationAttempt" } } }
+        "401": { $ref: "#/components/responses/Error" }
+        "403":
+          description: "`students_only`, `phone_required`"
+          content: { application/json: { schema: { $ref: "#/components/schemas/Error" } } }
+        "404":
+          description: No such attempt of the student's
+          content: { application/json: { schema: { $ref: "#/components/schemas/Error" } } }
+        "409":
+          description: "`attempt_finished`, `not_a_test`"
+          content: { application/json: { schema: { $ref: "#/components/schemas/Error" } } }
+        "422":
+          description: "`invalid_answer` (`fields`: `answers.<item>`, `answers.<item>.0`, `seconds.<item>`)"
+          content: { application/json: { schema: { $ref: "#/components/schemas/Error" } } }
+
+  /v1/me/foundation/attempts/{attemptId}/submit:
+    post:
+      summary: Submit a test
+      description: |
+        Saves the answers sent with it (optional, as `…/answers`), then marks every exercise and
+        finishes the test (the response says the XP earned, `xp_awarded`): only `right` counts;
+        a blank exercise is `blank`; self-checked exercises never count. `passed` against the package's pass mark. If the marker is down
+        the answers stay saved and the test open (`503 marker_unavailable`): submit again. A
+        test submitted already is returned as it is.
+      operationId: myFoundationSubmit
+      tags: [foundation]
+      security: [{ bearer: [] }]
+      parameters:
+        - { name: attemptId, in: path, required: true, schema: { type: string, format: uuid } }
+      requestBody:
+        content: { application/json: { schema: { $ref: "#/components/schemas/FoundationAnswers" } } }
+      responses:
+        "200":
+          description: The marked test, with every answer
+          content: { application/json: { schema: { $ref: "#/components/schemas/FoundationAttempt" } } }
+        "401": { $ref: "#/components/responses/Error" }
+        "403":
+          description: "`students_only`, `phone_required`"
+          content: { application/json: { schema: { $ref: "#/components/schemas/Error" } } }
+        "404":
+          description: No such attempt of the student's
+          content: { application/json: { schema: { $ref: "#/components/schemas/Error" } } }
+        "409":
+          description: "`not_a_test`"
+          content: { application/json: { schema: { $ref: "#/components/schemas/Error" } } }
+        "422":
+          description: "`invalid_answer`"
+          content: { application/json: { schema: { $ref: "#/components/schemas/Error" } } }
+        "503":
+          description: "`marker_unavailable`: the answers are kept"
+          content: { application/json: { schema: { $ref: "#/components/schemas/Error" } } }
+
+  /v1/teacher/foundation/today:
+    get:
+      summary: The teacher's Foundation groups with a lesson today, and their lesson
+      description: |
+        For the teacher's Today screen ("Today: lesson 7"): each Foundation group with a lesson
+        day today that the teacher teaches, with its position. Teachers only.
+      operationId: teacherFoundationToday
+      tags: [foundation]
+      security: [{ bearer: [] }]
+      responses:
+        "200":
+          description: Today's Foundation groups
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [date, groups]
+                properties:
+                  date: { type: string, format: date }
+                  groups:
+                    type: array
+                    items:
+                      type: object
+                      required: [group, position]
+                      properties:
+                        group: { $ref: "#/components/schemas/FoundationGroupHead" }
+                        position: { $ref: "#/components/schemas/FoundationPosition" }
+        "401": { $ref: "#/components/responses/Error" }
+        "403":
+          description: "`forbidden`: not a teacher"
+          content: { application/json: { schema: { $ref: "#/components/schemas/Error" } } }
+        "404":
+          description: "`no_course`"
+          content: { application/json: { schema: { $ref: "#/components/schemas/Error" } } }
+
+  /v1/teacher/groups/{groupId}/foundation:
+    get:
+      summary: A Foundation group's position, progress table and due dates
+      description: |
+        For a teacher of the group (on its schedule now or later): the group's place in the
+        course, every student (enrolled now) × lesson (state, level check best, core homework
+        final/total), checkpoints and month tests (best), and the due dates with who finished by
+        them.
+      operationId: teacherFoundationGroup
+      tags: [foundation]
+      security: [{ bearer: [] }]
+      parameters:
+        - { name: groupId, in: path, required: true, schema: { type: integer } }
+      responses:
+        "200":
+          description: The group
+          content: { application/json: { schema: { $ref: "#/components/schemas/FoundationGroup" } } }
+        "401": { $ref: "#/components/responses/Error" }
+        "403":
+          description: "`forbidden`: not a teacher of the group"
+          content: { application/json: { schema: { $ref: "#/components/schemas/Error" } } }
+        "404":
+          description: No such group; `no_course`
+          content: { application/json: { schema: { $ref: "#/components/schemas/Error" } } }
+        "409":
+          description: "`not_foundation_group`: the group studies another course"
+          content: { application/json: { schema: { $ref: "#/components/schemas/Error" } } }
+
+  /v1/teacher/groups/{groupId}/foundation/position:
+    put:
+      summary: Set the group's lesson ("Today is lesson N")
+      description: |
+        A new anchor: the group is at lesson `lesson` today; lessons held from then on move it
+        on. Only a teacher of the group.
+      operationId: teacherFoundationSetPosition
+      tags: [foundation]
+      security: [{ bearer: [] }]
+      parameters:
+        - { name: groupId, in: path, required: true, schema: { type: integer } }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [lesson]
+              properties: { lesson: { type: integer, minimum: 1, examples: [7] } }
+      responses:
+        "200":
+          description: The position
+          content: { application/json: { schema: { $ref: "#/components/schemas/FoundationPosition" } } }
+        "401": { $ref: "#/components/responses/Error" }
+        "403":
+          description: "`forbidden`"
+          content: { application/json: { schema: { $ref: "#/components/schemas/Error" } } }
+        "404":
+          description: No such group; `no_course`
+          content: { application/json: { schema: { $ref: "#/components/schemas/Error" } } }
+        "409":
+          description: "`not_foundation_group`"
+          content: { application/json: { schema: { $ref: "#/components/schemas/Error" } } }
+        "422":
+          description: "`invalid_answer`: not a lesson number of the course (`fields.lesson`)"
+          content: { application/json: { schema: { $ref: "#/components/schemas/Error" } } }
+
+  /v1/teacher/groups/{groupId}/foundation/students/{clientId}:
+    get:
+      summary: A student's Foundation work, read only
+      description: |
+        A student of the group (enrolled now): every attempt with each exercise's state, the
+        latest 500 answers checked ("your turn", own-pace checks, self-checks, tests), and the
+        exercises they name with their answers. Nobody can change a student's work.
+      operationId: teacherFoundationStudent
+      tags: [foundation]
+      security: [{ bearer: [] }]
+      parameters:
+        - { name: groupId, in: path, required: true, schema: { type: integer } }
+        - { name: clientId, in: path, required: true, schema: { type: integer } }
+      responses:
+        "200":
+          description: The student's work
+          content: { application/json: { schema: { $ref: "#/components/schemas/FoundationStudentWork" } } }
+        "401": { $ref: "#/components/responses/Error" }
+        "403":
+          description: "`forbidden`"
+          content: { application/json: { schema: { $ref: "#/components/schemas/Error" } } }
+        "404":
+          description: No such group, or the student is not in it; `no_course`
+          content: { application/json: { schema: { $ref: "#/components/schemas/Error" } } }
+        "409":
+          description: "`not_foundation_group`"
+          content: { application/json: { schema: { $ref: "#/components/schemas/Error" } } }
+
+  /v1/teacher/groups/{groupId}/foundation/due-dates:
+    post:
+      summary: Set a due date for the group
+      description: |
+        For a lesson's core homework (`homework_core`, `place`: the lesson id), a unit's
+        checkpoint (`checkpoint`, the unit id) or a month test (`month_test`, the test id); one
+        per group and thing (setting it again moves it). The group's students are notified (once
+        per date and time); each does it in their own attempt. `due_at` must be in the future.
+      operationId: teacherFoundationSetDue
+      tags: [foundation]
+      security: [{ bearer: [] }]
+      parameters:
+        - { name: groupId, in: path, required: true, schema: { type: integer } }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [kind, place, due_at]
+              properties:
+                kind: { type: string, enum: [homework_core, checkpoint, month_test] }
+                place: { type: string, examples: [l-1] }
+                due_at: { type: string, format: date-time }
+      responses:
+        "200":
+          description: The due date
+          content: { application/json: { schema: { $ref: "#/components/schemas/FoundationDueDate" } } }
+        "401": { $ref: "#/components/responses/Error" }
+        "403":
+          description: "`forbidden`"
+          content: { application/json: { schema: { $ref: "#/components/schemas/Error" } } }
+        "404":
+          description: No such group; `no_course`
+          content: { application/json: { schema: { $ref: "#/components/schemas/Error" } } }
+        "409":
+          description: "`not_foundation_group`"
+          content: { application/json: { schema: { $ref: "#/components/schemas/Error" } } }
+        "422":
+          description: "`invalid_answer` (`fields`: `kind`, `place`, `due_at`)"
+          content: { application/json: { schema: { $ref: "#/components/schemas/Error" } } }
+
+  /v1/teacher/groups/{groupId}/foundation/due-dates/{dueId}:
+    delete:
+      summary: Remove a due date
+      description: The students' work stays.
+      operationId: teacherFoundationDeleteDue
+      tags: [foundation]
+      security: [{ bearer: [] }]
+      parameters:
+        - { name: groupId, in: path, required: true, schema: { type: integer } }
+        - { name: dueId, in: path, required: true, schema: { type: string, format: uuid } }
+      responses:
+        "204": { description: Removed }
+        "401": { $ref: "#/components/responses/Error" }
+        "403":
+          description: "`forbidden`"
+          content: { application/json: { schema: { $ref: "#/components/schemas/Error" } } }
+        "404":
+          description: No such due date of the group
+          content: { application/json: { schema: { $ref: "#/components/schemas/Error" } } }
+        "409":
+          description: "`not_foundation_group`"
           content: { application/json: { schema: { $ref: "#/components/schemas/Error" } } }
 
   /v1/me/practice/topics:
@@ -2873,6 +3481,23 @@ paths:
         "401": { $ref: "#/components/responses/Error" }
         "403": { $ref: "#/components/responses/Error" }
         "404": { $ref: "#/components/responses/Error" }
+  /v1/me/grades:
+    get:
+      summary: The student's course grades
+      description: |
+        Spec 40.3: each course of the student's groups they have something
+        in, the current ones first, with the grade worked out from the
+        ratings and the exams' results with the examiners' weights. 403
+        `enrolled_only` for registered students.
+      operationId: myGrades
+      tags: [exams]
+      security: [{ bearer: [] }]
+      responses:
+        "200":
+          description: The courses
+          content: { application/json: { schema: { $ref: "#/components/schemas/MyGrades" } } }
+        "401": { $ref: "#/components/responses/Error" }
+        "403": { $ref: "#/components/responses/Error" }
   /v1/me/exams/{id}/appeal:
     post:
       summary: Ask for a published result to be checked again
@@ -5299,7 +5924,10 @@ paths:
         "404": { $ref: "#/components/responses/Error" }
   /v1/admin/term-grades:
     get:
-      summary: A group's students with one term's grades
+      summary: A group's students with one term's grades entered by hand
+      description: |
+        Spec 30: for exams sat outside the platform. An exam's own results
+        aren't on this sheet; they count in the course grade (`/v1/admin/grades`).
       operationId: adminTermGrades
       tags: [admin]
       security: [{ adminCookie: [] }]
@@ -5396,7 +6024,7 @@ paths:
   /v1/admin/exams/options:
     get:
       summary: What an exam is made of
-      description: The admin's groups with students (with a guess of each one's subject), the teachers who may keep a room, the variants.
+      description: The admin's groups with students (with a guess of each one's subject), the teachers who may keep a room, and the library's tests a sitting can be sat on (spec 40.5).
       operationId: adminExamOptions
       tags: [admin]
       security: [{ adminCookie: [] }]
@@ -5464,9 +6092,9 @@ paths:
       description: |
         The subject's main sitting (every student of the exam's groups in the
         subject gets a seat), or a retake once the main one is there
-        (students are added by hand). The variant must be kept for exams
-        (409 `variant_not_exam`), unused by any sitting (409 `variant_used`)
-        and have the subject's questions all approved (422 `invalid_exam`).
+        (students are added by hand). It is sat on a test of the library
+        (spec 40.5, `paper_id`) of its subject (422 `invalid_exam`), approved
+        (409 `paper_not_ready`) and sat by no other sitting (409 `paper_used`).
         `minutes` defaults to 70.
       operationId: adminAddExamSession
       tags: [admin]
@@ -5505,7 +6133,7 @@ paths:
         "404": { $ref: "#/components/responses/Error" }
     put:
       summary: Change a sitting's time, room or teacher
-      description: Until it is published (409 `exam_published`). The subject, kind and variant stay.
+      description: Until it is published (409 `exam_published`). The subject, kind and test stay.
       operationId: adminUpdateExamSession
       tags: [admin]
       security: [{ adminCookie: [] }]
@@ -5764,61 +6392,409 @@ paths:
         "404": { $ref: "#/components/responses/Error" }
         "409": { $ref: "#/components/responses/Error" }
         "422": { $ref: "#/components/responses/Error" }
-  /v1/admin/exam-variants:
+  /v1/admin/grades:
     get:
-      summary: Tests kept for exams
-      operationId: adminExamVariants
+      summary: A group's course with each student's grade
+      description: |
+        Spec 40. A course runs to the group's next final; `course` is its
+        number (from 1), the current one when left out. The group's
+        students now, and anyone else with something in the course. 404 for
+        a group outside the admin's branches or a course that isn't; 422
+        `invalid_exam` without a group.
+      operationId: adminGrades
+      tags: [admin]
+      security: [{ adminCookie: [] }]
+      parameters:
+        - { name: group_id, in: query, required: true, schema: { type: integer } }
+        - { name: course, in: query, schema: { type: integer, minimum: 1 } }
+      responses:
+        "200":
+          description: The course
+          content: { application/json: { schema: { $ref: "#/components/schemas/GroupGrades" } } }
+        "401": { $ref: "#/components/responses/Error" }
+        "403": { $ref: "#/components/responses/Error" }
+        "404": { $ref: "#/components/responses/Error" }
+        "422": { $ref: "#/components/responses/Error" }
+  /v1/admin/grades/settings:
+    get:
+      summary: How course grades are made
+      operationId: adminGradeSettings
       tags: [admin]
       security: [{ adminCookie: [] }]
       responses:
         "200":
-          description: The variants
-          content:
-            application/json:
-              schema:
-                type: object
-                required: [variants]
-                properties:
-                  variants: { type: array, items: { $ref: "#/components/schemas/ExamVariant" } }
+          description: The settings
+          content: { application/json: { schema: { $ref: "#/components/schemas/GradeSettings" } } }
         "401": { $ref: "#/components/responses/Error" }
         "403": { $ref: "#/components/responses/Error" }
-  /v1/admin/exam-variants/{code}:
     put:
-      summary: Keep a test for exams, or give it back to practice
+      summary: Change how course grades are made
       description: |
-        Editors. A variant is never published and its questions leave the
-        bank, draws and the Arena for good. Only a new test can become one:
-        never published, and no question shared with a practice test (409
-        `variant_not_new`); a variant a sitting used stays one (409 `variant_used`).
-      operationId: adminSetExamVariant
+        Spec 40.2. The weights add up to 100; the scale has 1 to 15 letters,
+        each once, from different percents, the lowest from 0. Every grade
+        follows at once. 422 `invalid_exam` otherwise.
+      operationId: adminSaveGradeSettings
       tags: [admin]
       security: [{ adminCookie: [] }]
       parameters:
         - $ref: "#/components/parameters/AdminCSRF"
-        - { name: code, in: path, required: true, schema: { type: string } }
       requestBody:
         required: true
         content:
           application/json:
             schema:
               type: object
-              required: [exam]
+              required: [weights, drop_lowest_monthly, scale]
               properties:
-                exam: { type: boolean }
+                weights: { $ref: "#/components/schemas/GradeWeights" }
+                drop_lowest_monthly: { type: boolean }
+                scale: { type: array, items: { $ref: "#/components/schemas/GradeBand" } }
       responses:
         "200":
-          description: The variants as they are now
+          description: The settings as saved
+          content: { application/json: { schema: { $ref: "#/components/schemas/GradeSettings" } } }
+        "401": { $ref: "#/components/responses/Error" }
+        "403": { $ref: "#/components/responses/Error" }
+        "422": { $ref: "#/components/responses/Error" }
+  /v1/admin/exam-tests:
+    get:
+      summary: The examiners' test library
+      description: |
+        Spec 40.5. The exams right only (examiners, the CEO, the IT
+        moderator): nobody else reads a test. Newest first.
+      operationId: adminExamTests
+      tags: [admin]
+      security: [{ adminCookie: [] }]
+      responses:
+        "200":
+          description: The tests
           content:
             application/json:
               schema:
                 type: object
-                required: [variants]
+                required: [tests, can_import]
                 properties:
-                  variants: { type: array, items: { $ref: "#/components/schemas/ExamVariant" } }
+                  tests: { type: array, items: { $ref: "#/components/schemas/ExamTestSummary" } }
+                  can_import: { type: boolean, description: "The server has Claude, the bucket and the typesetter" }
+        "401": { $ref: "#/components/responses/Error" }
+        "403": { $ref: "#/components/responses/Error" }
+    post:
+      summary: Import a PDF
+      description: |
+        The body is the PDF (at most 40 MB and 160 pages; 413 when larger).
+        The test is made `importing` and the worker has Claude read it: the
+        modules and their pages, each module's questions, the answer key if
+        the PDF has one, each figure cut out and redrawn (the redraw is used
+        only when Claude finds it shows the same as the cut), every question
+        solved twice on its own, then the booklet and the key laid out. It is
+        then in `review`, flagged questions first. 409 `import_off` when the
+        server has no Claude key, bucket or typesetter.
+      operationId: adminImportExamTest
+      tags: [admin]
+      security: [{ adminCookie: [] }]
+      parameters:
+        - $ref: "#/components/parameters/AdminCSRF"
+        - { name: subject, in: query, required: true, schema: { type: string, enum: [english, math] } }
+        - { name: title, in: query, schema: { type: string, maxLength: 120 }, description: "Default: the file's name" }
+        - { name: level, in: query, schema: { type: string, maxLength: 40 } }
+        - { name: kinds, in: query, schema: { type: string }, description: "Comma-separated: monthly, midterm, final" }
+        - { name: name, in: query, schema: { type: string }, description: The file's name }
+      requestBody:
+        required: true
+        content: { application/pdf: { schema: { type: string, format: binary } } }
+      responses:
+        "201":
+          description: The test, importing
+          content: { application/json: { schema: { $ref: "#/components/schemas/ExamTest" } } }
+        "401": { $ref: "#/components/responses/Error" }
+        "403": { $ref: "#/components/responses/Error" }
+        "409": { $ref: "#/components/responses/Error" }
+        "413": { $ref: "#/components/responses/Error" }
+        "422": { $ref: "#/components/responses/Error" }
+  /v1/admin/exam-tests/{id}:
+    parameters:
+      - { name: id, in: path, required: true, schema: { type: string, format: uuid } }
+    get:
+      summary: A test with its questions
+      operationId: adminExamTest
+      tags: [admin]
+      security: [{ adminCookie: [] }]
+      responses:
+        "200":
+          description: The test
+          content: { application/json: { schema: { $ref: "#/components/schemas/ExamTest" } } }
+        "401": { $ref: "#/components/responses/Error" }
+        "403": { $ref: "#/components/responses/Error" }
+        "404": { $ref: "#/components/responses/Error" }
+    put:
+      summary: Change a test's details
+      description: |
+        Code, title, subject (only while it has no questions), level, the
+        kinds of exam it suits, its modules and a note. The PDFs are remade;
+        a ready test stays approved. 409 `test_used` once a sitting has it,
+        `test_busy` while Claude reads it.
+      operationId: adminSaveExamTest
+      tags: [admin]
+      security: [{ adminCookie: [] }]
+      parameters:
+        - $ref: "#/components/parameters/AdminCSRF"
+      requestBody:
+        required: true
+        content: { application/json: { schema: { $ref: "#/components/schemas/ExamTestMetaInput" } } }
+      responses:
+        "200":
+          description: The test
+          content: { application/json: { schema: { $ref: "#/components/schemas/ExamTest" } } }
         "401": { $ref: "#/components/responses/Error" }
         "403": { $ref: "#/components/responses/Error" }
         "404": { $ref: "#/components/responses/Error" }
         "409": { $ref: "#/components/responses/Error" }
+        "422": { $ref: "#/components/responses/Error" }
+    delete:
+      summary: Delete a test no sitting has, with its files
+      operationId: adminDeleteExamTest
+      tags: [admin]
+      security: [{ adminCookie: [] }]
+      parameters:
+        - $ref: "#/components/parameters/AdminCSRF"
+      responses:
+        "204": { description: Deleted }
+        "401": { $ref: "#/components/responses/Error" }
+        "403": { $ref: "#/components/responses/Error" }
+        "404": { $ref: "#/components/responses/Error" }
+        "409": { $ref: "#/components/responses/Error" }
+  /v1/admin/exam-tests/{id}/retry:
+    post:
+      summary: Retry a failed import
+      description: From the step it stopped at.
+      operationId: adminRetryExamTest
+      tags: [admin]
+      security: [{ adminCookie: [] }]
+      parameters:
+        - $ref: "#/components/parameters/AdminCSRF"
+        - { name: id, in: path, required: true, schema: { type: string, format: uuid } }
+      responses:
+        "200":
+          description: The test
+          content: { application/json: { schema: { $ref: "#/components/schemas/ExamTest" } } }
+        "401": { $ref: "#/components/responses/Error" }
+        "403": { $ref: "#/components/responses/Error" }
+        "404": { $ref: "#/components/responses/Error" }
+        "409": { $ref: "#/components/responses/Error" }
+  /v1/admin/exam-tests/{id}/build:
+    post:
+      summary: Make the PDFs now
+      description: The worker also remakes them 20 seconds after the last change.
+      operationId: adminBuildExamTest
+      tags: [admin]
+      security: [{ adminCookie: [] }]
+      parameters:
+        - $ref: "#/components/parameters/AdminCSRF"
+        - { name: id, in: path, required: true, schema: { type: string, format: uuid } }
+      responses:
+        "200":
+          description: The test
+          content: { application/json: { schema: { $ref: "#/components/schemas/ExamTest" } } }
+        "401": { $ref: "#/components/responses/Error" }
+        "403": { $ref: "#/components/responses/Error" }
+        "404": { $ref: "#/components/responses/Error" }
+        "409": { $ref: "#/components/responses/Error" }
+  /v1/admin/exam-tests/{id}/approve:
+    post:
+      summary: Approve a test in review
+      description: Every question answered, every flagged one checked, and the PDFs made from the questions as they are (409 `test_incomplete`, the message says what is missing). Then sittings can use it.
+      operationId: adminApproveExamTest
+      tags: [admin]
+      security: [{ adminCookie: [] }]
+      parameters:
+        - $ref: "#/components/parameters/AdminCSRF"
+        - { name: id, in: path, required: true, schema: { type: string, format: uuid } }
+      responses:
+        "200":
+          description: The test
+          content: { application/json: { schema: { $ref: "#/components/schemas/ExamTest" } } }
+        "401": { $ref: "#/components/responses/Error" }
+        "403": { $ref: "#/components/responses/Error" }
+        "404": { $ref: "#/components/responses/Error" }
+        "409": { $ref: "#/components/responses/Error" }
+  /v1/admin/exam-tests/{id}/reopen:
+    post:
+      summary: Take the approval back
+      description: A ready test no sitting has goes back to review.
+      operationId: adminReopenExamTest
+      tags: [admin]
+      security: [{ adminCookie: [] }]
+      parameters:
+        - $ref: "#/components/parameters/AdminCSRF"
+        - { name: id, in: path, required: true, schema: { type: string, format: uuid } }
+      responses:
+        "200":
+          description: The test
+          content: { application/json: { schema: { $ref: "#/components/schemas/ExamTest" } } }
+        "401": { $ref: "#/components/responses/Error" }
+        "403": { $ref: "#/components/responses/Error" }
+        "404": { $ref: "#/components/responses/Error" }
+        "409": { $ref: "#/components/responses/Error" }
+  /v1/admin/exam-tests/{id}/files/{kind}:
+    get:
+      summary: One of a test's PDFs
+      description: The original upload, the booklet (with its answer sheet at the end) or the key (with the solutions). `download=1` for an attachment.
+      operationId: adminExamTestFile
+      tags: [admin]
+      security: [{ adminCookie: [] }]
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: string, format: uuid } }
+        - { name: kind, in: path, required: true, schema: { type: string, enum: [original, booklet, key] } }
+        - { name: download, in: query, schema: { type: string } }
+      responses:
+        "200":
+          description: The PDF
+          content: { application/pdf: { schema: { type: string, format: binary } } }
+        "401": { $ref: "#/components/responses/Error" }
+        "403": { $ref: "#/components/responses/Error" }
+        "404": { $ref: "#/components/responses/Error" }
+  /v1/admin/exam-tests/{id}/questions:
+    post:
+      summary: Add a question
+      description: At `number` (the ones from there move up); 0 or past the end adds it last. A ready test goes back to review.
+      operationId: adminAddExamTestQuestion
+      tags: [admin]
+      security: [{ adminCookie: [] }]
+      parameters:
+        - $ref: "#/components/parameters/AdminCSRF"
+        - { name: id, in: path, required: true, schema: { type: string, format: uuid } }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              allOf:
+                - $ref: "#/components/schemas/ExamTestQuestionInput"
+                - type: object
+                  properties:
+                    number: { type: integer, minimum: 0 }
+      responses:
+        "201":
+          description: The test
+          content: { application/json: { schema: { $ref: "#/components/schemas/ExamTest" } } }
+        "401": { $ref: "#/components/responses/Error" }
+        "403": { $ref: "#/components/responses/Error" }
+        "404": { $ref: "#/components/responses/Error" }
+        "409": { $ref: "#/components/responses/Error" }
+        "422": { $ref: "#/components/responses/Error" }
+  /v1/admin/exam-tests/{id}/questions/{n}:
+    parameters:
+      - { name: id, in: path, required: true, schema: { type: string, format: uuid } }
+      - { name: n, in: path, required: true, schema: { type: integer, minimum: 1 } }
+    put:
+      summary: Change a question
+      description: The examiner has checked it. A ready test goes back to review; the PDFs are remade.
+      operationId: adminSaveExamTestQuestion
+      tags: [admin]
+      security: [{ adminCookie: [] }]
+      parameters:
+        - $ref: "#/components/parameters/AdminCSRF"
+      requestBody:
+        required: true
+        content: { application/json: { schema: { $ref: "#/components/schemas/ExamTestQuestionInput" } } }
+      responses:
+        "200":
+          description: The test
+          content: { application/json: { schema: { $ref: "#/components/schemas/ExamTest" } } }
+        "401": { $ref: "#/components/responses/Error" }
+        "403": { $ref: "#/components/responses/Error" }
+        "404": { $ref: "#/components/responses/Error" }
+        "409": { $ref: "#/components/responses/Error" }
+        "422": { $ref: "#/components/responses/Error" }
+    delete:
+      summary: Take a question out
+      description: The later ones move down. A ready test goes back to review.
+      operationId: adminDeleteExamTestQuestion
+      tags: [admin]
+      security: [{ adminCookie: [] }]
+      parameters:
+        - $ref: "#/components/parameters/AdminCSRF"
+      responses:
+        "200":
+          description: The test
+          content: { application/json: { schema: { $ref: "#/components/schemas/ExamTest" } } }
+        "401": { $ref: "#/components/responses/Error" }
+        "403": { $ref: "#/components/responses/Error" }
+        "404": { $ref: "#/components/responses/Error" }
+        "409": { $ref: "#/components/responses/Error" }
+  /v1/admin/exam-tests/{id}/questions/{n}/checked:
+    put:
+      summary: Mark a question checked, or not
+      operationId: adminCheckExamTestQuestion
+      tags: [admin]
+      security: [{ adminCookie: [] }]
+      parameters:
+        - $ref: "#/components/parameters/AdminCSRF"
+        - { name: id, in: path, required: true, schema: { type: string, format: uuid } }
+        - { name: n, in: path, required: true, schema: { type: integer, minimum: 1 } }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [checked]
+              properties:
+                checked: { type: boolean }
+      responses:
+        "200":
+          description: The test
+          content: { application/json: { schema: { $ref: "#/components/schemas/ExamTest" } } }
+        "401": { $ref: "#/components/responses/Error" }
+        "403": { $ref: "#/components/responses/Error" }
+        "404": { $ref: "#/components/responses/Error" }
+        "409": { $ref: "#/components/responses/Error" }
+  /v1/admin/exam-tests/{id}/questions/{n}/figures/{name}:
+    parameters:
+      - { name: id, in: path, required: true, schema: { type: string, format: uuid } }
+      - { name: n, in: path, required: true, schema: { type: integer, minimum: 1 } }
+      - { name: name, in: path, required: true, schema: { type: string } }
+    get:
+      summary: A question's figure
+      description: As shown, or `v=cut` (cut from the original) or `v=redrawn` (Claude's SVG).
+      operationId: adminExamTestFigure
+      tags: [admin]
+      security: [{ adminCookie: [] }]
+      parameters:
+        - { name: v, in: query, schema: { type: string, enum: [cut, redrawn] } }
+      responses:
+        "200":
+          description: The picture
+          content:
+            image/png: { schema: { type: string, format: binary } }
+            image/svg+xml: { schema: { type: string, format: binary } }
+        "401": { $ref: "#/components/responses/Error" }
+        "403": { $ref: "#/components/responses/Error" }
+        "404": { $ref: "#/components/responses/Error" }
+    put:
+      summary: Put an examiner's picture in place of a figure
+      description: The body is a PNG, a JPEG or an SVG (cleaned of anything but drawing), at most 5 MB.
+      operationId: adminReplaceExamTestFigure
+      tags: [admin]
+      security: [{ adminCookie: [] }]
+      parameters:
+        - $ref: "#/components/parameters/AdminCSRF"
+      requestBody:
+        required: true
+        content:
+          image/png: { schema: { type: string, format: binary } }
+          image/jpeg: { schema: { type: string, format: binary } }
+          image/svg+xml: { schema: { type: string, format: binary } }
+      responses:
+        "200":
+          description: The test
+          content: { application/json: { schema: { $ref: "#/components/schemas/ExamTest" } } }
+        "401": { $ref: "#/components/responses/Error" }
+        "403": { $ref: "#/components/responses/Error" }
+        "404": { $ref: "#/components/responses/Error" }
+        "409": { $ref: "#/components/responses/Error" }
+        "413": { $ref: "#/components/responses/Error" }
+        "422": { $ref: "#/components/responses/Error" }
   /v1/admin/support/teachers:
     get:
       summary: The support teachers of the admin's branches
@@ -6936,7 +7912,7 @@ paths:
 
   /v1/admin/practice/taxonomy:
     get:
-      summary: The digital SAT's domains and skills, per subject (the practice right)
+      summary: The digital SAT's domains and skills, per subject (the practice or exams right)
       operationId: adminPracticeTaxonomy
       tags: [admin]
       security: [{ adminCookie: [] }]
@@ -7866,17 +8842,23 @@ paths:
     get:
       summary: The teachers' SAT results, for the statistics page
       description: |
-        Spec 37.7. Each student's best score per subject in the period, counted
-        for its teacher when it reaches the threshold (Math 770 and Reading and
-        Writing 700 by default). A branch admin sees the teachers credited in
-        their branches.
+        Spec 37.7. Each student's best score per subject in the period, earning
+        the points of the points table (`points_table`) for its teacher and its
+        place; teachers are ranked by their points, with Math's and Reading and
+        Writing's apart for the two sub-ratings. Subjects counted for the Online
+        department or a branch with no teacher count in the totals and the
+        places, never in the teachers. `dept`, `region` and `office` narrow the
+        figures to a place (spec 38.5); offices left out count nowhere. A
+        branch admin sees the teachers credited in their branches.
       operationId: adminSatStats
       tags: [admin]
       security: [{ adminCookie: [] }]
       parameters:
         - $ref: "#/components/parameters/SatFrom"
         - $ref: "#/components/parameters/SatTo"
-        - $ref: "#/components/parameters/SatOffice"
+        - $ref: "#/components/parameters/PlaceDept"
+        - $ref: "#/components/parameters/PlaceRegion"
+        - $ref: "#/components/parameters/PlaceOffice"
       responses:
         "200":
           description: The statistics
@@ -7894,7 +8876,9 @@ paths:
         - { name: id, in: path, required: true, schema: { type: integer, format: int32 }, description: HolliHop's teacher id }
         - $ref: "#/components/parameters/SatFrom"
         - $ref: "#/components/parameters/SatTo"
-        - $ref: "#/components/parameters/SatOffice"
+        - $ref: "#/components/parameters/PlaceDept"
+        - $ref: "#/components/parameters/PlaceRegion"
+        - $ref: "#/components/parameters/PlaceOffice"
       responses:
         "200":
           description: The teacher
@@ -8088,8 +9072,11 @@ paths:
         "503": { $ref: "#/components/responses/Error" }
   /v1/admin/sat/results/{id}/credits/{subject}:
     put:
-      summary: Credit a subject to a teacher by hand
-      description: Spec 37.8. null takes the credit away. A credit set by hand stays when the result is matched again.
+      summary: Credit a subject to a teacher or a place by hand
+      description: >-
+        Spec 37.8. A teacher alone is credited in their group's branch; a place (`office_id`: the Online department's
+        office or a branch, never one left out) with no teacher counts there with no teacher; both together credit the
+        teacher in that place; neither takes the credit away. A credit set by hand stays when the result is matched again.
       operationId: adminSatSetCredit
       tags: [admin]
       security: [{ adminCookie: [] }]
@@ -8103,9 +9090,9 @@ paths:
           application/json:
             schema:
               type: object
-              required: [teacher_id]
               properties:
                 teacher_id: { type: [integer, "null"], format: int32 }
+                office_id: { type: [integer, "null"], format: int32, description: "The place: an office id from the result's `places`" }
       responses:
         "200":
           description: The result
@@ -8171,7 +9158,7 @@ paths:
     get:
       summary: The results' settings
       description: >-
-        The thresholds, the teachers merged into others, and the Telegram accounts results come from with their teachers.
+        The points table, the teachers merged into others, and the Telegram accounts results come from with their teachers.
         This and the other calls that name HolliHop's students or teachers answer 503 hollihop_loading (with Retry-After)
         while HolliHop is still being read, a minute or two after the API starts: ask again.
       operationId: adminSatSettings
@@ -8183,18 +9170,21 @@ paths:
           content: { application/json: { schema: { $ref: "#/components/schemas/SatSettings" } } }
         "401": { $ref: "#/components/responses/Error" }
         "503": { $ref: "#/components/responses/Error" }
-  /v1/admin/sat/settings/thresholds:
+  /v1/admin/sat/settings/points:
     put:
-      summary: Set the thresholds (the results_settings right)
-      description: The scores a subject needs to count for its teacher, 200 to 800 in tens. The statistics follow at once.
-      operationId: adminSatSaveThresholds
+      summary: Set the points table (the results_settings right)
+      description: >-
+        Spec 37.7. The points each score earns, per subject: a score earns the points of the highest row at or below
+        it, and none below the first row, which is also the subject's threshold. Scores 200 to 800 in tens, each once;
+        points above 0 with at most two decimals; one to 61 rows a subject. The statistics follow at once.
+      operationId: adminSatSavePoints
       tags: [admin]
       security: [{ adminCookie: [] }]
       parameters:
         - $ref: "#/components/parameters/AdminCSRF"
       requestBody:
         required: true
-        content: { application/json: { schema: { $ref: "#/components/schemas/SatThresholds" } } }
+        content: { application/json: { schema: { $ref: "#/components/schemas/SatPointsTable" } } }
       responses:
         "200":
           description: The settings
@@ -8328,7 +9318,9 @@ paths:
       security: [{ adminCookie: [] }]
       parameters:
         - { name: year, in: query, schema: { type: integer }, description: "The year (one of `years`); this one by default" }
-        - { name: office, in: query, schema: { type: integer, format: int32 }, description: One branch (HolliHop's office id) }
+        - $ref: "#/components/parameters/PlaceDept"
+        - $ref: "#/components/parameters/PlaceRegion"
+        - $ref: "#/components/parameters/PlaceOffice"
       responses:
         "200":
           description: The statistics
@@ -8338,6 +9330,117 @@ paths:
         "403": { $ref: "#/components/responses/Error" }
         "422": { $ref: "#/components/responses/Error" }
         "503": { $ref: "#/components/responses/Error" }
+  /v1/admin/places:
+    get:
+      summary: The departments, regions and branches (the school right)
+      description: >-
+        Spec 38.5. Every office the school knows (HolliHop's now and before, and those SAT results were credited in),
+        each with its department (online, offline, or excluded: left out of every figure) and an offline branch's
+        region; offices nobody placed yet count as offline with no region (`placed` false) and come first.
+      operationId: adminPlaces
+      tags: [admin]
+      security: [{ adminCookie: [] }]
+      responses:
+        "200":
+          description: The places
+          content: { application/json: { schema: { $ref: "#/components/schemas/PlacesListing" } } }
+        "401": { $ref: "#/components/responses/Error" }
+        "403": { $ref: "#/components/responses/Error" }
+  /v1/admin/places/offices/{id}:
+    put:
+      summary: Place an office
+      description: Spec 38.5. A region only for an offline branch. Both statistics pages follow at once.
+      operationId: adminPlaceOffice
+      tags: [admin]
+      security: [{ adminCookie: [] }]
+      parameters:
+        - $ref: "#/components/parameters/AdminCSRF"
+        - { name: id, in: path, required: true, schema: { type: integer, format: int32 }, description: HolliHop's office id }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [department]
+              properties:
+                department: { type: string, enum: [online, offline, excluded] }
+                region_id: { type: [integer, "null"], format: int32 }
+      responses:
+        "200":
+          description: The places
+          content: { application/json: { schema: { $ref: "#/components/schemas/PlacesListing" } } }
+        "401": { $ref: "#/components/responses/Error" }
+        "403": { $ref: "#/components/responses/Error" }
+        "404": { $ref: "#/components/responses/Error" }
+        "422": { $ref: "#/components/responses/Error" }
+  /v1/admin/places/regions:
+    post:
+      summary: Add a region
+      operationId: adminAddRegion
+      tags: [admin]
+      security: [{ adminCookie: [] }]
+      parameters:
+        - $ref: "#/components/parameters/AdminCSRF"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [name]
+              properties:
+                name: { type: string }
+      responses:
+        "200":
+          description: The places
+          content: { application/json: { schema: { $ref: "#/components/schemas/PlacesListing" } } }
+        "401": { $ref: "#/components/responses/Error" }
+        "403": { $ref: "#/components/responses/Error" }
+        "422": { $ref: "#/components/responses/Error" }
+  /v1/admin/places/regions/{id}:
+    put:
+      summary: Rename a region
+      operationId: adminRenameRegion
+      tags: [admin]
+      security: [{ adminCookie: [] }]
+      parameters:
+        - $ref: "#/components/parameters/AdminCSRF"
+        - { name: id, in: path, required: true, schema: { type: integer, format: int32 } }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [name]
+              properties:
+                name: { type: string }
+      responses:
+        "200":
+          description: The places
+          content: { application/json: { schema: { $ref: "#/components/schemas/PlacesListing" } } }
+        "401": { $ref: "#/components/responses/Error" }
+        "403": { $ref: "#/components/responses/Error" }
+        "404": { $ref: "#/components/responses/Error" }
+        "422": { $ref: "#/components/responses/Error" }
+    delete:
+      summary: Remove a region
+      description: Only a region with no branches (422 invalid_places otherwise).
+      operationId: adminDeleteRegion
+      tags: [admin]
+      security: [{ adminCookie: [] }]
+      parameters:
+        - $ref: "#/components/parameters/AdminCSRF"
+        - { name: id, in: path, required: true, schema: { type: integer, format: int32 } }
+      responses:
+        "200":
+          description: The places
+          content: { application/json: { schema: { $ref: "#/components/schemas/PlacesListing" } } }
+        "401": { $ref: "#/components/responses/Error" }
+        "403": { $ref: "#/components/responses/Error" }
+        "404": { $ref: "#/components/responses/Error" }
+        "422": { $ref: "#/components/responses/Error" }
 components:
   securitySchemes:
     bearer:
@@ -8558,7 +9661,7 @@ components:
 
     PracticeTestSummary:
       type: object
-      required: [code, title, questions, approved, red, yellow, shared, open, exam, published]
+      required: [code, title, questions, approved, red, yellow, shared, open, published]
       properties:
         code: { type: string, description: "The bank's test id, e.g. DAY12" }
         title: { type: string }
@@ -8567,8 +9670,7 @@ components:
         red: { type: integer, description: Red questions not yet approved }
         yellow: { type: integer, description: Yellow questions not yet approved }
         shared: { type: integer, description: Questions other tests use too }
-        open: { type: boolean, description: "Every question approved and not an exam variant: students can take it" }
-        exam: { type: boolean, description: "Kept for exams (spec 35): never published, its questions out of the bank" }
+        open: { type: boolean, description: "Every question approved: students can take it" }
         published: { type: integer, description: "The latest published version; 0 while never published" }
 
     ExamSeatStatus:
@@ -8581,7 +9683,7 @@ components:
       required: [id, kind, academic_year, title]
       properties:
         id: { type: string }
-        kind: { type: string, enum: [midterm, final] }
+        kind: { type: string, enum: [monthly, midterm, final] }
         academic_year: { type: string }
         title: { type: string }
 
@@ -8625,13 +9727,16 @@ components:
 
     ExamSession:
       type: object
-      required: [id, exam_id, subject, retake, test_code, starts_at, ends_at, minutes, room, teacher, publish_at, published_at, published_by, counts, ready, waiting]
+      required: [id, exam_id, subject, retake, paper_id, test_code, test_title, booklet, starts_at, ends_at, minutes, room, teacher, publish_at, published_at, published_by, counts, ready, waiting]
       properties:
         id: { type: string, format: uuid }
         exam_id: { type: string, format: uuid }
         subject: { type: string, enum: [english, math] }
         retake: { type: boolean }
-        test_code: { type: string, description: The variant }
+        paper_id: { type: string, format: uuid, description: "The library's test it is sat on (spec 40.5)" }
+        test_code: { type: string }
+        test_title: { type: string }
+        booklet: { type: boolean, description: "Its booklet PDF is made: GET /v1/admin/exam-tests/{paper_id}/files/booklet" }
         starts_at: { type: string, format: date-time }
         ends_at: { type: string, format: date-time }
         minutes: { type: integer }
@@ -8651,7 +9756,7 @@ components:
       required: [id, kind, academic_year, title, created_by, created_at, groups, sessions, editable]
       properties:
         id: { type: string, format: uuid }
-        kind: { type: string, enum: [midterm, final] }
+        kind: { type: string, enum: [monthly, midterm, final] }
         academic_year: { type: string, description: "2026/2027" }
         title: { type: string }
         created_by: { type: string }
@@ -8664,7 +9769,7 @@ components:
       type: object
       required: [kind, academic_year, groups]
       properties:
-        kind: { type: string, enum: [midterm, final] }
+        kind: { type: string, enum: [monthly, midterm, final] }
         academic_year: { type: string, pattern: "^\\d{4}/\\d{4}$" }
         title: { type: string, maxLength: 120 }
         groups:
@@ -8683,7 +9788,7 @@ components:
       properties:
         subject: { type: string, enum: [english, math], description: Ignored on a change }
         retake: { type: boolean, description: Ignored on a change }
-        test_code: { type: string, description: "The variant; ignored on a change" }
+        paper_id: { type: string, format: uuid, description: "A ready library test no sitting has; ignored on a change" }
         starts_at: { type: string, format: date-time }
         minutes: { type: integer, minimum: 10, maximum: 300 }
         room: { type: string, maxLength: 80 }
@@ -8783,26 +9888,195 @@ components:
             changes: { type: array, items: { $ref: "#/components/schemas/ExamChange" }, description: "The journal, newest first" }
             candidates: { type: array, items: { $ref: "#/components/schemas/ExamCandidate" }, description: "A retake: who may be added, absent and late first" }
 
-    ExamVariantSubject:
+    ExamPaper:
       type: object
-      required: [questions, approved]
+      required: [id, code, title, subject, level, kinds, questions, booklet]
+      description: A ready library test no sitting has
       properties:
-        questions: { type: integer }
-        approved: { type: integer }
-
-    ExamVariant:
-      type: object
-      required: [code, title, english, math, used_by]
-      properties:
+        id: { type: string, format: uuid }
         code: { type: string }
         title: { type: string }
-        english: { $ref: "#/components/schemas/ExamVariantSubject" }
-        math: { $ref: "#/components/schemas/ExamVariantSubject" }
-        used_by: { type: [string, "null"], description: "The exam whose sitting used it" }
+        subject: { type: string, enum: [english, math] }
+        level: { type: string }
+        kinds: { type: array, items: { type: string, enum: [monthly, midterm, final] } }
+        questions: { type: integer }
+        booklet: { type: boolean }
+
+    ExamTestModule:
+      type: object
+      required: [title, minutes, directions]
+      properties:
+        title: { type: string, maxLength: 80 }
+        minutes: { type: integer, minimum: 0, maximum: 300 }
+        directions: { type: string, maxLength: 4000 }
+
+    ExamTestFigure:
+      type: object
+      required: [name, alt, key, kind]
+      description: "A picture in a question, named in its text as ![alt](fig:name) (r2:key for an old variant's bank figure)"
+      properties:
+        name: { type: string }
+        alt: { type: string }
+        key: { type: string, description: The file shown }
+        kind: { type: string, enum: [svg, png, jpg, gif, webp] }
+        bank: { type: boolean, description: "In SAT MAKON's bucket (an old variant's)" }
+        cut: { type: string, description: The cut from the original page }
+        redrawn: { type: string, description: "Claude's SVG" }
+        match: { type: boolean, description: Whether the redraw shows the same as the cut }
+        note: { type: string, description: What the comparison found }
+        page: { type: integer, description: Its page in the original }
+
+    ExamTestSolve:
+      type: object
+      required: [answer, solution, model]
+      properties:
+        answer: { type: string }
+        solution: { type: string }
+        domain: { type: string }
+        skill: { type: string }
+        difficulty: { type: string }
+        model: { type: string }
+        error: { type: string, description: Why this solution failed }
+
+    ExamTestQuestion:
+      type: object
+      required: [number, module, type, passage, stem, choices, figures, correct, accepted, explanation, domain, skill, difficulty, source_key, solves, flags, checked_by, checked_at, page]
+      properties:
+        number: { type: integer, description: As the examiners type it (module 1 first) }
+        module: { type: integer }
+        type: { type: string, enum: [mcq, grid_in] }
+        passage: { type: [string, "null"] }
+        stem: { type: string }
+        choices: { type: [object, "null"], additionalProperties: { type: string }, description: "A to D" }
+        figures: { type: array, items: { $ref: "#/components/schemas/ExamTestFigure" } }
+        correct: { type: [string, "null"], description: "The right choice (mcq)" }
+        accepted: { type: [array, "null"], items: { type: string }, description: "The accepted written answers (grid_in)" }
+        explanation: { type: string }
+        domain: { type: string }
+        skill: { type: string }
+        difficulty: { type: [string, "null"], enum: [easy, medium, hard, null] }
+        source_key: { type: [string, "null"], description: "What the original's key says" }
+        solves: { type: array, items: { $ref: "#/components/schemas/ExamTestSolve" }, description: "An import's two solutions" }
+        flags:
+          type: array
+          items: { type: string, enum: [solvers_disagree, key_differs, not_solved, figure_cut, unclear] }
+        checked_by: { type: [string, "null"] }
+        checked_at: { type: [string, "null"], format: date-time }
+        page: { type: [integer, "null"], description: Where it starts in the original }
+
+    ExamTestJob:
+      type: object
+      required: [kind, step, done, total, open, error, created_at, finished_at]
+      properties:
+        kind: { type: string, enum: [import, build] }
+        step: { type: string, enum: [queued, outline, read, key, figures, redraw, solve, check, build, done] }
+        done: { type: integer }
+        total: { type: integer }
+        open: { type: boolean, description: Still running or waiting }
+        error: { type: [string, "null"] }
+        created_at: { type: string, format: date-time }
+        finished_at: { type: [string, "null"], format: date-time }
+
+    ExamTestSummary:
+      type: object
+      required: [id, code, title, subject, level, kinds, source, state, used_by, counts, files, job, created_by, created_at, approved_by, approved_at]
+      properties:
+        id: { type: string, format: uuid }
+        code: { type: string }
+        title: { type: string }
+        subject: { type: string, enum: [english, math] }
+        level: { type: string }
+        kinds: { type: array, items: { type: string, enum: [monthly, midterm, final] } }
+        source: { type: string, enum: [import, variant], description: "An imported PDF, or an old exam variant (35.1)" }
+        state: { type: string, enum: [importing, failed, review, ready] }
+        used_by:
+          description: The sitting it is sat in; a used test never changes
+          oneOf:
+            - type: object
+              required: [session_id, exam]
+              properties:
+                session_id: { type: string, format: uuid }
+                exam: { type: string }
+            - { type: "null" }
+        counts:
+          type: object
+          required: [questions, checked, flagged]
+          properties:
+            questions: { type: integer }
+            checked: { type: integer }
+            flagged: { type: integer, description: Flagged and not checked yet }
+        files:
+          type: object
+          required: [original, original_name, original_pages, booklet, key, stale, built_at, build_error, revision]
+          properties:
+            original: { type: boolean }
+            original_name: { type: [string, "null"] }
+            original_pages: { type: [integer, "null"] }
+            booklet: { type: boolean }
+            key: { type: boolean }
+            stale: { type: boolean, description: The PDFs are older than the questions }
+            built_at: { type: [string, "null"], format: date-time }
+            build_error: { type: [string, "null"] }
+            revision: { type: integer }
+        job:
+          description: The work under way, or the last that failed
+          oneOf: [{ $ref: "#/components/schemas/ExamTestJob" }, { type: "null" }]
+        created_by: { type: string }
+        created_at: { type: string, format: date-time }
+        approved_by: { type: [string, "null"] }
+        approved_at: { type: [string, "null"], format: date-time }
+
+    ExamTest:
+      allOf:
+        - $ref: "#/components/schemas/ExamTestSummary"
+        - type: object
+          required: [modules, note, questions]
+          properties:
+            modules: { type: array, items: { $ref: "#/components/schemas/ExamTestModule" } }
+            note: { type: string }
+            questions: { type: array, items: { $ref: "#/components/schemas/ExamTestQuestion" } }
+
+    ExamTestMetaInput:
+      type: object
+      required: [code, title, subject]
+      properties:
+        code: { type: string, pattern: "^[A-Za-z0-9][A-Za-z0-9_-]{0,23}$" }
+        title: { type: string, maxLength: 120 }
+        subject: { type: string, enum: [english, math] }
+        level: { type: string, maxLength: 40 }
+        kinds: { type: array, items: { type: string, enum: [monthly, midterm, final] } }
+        modules: { type: array, maxItems: 9, items: { $ref: "#/components/schemas/ExamTestModule" } }
+        note: { type: string, maxLength: 2000 }
+
+    ExamTestQuestionInput:
+      type: object
+      required: [module, type, stem]
+      properties:
+        module: { type: integer, minimum: 1 }
+        type: { type: string, enum: [mcq, grid_in] }
+        passage: { type: [string, "null"] }
+        stem: { type: string }
+        choices: { type: object, additionalProperties: { type: string }, description: "A to D, at least two (mcq)" }
+        correct: { type: [string, "null"] }
+        accepted: { type: array, items: { type: string, maxLength: 12 }, maxItems: 10 }
+        explanation: { type: string }
+        domain: { type: string }
+        skill: { type: string }
+        difficulty: { type: [string, "null"], enum: [easy, medium, hard, null] }
+        figures:
+          type: array
+          description: The question's figures as kept (the others stay as they are)
+          items:
+            type: object
+            required: [name]
+            properties:
+              name: { type: string }
+              alt: { type: string }
+              use: { type: string, enum: [redrawn, cut, ""] }
 
     ExamOptions:
       type: object
-      required: [groups, teachers, variants]
+      required: [groups, teachers, papers]
       properties:
         groups:
           type: array
@@ -8817,7 +10091,7 @@ components:
               students: { type: integer }
               subject: { type: [string, "null"], enum: [english, math, null], description: "From the discipline; null when it doesn't say" }
         teachers: { type: array, items: { $ref: "#/components/schemas/ExamPerson" } }
-        variants: { type: array, items: { $ref: "#/components/schemas/ExamVariant" } }
+        papers: { type: array, items: { $ref: "#/components/schemas/ExamPaper" } }
 
     ExamAppeal:
       type: object
@@ -9860,6 +11134,801 @@ components:
         percent: { type: integer }
         finished_at: { type: string, format: date-time }
 
+    FoundationMap:
+      type: object
+      description: The Foundation course as a route (spec 41).
+      required: [course, version, free_lessons, group_lesson, done_lessons, yours, group_name, countries, units, tests, macros]
+      properties:
+        course: { $ref: "#/components/schemas/FoundationCourse" }
+        version: { type: integer, description: The imported version that is live }
+        free_lessons: { type: [integer, "null"], description: "A free account's open lessons (3); null for everyone else" }
+        group_lesson: { type: [integer, "null"], description: "The furthest lesson the student's Foundation group has reached in class; null without one, and for teachers" }
+        done_lessons: { type: [integer, "null"], description: Lessons the student has done; null for teachers }
+        yours:
+          type: boolean
+          description: |
+            The course is the student's own, as the old `math-foundation` roadmap was (spec 41.5): they are in a
+            Foundation group, or chose Foundation Math in onboarding. False for teachers. The roadmaps list no longer
+            has `math-foundation` while this course is live, so apps show the course's card by this.
+        group_name: { type: [string, "null"], description: "The student's Foundation group's name; null without one, and for teachers" }
+        countries: { type: array, items: { $ref: "#/components/schemas/FoundationCountry" } }
+        units: { type: array, items: { $ref: "#/components/schemas/FoundationUnit" } }
+        tests: { type: array, items: { $ref: "#/components/schemas/FoundationTest" } }
+        macros: { $ref: "#/components/schemas/FoundationMacros" }
+    FoundationCourse:
+      type: object
+      required: [id, subject, level, title, weeks, lessons_per_week, lessons, units, books]
+      properties:
+        id: { type: string, examples: [math-foundation-v2] }
+        subject: { type: string, examples: [math] }
+        level: { type: string, examples: [foundation] }
+        title: { type: string }
+        weeks: { type: integer }
+        lessons_per_week: { type: integer }
+        lessons: { type: integer }
+        units: { type: integer }
+        books: { type: array, items: { type: string } }
+    FoundationMacros:
+      type: object
+      description: |
+        KaTeX macros the course's maths uses (`\hla`, `\hlb`: the first and the second term,
+        blue and orange), in KaTeX syntax: colours have no `#`.
+      additionalProperties: { type: string }
+    FoundationCountry:
+      type: object
+      required: [id, name, code, units]
+      properties:
+        id: { type: string }
+        name: { type: string }
+        code: { type: [string, "null"], description: ISO 3166-1 alpha-2 in lower case, for the flag }
+        units: { type: array, items: { type: string } }
+    FoundationUnit:
+      type: object
+      required: [id, number, week, month, title, summary, stop, lessons, checkpoint]
+      properties:
+        id: { type: string }
+        number: { type: integer }
+        week: { type: integer }
+        month: { type: integer }
+        title: { type: string }
+        summary: { type: string }
+        stop: { $ref: "#/components/schemas/FoundationMapStop" }
+        lessons: { type: array, items: { $ref: "#/components/schemas/FoundationLessonEntry" } }
+        checkpoint: { $ref: "#/components/schemas/FoundationCheck" }
+    FoundationStop:
+      type: object
+      required: [university, city, country]
+      properties:
+        university: { type: string }
+        city: { type: string }
+        country: { type: string }
+    FoundationMapStop:
+      description: A unit's stop on the map, with its university's logo (spec 41.3)
+      allOf:
+        - { $ref: "#/components/schemas/FoundationStop" }
+        - type: object
+          required: [logo_url]
+          properties:
+            logo_url:
+              type: [string, "null"]
+              description: |
+                The university's logo, relative to the API: the stop logos' (`/v1/logos/{slug}?v=…`, spec 22.7) by
+                the university's slug (an older course's name for it too), else the universities' logo
+                (`/v1/universities/{id}/logo?v=…`, spec 24) by id, name or short name; null if neither has one
+    FoundationLessonEntry:
+      type: object
+      required: [id, number, title, minutes, state, lock, progress]
+      properties:
+        id: { type: string }
+        number: { type: integer }
+        title: { type: string }
+        minutes: { type: integer }
+        state: { type: string, enum: [open, locked, done] }
+        lock: { type: [string, "null"], enum: [enrolled_only, previous_lesson, null] }
+        progress:
+          description: The student's; null for teachers
+          oneOf: [{ $ref: "#/components/schemas/FoundationLessonProgress" }, { type: "null" }]
+    FoundationCheck:
+      type: object
+      required: [questions, pass_percent, time_limit_minutes, progress]
+      properties:
+        questions: { type: integer }
+        pass_percent: { type: integer, examples: [80] }
+        time_limit_minutes: { type: integer, description: "3 minutes a question, rounded up to 5" }
+        progress:
+          description: The student's; null for teachers
+          oneOf: [{ $ref: "#/components/schemas/FoundationCheckProgress" }, { type: "null" }]
+    FoundationTest:
+      type: object
+      required: [id, month, after_lesson, questions, pass_percent, time_limit_minutes, progress]
+      properties:
+        id: { type: string }
+        month: { type: integer }
+        after_lesson: { type: string }
+        questions: { type: integer }
+        pass_percent: { type: integer }
+        time_limit_minutes: { type: integer, description: "3 minutes a question, rounded up to 5" }
+        progress:
+          description: The student's; null for teachers
+          oneOf: [{ $ref: "#/components/schemas/FoundationCheckProgress" }, { type: "null" }]
+    FoundationLessonDetail:
+      type: object
+      required: [version, lesson, unit, previous, next, content, items, sets, figures, macros, state]
+      properties:
+        version: { type: integer }
+        lesson: { $ref: "#/components/schemas/FoundationLessonPlan" }
+        unit:
+          type: object
+          required: [id, number, title, stop]
+          properties:
+            id: { type: string }
+            number: { type: integer }
+            title: { type: string }
+            stop: { $ref: "#/components/schemas/FoundationStop" }
+        previous: { type: [string, "null"] }
+        next: { type: [string, "null"] }
+        content: { $ref: "#/components/schemas/FoundationLessonContent" }
+        items:
+          type: object
+          description: Every exercise the lesson names, by id
+          additionalProperties: { $ref: "#/components/schemas/FoundationItem" }
+        sets:
+          type: object
+          description: The sets of those exercises (the book's instructions), by id
+          additionalProperties: { $ref: "#/components/schemas/FoundationSet" }
+        figures:
+          type: object
+          description: SVG text by the path that `figure` blocks and items name; show it as an image (a data URL), never as markup
+          additionalProperties: { type: string }
+        macros: { $ref: "#/components/schemas/FoundationMacros" }
+        teacher: { $ref: "#/components/schemas/FoundationTeacherNotes" }
+        reveal:
+          type: object
+          description: Teachers only. The "your turn" exercises' hints and solutions, by item id
+          additionalProperties: { $ref: "#/components/schemas/FoundationHelp" }
+        state: { type: string, enum: [open, done], description: "The student's lesson state (`open` for teachers)" }
+        progress: { $ref: "#/components/schemas/FoundationLessonProgress" }
+        attempts:
+          type: array
+          description: Students only. Their attempts at the lesson's practice, oldest first
+          items: { $ref: "#/components/schemas/FoundationAttemptBrief" }
+    FoundationLessonPlan:
+      type: object
+      required: [id, number, unit, week, title, minutes, pace, status, sat_skills, prerequisites, objectives, steps, practice]
+      properties:
+        id: { type: string }
+        number: { type: integer }
+        unit: { type: string }
+        week: { type: integer }
+        title: { type: string }
+        minutes: { type: integer, examples: [120] }
+        pace: { type: string, enum: [short, medium, long] }
+        status: { type: string, enum: [draft, review, final] }
+        sat_skills: { type: array, items: { type: string } }
+        prerequisites: { type: array, items: { type: string }, description: Lesson ids }
+        objectives: { type: array, items: { type: string } }
+        steps:
+          type: array
+          items:
+            type: object
+            required: [title, sets, examples, try]
+            properties:
+              title: { type: string }
+              sets:
+                type: array
+                items:
+                  type: object
+                  required: [id, from, to]
+                  properties: { id: { type: string }, from: { type: integer }, to: { type: integer } }
+              examples: { type: array, items: { type: string }, description: Item ids of the worked examples }
+              try: { type: array, items: { type: string }, description: Item ids of the "your turn" exercises }
+        practice:
+          type: object
+          required: [warm_up, classwork, homework_core, homework_extra, level_check]
+          properties:
+            warm_up: { type: array, items: { type: string } }
+            classwork: { type: array, items: { type: string } }
+            homework_core: { type: array, items: { type: string } }
+            homework_extra: { type: array, items: { type: string } }
+            level_check:
+              type: object
+              required: [items, pass]
+              properties:
+                items: { type: array, items: { type: string } }
+                pass: { type: number, description: "The pass mark as a fraction (0.8)" }
+    FoundationLessonContent:
+      type: object
+      description: The written lesson (the curriculum's satmakon.lesson/1 without the teacher's part). Maths is LaTeX in `\( \)` and `\[ \]`; the only other markup is `**bold**`.
+      required: [intro, vocabulary, steps, summary]
+      properties:
+        relations: { type: string, enum: [identities, free] }
+        letters: { type: string, enum: [positive] }
+        intro:
+          type: object
+          required: [title, body]
+          properties:
+            title: { type: string }
+            body: { type: array, items: { type: string } }
+            recall:
+              type: array
+              items:
+                type: object
+                required: [lesson, text]
+                properties: { lesson: { type: string }, text: { type: string } }
+        vocabulary:
+          type: array
+          items:
+            type: object
+            required: [term, ru, meaning]
+            properties: { term: { type: string }, ru: { type: string }, meaning: { type: string } }
+        steps:
+          type: array
+          description: One per step of the plan, in order
+          items:
+            type: object
+            required: [blocks]
+            properties:
+              blocks: { type: array, items: { $ref: "#/components/schemas/FoundationBlock" } }
+        summary:
+          type: object
+          required: [rules, points]
+          properties:
+            rules:
+              type: array
+              items:
+                type: object
+                required: [title, formula]
+                properties: { title: { type: string }, formula: { type: string } }
+            points: { type: array, items: { type: string } }
+        sat:
+          type: object
+          required: [body]
+          properties: { body: { type: array, items: { type: string } } }
+    FoundationBlock:
+      description: A block of a step. Show an unknown type as nothing, so new content needs no app release.
+      oneOf:
+        - type: object
+          required: [type, body]
+          properties: { type: { const: text }, body: { type: array, items: { type: string } } }
+        - type: object
+          required: [type, style, items]
+          properties:
+            type: { const: list }
+            style: { type: string, enum: [bullets, steps] }
+            title: { type: string }
+            items: { type: array, items: { type: string } }
+        - type: object
+          required: [type, title]
+          properties:
+            type: { const: rule }
+            title: { type: string }
+            formula: { type: string }
+            body: { type: array, items: { type: string } }
+        - type: object
+          required: [type, src, alt, caption]
+          properties:
+            type: { const: figure }
+            src: { type: string, description: A key of the lesson's `figures` }
+            alt: { type: string }
+            caption: { type: string }
+        - type: object
+          required: [type, item, lines]
+          properties:
+            type: { const: example }
+            item: { type: string }
+            lines:
+              type: array
+              items:
+                type: object
+                properties:
+                  do: { type: string }
+                  math: { type: string }
+                  why: { type: string }
+                  side: { type: boolean, description: A calculation on the side }
+                  part: { type: integer, description: The part of a two-part exercise }
+                  of: { type: integer }
+                  wider: { type: boolean }
+                  when: { type: string }
+            check: { type: string }
+        - type: object
+          required: [type, items]
+          properties:
+            type: { const: try }
+            items:
+              type: array
+              items:
+                type: object
+                required: [item]
+                properties: { item: { type: string } }
+        - type: object
+          required: [type, title, wrong, right, why]
+          properties:
+            type: { const: mistake }
+            title: { type: string }
+            from: { type: string, description: The line before the wrong step }
+            wrong: { type: string }
+            right: { type: string }
+            why: { type: string }
+    FoundationItem:
+      type: object
+      description: An exercise as printed, with its answer form and fields. `answer` and the fields after it come to students only with worked examples and, in an attempt, once the exercise is final (own pace), self-checked, or its test submitted; teachers get every exercise's.
+      required: [id, set, number, page, difficulty, check, problem]
+      properties:
+        id: { type: string, examples: [F1-12-0251] }
+        set: { type: string }
+        number: { type: integer }
+        page: { type: integer }
+        difficulty: { type: string, enum: [easy, medium, hard] }
+        check: { type: string, enum: [auto, teacher], description: "`teacher`: marked by a person" }
+        problem: { type: string }
+        text: { type: string }
+        text_ru: { type: string }
+        figure: { type: string }
+        lesson: { type: string }
+        step: { type: integer, description: The step that teaches the exercise's set (a wrong level check answer links back to it) }
+        excluded: { type: string }
+        form: { $ref: "#/components/schemas/FoundationForm" }
+        input: { $ref: "#/components/schemas/FoundationInput" }
+        answer: { type: string }
+        answer_figure: { type: string }
+        answer_corrected: { type: string, description: The right answer where the book's is wrong }
+        verified: { type: string }
+        note: { type: string, description: Teachers only }
+    FoundationSet:
+      type: object
+      required: [id, instruction, instruction_ru]
+      properties:
+        id: { type: string }
+        book: { type: string }
+        chapter: { type: string }
+        title: { type: string }
+        title_ru: { type: string }
+        from: { type: integer }
+        to: { type: integer }
+        instruction: { type: string }
+        instruction_ru: { type: string }
+        topic: { type: [string, "null"] }
+        sat_skill: { type: [string, "null"] }
+    FoundationHelp:
+      type: object
+      required: [hint, solution]
+      properties:
+        hint: { type: [string, "null"] }
+        solution:
+          type: array
+          items:
+            type: object
+            properties: { math: { type: string }, why: { type: string } }
+    FoundationReveal:
+      allOf:
+        - $ref: "#/components/schemas/FoundationHelp"
+        - type: object
+          required: [item, answer, answer_figure_svg]
+          properties:
+            item: { type: string }
+            answer: { type: string }
+            answer_figure: { type: string }
+            answer_corrected: { type: string }
+            verified: { type: string }
+            answer_figure_svg: { type: [string, "null"] }
+    FoundationTeacherNotes:
+      type: object
+      description: Teachers only.
+      required: [timing, board, ask, stuck, fast, support, homework]
+      properties:
+        timing:
+          type: array
+          items:
+            type: object
+            required: [part, minutes]
+            properties:
+              part: { type: string, enum: [warm-up, step, classwork, level-check, summary] }
+              minutes: { type: integer }
+              step: { type: integer }
+              note: { type: string }
+        board: { type: array, items: { type: string } }
+        ask:
+          type: array
+          items:
+            type: object
+            required: [step, q, a]
+            properties: { step: { type: integer }, q: { type: string }, a: { type: string } }
+        stuck:
+          type: array
+          items:
+            type: object
+            required: [sign, help]
+            properties: { sign: { type: string }, help: { type: string } }
+        fast: { type: string }
+        support: { type: string }
+        homework: { type: string }
+    FoundationInputKind:
+      type: string
+      description: |
+        What an answer field takes (the curriculum's marking contract): one number, one
+        expression, the solutions of an equation (separated by `;`), a set of numbers, pairs, a
+        list of values, a line's equation, named points, a sign, yes or no; `self` takes nothing
+        (the student compares with the answer and says whether they got it).
+      enum: [number, expression, solutions, interval, pairs, values, line, points, sign, yesno, self]
+    FoundationForm:
+      type: string
+      description: What the answer must look like (`form` answers say what is asked when it doesn't)
+      enum: [value, expand, factor, reduce, simplify, solutions, interval, pairs, line, free]
+    FoundationInput:
+      type: object
+      description: An exercise's answer fields, one per part (1 or 2)
+      required: [parts]
+      properties:
+        parts:
+          type: array
+          items:
+            type: object
+            required: [kind]
+            properties:
+              kind: { $ref: "#/components/schemas/FoundationInputKind" }
+              label: { type: string, description: Names the field when there are several }
+              vars: { type: array, items: { type: string }, description: The letters the keyboard offers }
+    FoundationKind:
+      type: string
+      enum: [warm_up, classwork, homework_core, homework_extra, level_check, extra_practice, checkpoint, month_test]
+    FoundationParts:
+      type: object
+      required: [parts]
+      properties:
+        parts: { type: array, items: { type: string, maxLength: 200 }, description: One string per answer part, examples: [["(x-3)(x+3)"]] }
+    FoundationReading:
+      type: object
+      description: Either `read` (LaTeX without `\( \)`) or `message` (why it can't be read)
+      properties:
+        read: { type: string, examples: ["(x - 3)(x + 3)"] }
+        message: { type: string, examples: ["Check the brackets."] }
+    FoundationMarkPart:
+      type: object
+      required: [result]
+      properties:
+        result: { $ref: "#/components/schemas/FoundationResult" }
+        read: { type: string, description: How the part was read (LaTeX without `\( \)`) }
+        message: { type: string, description: "What is asked (`form`) or why it can't be read (`unreadable`)", examples: ["Open all the brackets."] }
+    FoundationResult:
+      type: string
+      description: |
+        `right`: equivalent and in the asked form; `form`: equivalent, not in the asked form (no
+        try used); `wrong`: not equivalent; `unreadable`: can't be read (no try used). An
+        exercise is right when every part is; else unreadable if a part is; else form if a part
+        is; else wrong.
+      enum: [right, form, wrong, unreadable]
+    FoundationTryResult:
+      type: object
+      required: [item, result, parts]
+      properties:
+        item: { type: string }
+        result: { $ref: "#/components/schemas/FoundationResult" }
+        parts: { type: array, items: { $ref: "#/components/schemas/FoundationMarkPart" } }
+    FoundationAnswers:
+      type: object
+      properties:
+        answers:
+          type: object
+          description: Item id → the parts typed (an empty list clears it)
+          additionalProperties: { type: array, items: { type: string, maxLength: 200 } }
+        seconds:
+          type: object
+          description: Item id → whole seconds spent so far (0–21600)
+          additionalProperties: { type: integer, minimum: 0, maximum: 21600 }
+    FoundationItemState:
+      type: object
+      required: [parts, tries, tries_left, result, final, marks, seconds]
+      properties:
+        parts: { type: array, items: { type: string }, description: What was typed last }
+        tries: { type: integer, description: Wrong answers }
+        tries_left: { type: integer, description: "Own pace: 2 − tries until final; an open test: 1" }
+        result:
+          type: [string, "null"]
+          description: "The last result; `blank` for a test's unanswered exercise; for a self-checked one, `right` or `wrong` as the student said"
+          enum: [right, form, wrong, unreadable, blank, null]
+        final: { type: boolean, description: "Right, out of tries, self-checked, or the test submitted: the answer comes with it" }
+        marks: { type: array, items: { $ref: "#/components/schemas/FoundationMarkPart" } }
+        seconds: { type: integer }
+    FoundationAttempt:
+      type: object
+      description: |
+        An attempt at a practice. `items` are in order, each exercise as printed (with its
+        `form` and `input`) and its state. The answer (`answer`, `answer_corrected`,
+        `answer_figure`) comes with a final exercise of an own-pace set, with a self-checked
+        one from the start, and with every exercise of a submitted test; its figure is then in
+        `figures`.
+      required: [id, kind, place, version, own_pace, tries_per_item, pass_percent, started_at, time_limit_minutes,
+                 deadline_at, finished_at, late, due_at, result, items, sets, figures, xp_awarded]
+      properties:
+        id: { type: string, format: uuid }
+        kind: { $ref: "#/components/schemas/FoundationKind" }
+        place: { type: string, description: The lesson, unit or test id }
+        version: { type: integer, description: The course version its exercises come from }
+        own_pace: { type: boolean, description: "Checked item by item (false: a test, submitted whole)" }
+        tries_per_item: { type: integer, examples: [2] }
+        pass_percent: { type: [integer, "null"], description: "Tests: the pass mark (80)" }
+        started_at: { type: string, format: date-time }
+        time_limit_minutes: { type: [integer, "null"], description: Checkpoints and month tests }
+        deadline_at: { type: [string, "null"], format: date-time }
+        finished_at: { type: [string, "null"], format: date-time }
+        late: { type: boolean, description: Submitted after the time limit (marked all the same) }
+        due_at: { type: [string, "null"], format: date-time, description: A due date the student's teacher set for it }
+        result:
+          type: ["object", "null"]
+          required: [correct, total, percent, passed]
+          properties:
+            correct: { type: integer }
+            total: { type: integer, description: Exercises the machine marks (self-checked ones never count) }
+            percent: { type: integer }
+            passed: { type: [boolean, "null"], description: Tests only }
+        items:
+          type: array
+          items:
+            type: object
+            required: [item, state]
+            properties:
+              item: { $ref: "#/components/schemas/FoundationItem" }
+              state: { $ref: "#/components/schemas/FoundationItemState" }
+        sets:
+          type: object
+          additionalProperties: { $ref: "#/components/schemas/FoundationSet" }
+        figures:
+          type: object
+          description: SVG text by path (show as an image)
+          additionalProperties: { type: string }
+        xp_awarded:
+          type: integer
+          minimum: 0
+          description: |
+            On the response of the check, self-check or submit that finished the attempt: the XP
+            that request earned (the set's or test's own, a pass, on time, the whole course, and the
+            rewards of quests they completed), for the end summary. 0 on every other response, and
+            when nothing new was earned (a set finished before).
+    FoundationAttemptBrief:
+      type: object
+      required: [id, kind, place, started_at, finished_at, final, items, correct, total, percent, passed, late]
+      properties:
+        id: { type: string, format: uuid }
+        kind: { $ref: "#/components/schemas/FoundationKind" }
+        place: { type: string }
+        started_at: { type: string, format: date-time }
+        finished_at: { type: [string, "null"], format: date-time }
+        final: { type: integer, description: Exercises final }
+        items: { type: integer }
+        correct: { type: [integer, "null"] }
+        total: { type: [integer, "null"] }
+        percent: { type: [integer, "null"] }
+        passed: { type: [boolean, "null"] }
+        late: { type: boolean }
+    FoundationPracticeStatus:
+      type: object
+      required: [status, attempt_id, final, total, correct, percent]
+      properties:
+        status: { type: string, enum: [new, in_progress, done] }
+        attempt_id: { type: [string, "null"], format: uuid, description: The open attempt, else the last finished }
+        final: { type: integer }
+        total: { type: integer }
+        correct: { type: [integer, "null"] }
+        percent: { type: [integer, "null"] }
+    FoundationLessonProgress:
+      type: object
+      description: |
+        A student's standing in a lesson. The lesson is done when its level check is passed
+        (`best` ≥ the pass mark) and every core homework exercise is final.
+      required: [level_check, homework_core, practice, homework_due_at]
+      properties:
+        level_check:
+          type: object
+          required: [best, passed, tries, pass_percent]
+          properties:
+            best: { type: [integer, "null"] }
+            passed: { type: boolean }
+            tries: { type: integer }
+            pass_percent: { type: integer, examples: [80] }
+        homework_core:
+          type: object
+          required: [final, total]
+          properties: { final: { type: integer }, total: { type: integer } }
+        practice:
+          type: object
+          description: By kind (warm_up, classwork, homework_core, homework_extra, level_check, extra_practice)
+          additionalProperties: { $ref: "#/components/schemas/FoundationPracticeStatus" }
+        homework_due_at: { type: [string, "null"], format: date-time }
+    FoundationCheckProgress:
+      type: object
+      required: [open, best, passed, tries, attempt_id, due_at]
+      properties:
+        open: { type: boolean, description: The lesson it follows is open }
+        best: { type: [integer, "null"] }
+        passed: { type: boolean }
+        tries: { type: integer }
+        attempt_id: { type: [string, "null"], format: uuid, description: An open attempt }
+        due_at: { type: [string, "null"], format: date-time }
+    FoundationGroupHead:
+      type: object
+      required: [id, name]
+      properties:
+        id: { type: integer }
+        name: { type: string, examples: ["Foundation Math 1"] }
+    FoundationPosition:
+      type: object
+      description: |
+        A group's place in the course: `anchor.lesson` plus the lessons held from `anchor.since`
+        to yesterday (`held`: lesson days with attendance taken in the app or in HolliHop; for a
+        group that never takes attendance, its scheduled lesson days), at most the last lesson.
+      required: [lesson, lesson_id, title, anchor, held, counted, lesson_today]
+      properties:
+        lesson: { type: integer, examples: [7] }
+        lesson_id: { type: string }
+        title: { type: string }
+        anchor:
+          type: object
+          required: [lesson, since, set_by, teacher_id, updated_at]
+          properties:
+            lesson: { type: integer }
+            since: { type: string, format: date }
+            set_by: { type: string, enum: [schedule, teacher] }
+            teacher_id: { type: [integer, "null"] }
+            updated_at: { type: string, format: date-time }
+        held: { type: integer }
+        counted: { type: string, enum: [attendance, schedule] }
+        lesson_today: { type: boolean }
+    FoundationCheckCell:
+      type: object
+      required: [best, passed, tries]
+      properties:
+        best: { type: [integer, "null"] }
+        passed: { type: boolean }
+        tries: { type: integer }
+    FoundationGroup:
+      type: object
+      required: [group, version, position, lessons, units, tests, students, due_dates]
+      properties:
+        group: { $ref: "#/components/schemas/FoundationGroupHead" }
+        version: { type: integer }
+        position: { $ref: "#/components/schemas/FoundationPosition" }
+        lessons:
+          type: array
+          items:
+            type: object
+            required: [id, number, title, unit, level_check_pass_percent, homework_core]
+            properties:
+              id: { type: string }
+              number: { type: integer }
+              title: { type: string }
+              unit: { type: string }
+              level_check_pass_percent: { type: integer }
+              homework_core: { type: integer, description: Core homework exercises }
+        units:
+          type: array
+          items:
+            type: object
+            required: [id, number, title, lessons, pass_percent]
+            properties:
+              id: { type: string }
+              number: { type: integer }
+              title: { type: string }
+              lessons: { type: array, items: { type: string } }
+              pass_percent: { type: integer, description: The checkpoint's }
+        tests:
+          type: array
+          items:
+            type: object
+            required: [id, month, after_lesson, pass_percent]
+            properties:
+              id: { type: string }
+              month: { type: integer }
+              after_lesson: { type: string }
+              pass_percent: { type: integer }
+        students:
+          type: array
+          items:
+            type: object
+            required: [client_id, first_name, last_name, done_lessons, lessons, checkpoints, tests]
+            properties:
+              client_id: { type: integer }
+              first_name: { type: string }
+              last_name: { type: string }
+              done_lessons: { type: integer }
+              lessons:
+                type: array
+                description: In the order of `lessons`
+                items:
+                  type: object
+                  required: [state, lock, level_check_best, level_check_passed, level_check_tries, homework_core]
+                  properties:
+                    state: { type: string, enum: [open, locked, done] }
+                    lock: { type: [string, "null"], enum: [previous_lesson, null] }
+                    level_check_best: { type: [integer, "null"] }
+                    level_check_passed: { type: boolean }
+                    level_check_tries: { type: integer }
+                    homework_core:
+                      type: object
+                      required: [final, total]
+                      properties: { final: { type: integer }, total: { type: integer } }
+              checkpoints:
+                type: object
+                description: By unit id
+                additionalProperties: { $ref: "#/components/schemas/FoundationCheckCell" }
+              tests:
+                type: object
+                description: By test id
+                additionalProperties: { $ref: "#/components/schemas/FoundationCheckCell" }
+        due_dates: { type: array, items: { $ref: "#/components/schemas/FoundationDueDate" } }
+    FoundationDueDate:
+      type: object
+      required: [id, kind, place, title, due_at, teacher_id, done, on_time, students]
+      properties:
+        id: { type: string, format: uuid }
+        kind: { type: string, enum: [homework_core, checkpoint, month_test] }
+        place: { type: string }
+        title: { type: string, examples: ["Lesson 1 homework: Adding"] }
+        due_at: { type: string, format: date-time }
+        teacher_id: { type: integer }
+        done: { type: integer, description: Students who finished it }
+        on_time: { type: integer, description: Of them, by the due date }
+        students:
+          type: array
+          items:
+            type: object
+            required: [client_id, finished_at, on_time]
+            properties:
+              client_id: { type: integer }
+              finished_at: { type: [string, "null"], format: date-time, description: Their first finished attempt }
+              on_time: { type: boolean }
+    FoundationStudentWork:
+      type: object
+      required: [student, attempts, answers, items, sets, figures]
+      properties:
+        student:
+          type: object
+          required: [client_id, first_name, last_name]
+          properties:
+            client_id: { type: integer }
+            first_name: { type: string }
+            last_name: { type: string }
+        attempts:
+          type: array
+          description: Oldest first
+          items:
+            allOf:
+              - $ref: "#/components/schemas/FoundationAttemptBrief"
+              - type: object
+                required: [version, deadline_at, item_ids, states]
+                properties:
+                  version: { type: integer }
+                  deadline_at: { type: [string, "null"], format: date-time }
+                  item_ids: { type: array, items: { type: string } }
+                  states:
+                    type: object
+                    additionalProperties: { $ref: "#/components/schemas/FoundationItemState" }
+        answers:
+          type: array
+          description: The latest 500, newest first
+          items:
+            type: object
+            required: [id, attempt_id, lesson_id, item_id, kind, parts, result, marks, fast, at]
+            properties:
+              id: { type: integer }
+              attempt_id: { type: [string, "null"], format: uuid }
+              lesson_id: { type: [string, "null"] }
+              item_id: { type: string }
+              kind: { type: string, description: "`try` (your turn), `self`, or the attempt's kind" }
+              parts: { type: array, items: { type: string } }
+              result: { type: string, enum: [right, form, wrong, unreadable, blank] }
+              marks: { type: array, items: { $ref: "#/components/schemas/FoundationMarkPart" } }
+              fast: { type: boolean, description: Marked by the API itself (a plain number) }
+              at: { type: string, format: date-time }
+        items:
+          type: object
+          description: Every exercise named, with its answer and note
+          additionalProperties: { $ref: "#/components/schemas/FoundationItem" }
+        sets:
+          type: object
+          additionalProperties: { $ref: "#/components/schemas/FoundationSet" }
+        figures:
+          type: object
+          additionalProperties: { type: string }
     RoadmapLessonDetail:
       type: object
       required: [lesson, level_check, homework]
@@ -10775,17 +12844,147 @@ components:
                   ratings: { type: integer }
     TermGrade:
       type: object
-      description: An official term result of a group (spec 30)
-      required: [group_id, group_name, academic_year, term, score, maximum, percent, awarded_on]
+      description: An official result of a group's exam (spec 30), from an exam or entered by hand
+      required: [group_id, group_name, academic_year, term, title, score, maximum, percent, awarded_on]
       properties:
         group_id: { type: integer }
         group_name: { type: string }
         academic_year: { type: string, description: "Like 2026/2027" }
-        term: { type: string, enum: [midterm, final] }
+        term: { type: string, enum: [monthly, midterm, final] }
+        title: { type: [string, "null"], description: "The exam's title; null when entered by hand" }
         score: { type: number }
         maximum: { type: integer }
         percent: { type: integer }
         awarded_on: { type: string, format: date }
+    GroupRef:
+      type: object
+      required: [id, name]
+      properties:
+        id: { type: integer }
+        name: { type: string }
+    Course:
+      type: object
+      description: "A group's stretch between two finals (spec 40.1)"
+      required: [number, from, to, finals, current, so_far]
+      properties:
+        number: { type: integer, description: "The group's first is 1" }
+        from: { type: [string, "null"], format: date, description: "Its first day; null: from the start" }
+        to: { type: [string, "null"], format: date, description: "Its final's day; null: no final yet" }
+        finals: { type: array, items: { $ref: "#/components/schemas/CourseExam" }, description: "What ends it, normally one" }
+        current: { type: boolean, description: "The group's latest course" }
+        so_far: { type: boolean, description: "Its final isn't published yet: the grades are so far" }
+    CourseExam:
+      type: object
+      required: [id, kind, title, date, published]
+      properties:
+        id: { type: string, format: uuid }
+        kind: { type: string, enum: [monthly, midterm, final] }
+        title: { type: string }
+        date: { type: string, format: date, description: "Its main sitting's day" }
+        published: { type: boolean, description: "Its main sitting's results are out" }
+    CourseResult:
+      type: object
+      required: [exam_id, kind, title, date, status, score, maximum, percent, dropped]
+      properties:
+        exam_id: { type: [string, "null"], description: "Null: entered by hand" }
+        kind: { type: string, enum: [monthly, midterm, final] }
+        title: { type: string }
+        date: { type: string, format: date, description: "The exam's main sitting's day (a retake's result too), or the day entered" }
+        status:
+          type: string
+          enum: [checked, absent, late, annulled, by_hand]
+          description: "absent, late and annulled count 0 until a retake's paper replaces them"
+        score: { type: [number, "null"] }
+        maximum: { type: [integer, "null"] }
+        percent: { type: number }
+        dropped: { type: boolean, description: "The lowest monthly exam, left out" }
+    GradePart:
+      type: object
+      required: [percent, count, weight]
+      properties:
+        percent: { type: number }
+        count: { type: integer, description: "The ratings, or the results that count" }
+        weight: { type: number, description: "Its share of this grade, out of 100, with the parts not there yet left out" }
+    CourseGrade:
+      type: object
+      required: [percent, letter, points]
+      properties:
+        percent: { type: number, description: One decimal }
+        letter: { type: string }
+        points: { type: number }
+    StudentCourseGrade:
+      type: object
+      required: [grade, parts, results]
+      properties:
+        grade: { oneOf: [{ $ref: "#/components/schemas/CourseGrade" }, { type: "null" }], description: "Null while nothing counts" }
+        parts:
+          type: object
+          required: [rating, monthly, midterm, final]
+          properties:
+            rating: { oneOf: [{ $ref: "#/components/schemas/GradePart" }, { type: "null" }], description: "Teacher assessment: the ratings' mean" }
+            monthly: { oneOf: [{ $ref: "#/components/schemas/GradePart" }, { type: "null" }] }
+            midterm: { oneOf: [{ $ref: "#/components/schemas/GradePart" }, { type: "null" }] }
+            final: { oneOf: [{ $ref: "#/components/schemas/GradePart" }, { type: "null" }] }
+        results: { type: array, items: { $ref: "#/components/schemas/CourseResult" }, description: By day }
+    GroupGrades:
+      type: object
+      required: [group, courses, course, exams, students, settings]
+      properties:
+        group: { $ref: "#/components/schemas/GroupRef" }
+        courses: { type: array, items: { $ref: "#/components/schemas/Course" }, description: Oldest first }
+        course: { $ref: "#/components/schemas/Course" }
+        exams: { type: array, items: { $ref: "#/components/schemas/CourseExam" }, description: "The course's, by day" }
+        students: { type: array, items: { $ref: "#/components/schemas/GroupGradeStudent" } }
+        settings: { $ref: "#/components/schemas/GradeSettings" }
+    GroupGradeStudent:
+      description: "The group's students now, and anyone else with something in the course"
+      allOf:
+        - $ref: "#/components/schemas/StudentCourseGrade"
+        - type: object
+          required: [client_id, first_name, last_name, current]
+          properties:
+            client_id: { type: integer }
+            first_name: { type: string }
+            last_name: { type: string }
+            current: { type: boolean, description: In the group now }
+    MyGrades:
+      type: object
+      required: [courses, weights]
+      properties:
+        courses: { type: array, items: { $ref: "#/components/schemas/MyCourseGrade" }, description: "The current ones first, then the newest" }
+        weights: { $ref: "#/components/schemas/GradeWeights" }
+    MyCourseGrade:
+      allOf:
+        - $ref: "#/components/schemas/StudentCourseGrade"
+        - type: object
+          required: [group, course]
+          properties:
+            group: { $ref: "#/components/schemas/GroupRef" }
+            course: { $ref: "#/components/schemas/Course" }
+    GradeWeights:
+      type: object
+      required: [rating, monthly, midterm, final]
+      properties:
+        rating: { type: integer, minimum: 0, maximum: 100 }
+        monthly: { type: integer, minimum: 0, maximum: 100 }
+        midterm: { type: integer, minimum: 0, maximum: 100 }
+        final: { type: integer, minimum: 0, maximum: 100 }
+    GradeBand:
+      type: object
+      required: [from, letter, points]
+      properties:
+        from: { type: number, description: "The lowest percent that gets the letter" }
+        letter: { type: string, maxLength: 4 }
+        points: { type: number }
+    GradeSettings:
+      type: object
+      required: [weights, drop_lowest_monthly, scale, updated_by, updated_at]
+      properties:
+        weights: { $ref: "#/components/schemas/GradeWeights" }
+        drop_lowest_monthly: { type: boolean, description: "With three or more monthly exams, the lowest is left out" }
+        scale: { type: array, items: { $ref: "#/components/schemas/GradeBand" }, description: "From the top; the last from 0" }
+        updated_by: { type: [string, "null"] }
+        updated_at: { type: [string, "null"], format: date-time }
     TermGradeSheet:
       type: object
       required: [group, academic_year, term, students]
@@ -11801,6 +14000,20 @@ components:
                 - invalid_tutor
                 - invalid_push_token
                 - invalid_push
+                - no_course
+                - marker_unavailable
+                - not_markable
+                - no_items
+                - no_extra_practice
+                - attempt_finished
+                - not_own_pace
+                - not_a_test
+                - item_final
+                - self_item
+                - not_self_item
+                - invalid_answer
+                - students_only
+                - not_foundation_group
             message:
               type: string
               description: Human-readable explanation; may change.
@@ -12521,15 +14734,89 @@ components:
 
     SatThresholds:
       type: object
+      description: The first score of each subject's points table, the lowest that counts
       required: [math, english]
       properties:
         math: { type: integer, description: Math needs this to count (770 by default) }
         english: { type: integer, description: Reading and Writing needs this (700 by default) }
+    SatPointRow:
+      type: object
+      required: [score, points]
+      properties:
+        score: { type: integer, description: "200 to 800, in tens" }
+        points: { type: number, description: What a score from here up to the next row earns }
+    SatPointsTable:
+      type: object
+      description: >-
+        The points each score earns (spec 37.7), lowest score first. By default Reading and Writing 700 earns 1 and
+        each 10 more half a point, to 6 at 800; Math 770 earns 1, 780 1.5, 790 2 and 800 2.5.
+      required: [english, math]
+      properties:
+        english: { type: array, items: { $ref: "#/components/schemas/SatPointRow" } }
+        math: { type: array, items: { $ref: "#/components/schemas/SatPointRow" } }
+    PlaceFilter:
+      type: object
+      description: The place the figures are for (spec 38.5); all zero and empty for every department
+      required: [dept, region, office]
+      properties:
+        dept: { type: string, enum: ["", online, offline] }
+        region: { type: integer, format: int32 }
+        office: { type: integer, format: int32 }
+    PlaceBranch:
+      type: object
+      required: [id, name]
+      properties:
+        id: { type: integer, format: int32 }
+        name: { type: string }
+    PlaceOptions:
+      type: object
+      description: What the place filter offers
+      required: [online, regions, unplaced]
+      properties:
+        online: { type: array, items: { $ref: "#/components/schemas/PlaceBranch" }, description: The Online department's offices (usually one) }
+        regions:
+          type: array
+          items:
+            type: object
+            required: [id, name, branches]
+            properties:
+              id: { type: integer, format: int32 }
+              name: { type: string }
+              branches: { type: array, items: { $ref: "#/components/schemas/PlaceBranch" } }
+        unplaced: { type: array, items: { $ref: "#/components/schemas/PlaceBranch" }, description: Offline offices with no region yet }
+    PlacesListing:
+      type: object
+      required: [regions, offices]
+      properties:
+        regions:
+          type: array
+          items:
+            type: object
+            required: [id, name, branches]
+            properties:
+              id: { type: integer, format: int32 }
+              name: { type: string }
+              branches: { type: integer, description: Offices placed in it }
+        offices:
+          type: array
+          description: Unplaced first, then by name
+          items:
+            type: object
+            required: [id, name, department, region_id, placed, set_by]
+            properties:
+              id: { type: integer, format: int32, description: HolliHop's office id }
+              name: { type: string }
+              department: { type: string, enum: [online, offline, excluded] }
+              region_id: { type: [integer, "null"], format: int32 }
+              placed: { type: boolean, description: A person (or the migration) placed it }
+              set_by: { type: string }
     SatOverview:
       type: object
-      required: [thresholds, totals, teachers, sittings, branches, scores, top, offices, review, statuses, bands, compare, years]
+      required: [thresholds, points_table, totals, teachers, sittings, branches, scores, top, place, places, review, statuses,
+        bands, compare, years]
       properties:
         thresholds: { $ref: "#/components/schemas/SatThresholds" }
+        points_table: { $ref: "#/components/schemas/SatPointsTable" }
         totals: { $ref: "#/components/schemas/SatTotals" }
         teachers: { type: array, items: { $ref: "#/components/schemas/SatTeacherRow" } }
         sittings: { type: array, items: { $ref: "#/components/schemas/SatSitting" } }
@@ -12537,13 +14824,18 @@ components:
           type: array
           items:
             type: object
-            required: [id, name, math, english, before]
+            required: [id, name, department, region, math, english, points, no_teacher, before, before_points]
             properties:
               id: { type: integer, format: int32 }
               name: { type: string }
+              department: { type: string, enum: [online, offline] }
+              region: { type: string, description: "An offline branch's region; empty when it has none yet" }
               math: { type: integer }
               english: { type: integer }
+              points: { type: number }
+              no_teacher: { type: integer, description: Subjects counted here with no teacher }
               before: { type: [integer, "null"], description: Math and English counted in the comparison period (null without one) }
+              before_points: { type: [number, "null"], description: The points in the comparison period }
         scores: { $ref: "#/components/schemas/SatScores" }
         top:
           type: array
@@ -12564,21 +14856,16 @@ components:
                 description: Each subject counted (Reading and Writing first) and its teacher, with their picture
                 items:
                   type: object
-                  required: [subject, id, name, photo_url]
+                  required: [subject, id, name, photo_url, office, points]
                   properties:
                     subject: { type: string, enum: [english, math] }
-                    id: { type: integer, format: int32 }
-                    name: { type: string }
+                    id: { type: integer, format: int32, description: 0 for a subject counted with no teacher }
+                    name: { type: string, description: Empty with no teacher }
+                    office: { type: string, description: Where it was credited }
+                    points: { type: number }
                     photo_url: { type: [string, "null"], description: "The office's portrait, else the teacher's own photo, on the admin panel's origin" }
-        offices:
-          type: array
-          description: The branches results came from, for the filter
-          items:
-            type: object
-            required: [id, name]
-            properties:
-              id: { type: integer, format: int32 }
-              name: { type: string }
+        place: { $ref: "#/components/schemas/PlaceFilter" }
+        places: { $ref: "#/components/schemas/PlaceOptions" }
         review: { type: integer, description: Results waiting for a person }
         statuses: { type: object, additionalProperties: { type: integer } }
         bands: { $ref: "#/components/schemas/SatBands" }
@@ -12597,27 +14884,30 @@ components:
                 bands: { $ref: "#/components/schemas/SatBands" }
         years:
           type: array
-          description: Each calendar year's figures, oldest first (the branch chosen, any dates)
+          description: Each calendar year's figures, oldest first (the place chosen, any dates)
           items:
             type: object
-            required: [year, students, math, english, perfect, top, average]
+            required: [year, students, math, english, points, perfect, top, average]
             properties:
               year: { type: integer }
               students: { type: integer, description: Students with a result of ours }
-              math: { type: integer, description: Math counted (at or above the threshold) }
+              math: { type: integer, description: Math counted (earning points) }
               english: { type: integer }
+              points: { type: number }
               perfect: { type: integer }
               top: { type: integer, description: Students whose best total is 1500 or more }
               average: { type: integer, description: The average of the students' best totals }
     SatTotals:
       type: object
-      required: [results, students, math, english, teachers, perfect]
+      required: [results, students, math, english, points, teachers, no_teacher, perfect]
       properties:
         results: { type: integer, description: Sittings with a subject counted }
         students: { type: integer, description: Students with a subject counted }
         math: { type: integer }
         english: { type: integer }
+        points: { type: number }
         teachers: { type: integer }
+        no_teacher: { type: integer, description: Subjects counted for a place with no teacher }
         perfect: { type: integer, description: 800s in either subject }
     SatBands:
       type: object
@@ -12656,13 +14946,17 @@ components:
         teachers: { type: array, items: { $ref: "#/components/schemas/SatPortrait" } }
     SatTeacherRow:
       type: object
-      required: [id, name, photo_url, employed, math, english, total, best, average, perfect, offices, last, trend, before]
+      required: [id, name, photo_url, employed, points, math_points, english_points, math, english, total, best, average,
+        perfect, offices, last, trend, before, before_points]
       properties:
         id: { type: integer, format: int32 }
         name: { type: string }
         photo_url: { type: [string, "null"], description: "The office's portrait (spec 37.10), else the teacher's own photo" }
         employed: { type: boolean, description: In the school's teachers now }
-        math: { type: integer }
+        points: { type: number, description: What ranks the teachers }
+        math_points: { type: number }
+        english_points: { type: number }
+        math: { type: integer, description: Top scores (scores earning points) }
         english: { type: integer }
         total: { type: integer }
         best: { type: integer }
@@ -12672,6 +14966,16 @@ components:
         last: { type: string, description: The latest sitting counted (a date) }
         trend: { type: array, items: { type: integer }, description: Counted per sitting, in the order of sittings }
         before: { type: [integer, "null"], description: Total in the comparison period (the statistics page when it compares; else null) }
+        before_points:
+          description: The points in the comparison period, as before
+          oneOf:
+            - type: "null"
+            - type: object
+              required: [points, math, english]
+              properties:
+                points: { type: number }
+                math: { type: number }
+                english: { type: number }
     SatSitting:
       type: object
       required: [date, math, english]
@@ -12687,15 +14991,17 @@ components:
         english: { type: array, items: { $ref: "#/components/schemas/SatBucket" } }
     SatBucket:
       type: object
-      required: [score, count]
+      required: [score, count, points]
       properties:
         score: { type: integer }
         count: { type: integer }
+        points: { type: number, description: What the score earns }
     SatTeacherDetail:
       type: object
-      required: [thresholds, teacher, sittings, scores, results, groups]
+      required: [thresholds, points_table, teacher, sittings, scores, results, groups]
       properties:
         thresholds: { $ref: "#/components/schemas/SatThresholds" }
+        points_table: { $ref: "#/components/schemas/SatPointsTable" }
         teacher: { $ref: "#/components/schemas/SatTeacherRow" }
         sittings: { type: array, items: { $ref: "#/components/schemas/SatSitting" } }
         scores: { $ref: "#/components/schemas/SatScores" }
@@ -12703,12 +15009,13 @@ components:
           type: array
           items:
             type: object
-            required: [result_id, student, subject, score, total, date, group, office, kind]
+            required: [result_id, student, subject, score, points, total, date, group, office, kind]
             properties:
               result_id: { type: integer, format: int64 }
               student: { type: string }
               subject: { type: string, enum: [math, english] }
               score: { type: integer }
+              points: { type: number }
               total: { type: integer }
               date: { type: string, format: date }
               group: { type: string }
@@ -12733,14 +15040,16 @@ components:
         subject: { type: string, description: Their usual subject, math or english; empty when unclear }
     SatCredit:
       type: object
-      required: [subject, score, reaches, teacher_id, teacher_name, group_name, office_name, manual]
+      required: [subject, score, points, reaches, teacher_id, teacher_name, group_name, office_id, office_name, manual]
       properties:
         subject: { type: string, enum: [math, english] }
         score: { type: integer }
-        reaches: { type: boolean, description: At or above the threshold }
-        teacher_id: { type: [integer, "null"], format: int32, description: null when HolliHop names none (or there is no group) }
+        points: { type: number, description: What the score earns }
+        reaches: { type: boolean, description: Earns points }
+        teacher_id: { type: [integer, "null"], format: int32, description: "null when HolliHop names none, or the subject counts for a place with no teacher" }
         teacher_name: { type: string }
         group_name: { type: string }
+        office_id: { type: [integer, "null"], format: int32, description: The place it counts for }
         office_name: { type: string }
         manual: { type: boolean, description: Set by a person }
     SatResult:
@@ -12763,7 +15072,10 @@ components:
         match:
           type: string
           enum: [matched, unclear, later, unknown, person, sender, online]
-          description: online is a student HolliHop doesn't have in a group before the test (no such name, nobody alike enough, or only one who joined after it), counted for the teacher of the account that sent it (spec 37.4).
+          description: >-
+            online is a student HolliHop doesn't have in a group before the test (no such name, nobody alike enough,
+            or only one who joined after it), counted for the Online department: the teacher's subject for the first
+            account that sent it with a teacher, everything else with no teacher (spec 37.4).
         match_why: { type: string }
         credits: { type: array, items: { $ref: "#/components/schemas/SatCredit" } }
         reviewed_by: { type: string }
@@ -12799,8 +15111,9 @@ components:
       allOf:
         - $ref: "#/components/schemas/SatResult"
         - type: object
-          required: [locator, source, problems, match_score, candidates, posts, reviewed_at]
+          required: [locator, source, problems, match_score, candidates, posts, reviewed_at, places]
           properties:
+            places: { $ref: "#/components/schemas/PlaceOptions" }
             locator: { type: string }
             source: { type: string, enum: [telegram, import] }
             problems: { type: array, items: { type: string } }
@@ -12831,10 +15144,11 @@ components:
 
     SatSettings:
       type: object
-      required: [thresholds, updated_by, merges, senders, bot]
+      required: [thresholds, points_table, updated_by, merges, senders, bot]
       properties:
         bot: { $ref: "#/components/schemas/SatBot" }
         thresholds: { $ref: "#/components/schemas/SatThresholds" }
+        points_table: { $ref: "#/components/schemas/SatPointsTable" }
         updated_by: { type: string }
         merges:
           type: array
@@ -12895,18 +15209,18 @@ components:
     SchoolStats:
       type: object
       description: >-
-        Spec 38. Hours are academic hours (`hour_minutes`). With `office`, every figure is that branch's but
-        `branches`, which has them all. `period` is the year so far (the whole of an earlier year) and `before` the same
-        days of the year before.
-      required: [as_of, today, year, years, office, offices, hour_minutes, now, period, before, months, cohorts, branches,
+        Spec 38. Hours are academic hours (`hour_minutes`). Every figure is the place's (`place`, spec 38.5): a
+        department, a region or a branch, and `branches` lists the branches inside it. Offices left out count nowhere.
+        `period` is the year so far (the whole of an earlier year) and `before` the same days of the year before.
+      required: [as_of, today, year, years, place, places, hour_minutes, now, period, before, months, cohorts, branches,
         teachers, courses, learning_types, sources, timetable, lead_statuses]
       properties:
         as_of: { type: string, format: date-time, description: When HolliHop was read }
         today: { type: string, format: date }
         year: { type: integer }
         years: { type: array, items: { type: integer }, description: The years HolliHop has students for, this one last }
-        office: { type: integer, format: int32, description: The branch shown; 0 for the whole school }
-        offices: { type: array, items: { $ref: "#/components/schemas/SchoolOffice" } }
+        place: { $ref: "#/components/schemas/PlaceFilter" }
+        places: { $ref: "#/components/schemas/PlaceOptions" }
         hour_minutes: { type: integer, description: Minutes in an academic hour (90) }
         now: { $ref: "#/components/schemas/SchoolNow" }
         period: { $ref: "#/components/schemas/SchoolPeriod" }
@@ -12982,12 +15296,6 @@ components:
                   lesson), unsuccessful (didn't come), pending (put off); empty for a status the CRM no longer lists
               leads: { type: integer }
               before: { type: integer }
-    SchoolOffice:
-      type: object
-      required: [id, name]
-      properties:
-        id: { type: integer, format: int32 }
-        name: { type: string }
     SchoolNow:
       type: object
       description: The school today, and the same figures on this day a year ago
@@ -13064,11 +15372,13 @@ components:
         in_groups: { type: integer, description: "On the month's last day, or today" }
     SchoolBranch:
       type: object
-      required: [id, name, studying, in_groups, in_groups_year_ago, groups, teachers, week_hours, month_hours, new,
-        new_before, stayed, trial_left, came, no_show, left, left_before, hours, hours_before]
+      required: [id, name, department, region, studying, in_groups, in_groups_year_ago, groups, teachers, week_hours,
+        month_hours, new, new_before, stayed, trial_left, came, no_show, left, left_before, hours, hours_before]
       properties:
         id: { type: integer, format: int32, description: 0 for students whose branch HolliHop doesn't say }
         name: { type: string }
+        department: { type: string, enum: ["", online, offline], description: Empty for row 0 }
+        region: { type: string, description: "An offline branch's region; empty when it has none yet" }
         studying: { type: integer }
         in_groups: { type: integer }
         in_groups_year_ago: { type: integer }
@@ -13131,7 +15441,9 @@ components:
 
     SatFrom: { name: from, in: query, schema: { type: string, format: date }, description: Sittings on or after this day }
     SatTo: { name: to, in: query, schema: { type: string, format: date }, description: Sittings on or before this day }
-    SatOffice: { name: office, in: query, schema: { type: integer, format: int32 }, description: One branch (HolliHop's office id) }
+    PlaceDept: { name: dept, in: query, schema: { type: string, enum: [all, online, offline] }, description: "A department (spec 38.5); all or none for every one" }
+    PlaceRegion: { name: region, in: query, schema: { type: integer, format: int32 }, description: An offline region }
+    PlaceOffice: { name: office, in: query, schema: { type: integer, format: int32 }, description: "One branch (HolliHop's office id), or the Online department's office" }
     SatResultID: { name: id, in: path, required: true, schema: { type: integer, format: int64 } }
   responses:
     PracticeQuestion:

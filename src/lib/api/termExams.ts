@@ -19,7 +19,7 @@ export type ExamResult = Schemas['ExamResult'];
 export type ExamRef = Schemas['ExamRef'];
 export type Mark = 'right' | 'wrong' | 'skipped';
 
-export const KIND_LABEL: Record<ExamRef['kind'], string> = { midterm: 'Mid-term exam', final: 'Final exam' };
+export const KIND_LABEL: Record<ExamRef['kind'], string> = { monthly: 'Monthly exam', midterm: 'Mid-term exam', final: 'Final exam' };
 export const SUBJECT_LABEL: Record<'english' | 'math', string> = { english: 'Reading and Writing', math: 'Math' };
 
 /** "Math", "Math retake". */

@@ -45,7 +45,7 @@ export type RatingWords = {
   weighs: string;
   terms: string;
   official: string;
-  term: (term: 'midterm' | 'final', year: string) => string;
+  term: (term: 'monthly' | 'midterm' | 'final', year: string) => string;
   of: (max: string) => string;
   board: string;
   you: string;

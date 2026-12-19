@@ -62,7 +62,7 @@ const WORDS: RatingWords = {
   weighs: 'In each group the newest lesson weighs most, so one hard day doesn’t decide the month.',
   terms: 'Term grades',
   official: 'Official results',
-  term: (term, year) => `${term === 'midterm' ? 'Mid-term' : 'Final'} ${year}`,
+  term: (term, year) => `${term === 'monthly' ? 'Monthly exam' : term === 'midterm' ? 'Mid-term' : 'Final'} ${year}`,
   of: (max) => `of ${max}`,
   board: 'The board',
   you: 'you',
