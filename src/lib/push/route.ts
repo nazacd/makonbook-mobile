@@ -37,6 +37,9 @@ export function hrefForLink(link: string | null | undefined, role: Role, /** A p
   }
 
   if (head === '') return '/';
+  // The Foundation course (spec 41): its due dates link to /foundation; its pages' web paths open the same screens.
+  // Teachers have nothing of the course on the phone (its teacher's view is the website's).
+  if (head === 'foundation') return role === 'student' ? foundationHref(second, third, link) : null;
   // Work from a teacher: the three lists under Learn.
   const kind = role === 'student' ? kindOfSlug(head) : null;
   if (kind) return assignedHref(kind);
@@ -85,6 +88,26 @@ export function hrefForLink(link: string | null | undefined, role: Role, /** A p
       return '/library';
     case 'classes':
       return role === 'student' ? '/classes' : null;
+    case 'roadmaps':
+      // The old Foundation roadmap's screens lead to the new course while it is on.
+      if (role !== 'student') return null;
+      return second ? { pathname: '/roadmap/[id]', params: { id: second } } : '/learn';
   }
   return null;
+}
+
+/** `/foundation`, `/foundation/stops/d-01`, `/foundation/lessons/m-f-01-01?step=practice`, `/foundation/attempts/<id>`. */
+function foundationHref(second: string | undefined, third: string | undefined, link: string): Href {
+  if (!third) return '/foundation';
+  switch (second) {
+    case 'stops':
+      return { pathname: '/foundation/stops/[unitId]', params: { unitId: third } };
+    case 'lessons': {
+      const step = /[?&]step=([^&#]+)/.exec(link)?.[1];
+      return step ? { pathname: '/foundation/lessons/[lessonId]/[part]', params: { lessonId: third, part: decodeURIComponent(step) } } : { pathname: '/foundation/lessons/[lessonId]', params: { lessonId: third } };
+    }
+    case 'attempts':
+      return { pathname: '/foundation/attempts/[id]', params: { id: third } };
+  }
+  return '/foundation';
 }

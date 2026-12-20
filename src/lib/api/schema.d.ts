@@ -1458,7 +1458,11 @@ export interface paths {
          *     disciplines teach (`source: group`), everything open as they go.
          *     Registered students: those onboarding gave (`source: onboarding`),
          *     only the first country's units open (`free_units`). Teachers: none.
-         *     Math first, then by level.
+         *     Math first, then by level. While the new Foundation course is served
+         *     and imported (spec 41.5), `math-foundation` is left out here and
+         *     everywhere else (its map, lessons and assessments answer 404; groups'
+         *     roadmaps and the teachers' curriculum leave it out): the course's
+         *     `GET /v1/me/foundation` says whether it is the student's (`yours`).
          */
         get: operations["myRoadmaps"];
         put?: never;
@@ -1528,6 +1532,421 @@ export interface paths {
          */
         post: operations["startAssessment"];
         delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/me/foundation": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * The Foundation course as a route
+         * @description The Foundation Math course (spec 41): 12 units (a university stop each) of 3 lessons, a
+         *     checkpoint per unit and a month test per month. Every lesson shows, `done`, `open` or
+         *     `locked`, with the student's progress. A lesson opens when the lesson before is done, or
+         *     (a student of a Foundation group) when the group has reached it in class (`group_lesson`);
+         *     otherwise `lock: previous_lesson`. A registered (free) student opens the first
+         *     `free_lessons` lessons only, in order; the rest are `lock: enrolled_only`. Teachers open
+         *     every lesson and have no progress. Served only when the server's `FOUNDATION_V2` is on
+         *     (otherwise 404).
+         */
+        get: operations["myFoundation"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/me/foundation/lessons/{lessonId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * A Foundation lesson, as a student reads it
+         * @description The lesson's plan (steps, practice lists), the written lesson, every exercise it names as
+         *     printed, their sets' instructions, the figures (SVG text) and the maths macros. Only worked
+         *     examples carry their answer; "your turn" hints and solutions come from
+         *     `…/items/{itemId}/reveal`; teacher notes never come to students.
+         */
+        get: operations["myFoundationLesson"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/me/foundation/lessons/{lessonId}/items/{itemId}/reveal": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * The hint, solution and answer of a "your turn" exercise
+         * @description Only for the lesson's "your turn" exercises (404 for any other).
+         */
+        get: operations["myFoundationReveal"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/teacher/foundation/lessons/{lessonId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * A Foundation lesson as a teacher reads it
+         * @description The student's lesson plus the teacher's notes (`teacher`), the hints and solutions of the
+         *     "your turn" exercises (`reveal`), every exercise's answer and the notes on exercises.
+         *     Teachers only.
+         */
+        get: operations["teacherFoundationLesson"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/me/foundation/preview": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * The live preview of a typed answer
+         * @description How the marker reads what a student types into an answer field of the kind (LaTeX
+         *     without `\( \)`, to draw under the field), or a `message` when it can't be read. No
+         *     marking, no item. At most 200 characters, no control characters; empty text reads as
+         *     empty. Debounce it in the app: previews have their own limit of 120 a minute per person
+         *     (`429 rate_limited`, `Retry-After`), apart from the checks' 60, so typing never uses up
+         *     the checks; readings from the API's cache don't count.
+         */
+        post: operations["myFoundationPreview"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/me/foundation/lessons/{lessonId}/items/{itemId}/check": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Check a "your turn" exercise
+         * @description Marks a "your turn" exercise of a lesson open to the reader: any number of tries, nothing
+         *     counts; hint and solution stay with `…/reveal`. One string per answer part (the item's
+         *     `input.parts`), each 1–200 characters without control characters. A student's tries are
+         *     kept for their teachers. Marks that need the marker count against the per-person limit
+         *     of 60 a minute shared with own-pace checks (`429 rate_limited`); plain
+         *     numbers marked by the API itself and cached marks don't.
+         */
+        post: operations["myFoundationTry"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/me/foundation/attempts": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Start or resume a practice attempt
+         * @description The student's open attempt at a practice, or a new one. `kind` is a lesson's practice
+         *     (`warm_up`, `classwork`, `homework_core`, `homework_extra`, `level_check`,
+         *     `extra_practice`; `place` is the lesson id), `checkpoint` (`place`: the unit id) or
+         *     `month_test` (`place`: the test id). One open attempt per student, place and kind; a
+         *     finished one may be followed by a new one. A level check's retake swaps each exercise
+         *     for an unseen one of the same set and difficulty from the lesson's free pool (exercises
+         *     of its sets the course names nowhere else: no practice list, worked example, "your
+         *     turn", checkpoint or month test), when there is one. Extra practice takes up to 3
+         *     exercises of each set the latest level check had wrong (10 at most) from the same pool,
+         *     unseen first, never one of the student's open attempts. Checkpoints and month tests
+         *     open with the lesson they follow and have a time limit (3 minutes an exercise, rounded
+         *     up to 5 minutes); a submit after it is marked and flagged `late`. Students only.
+         */
+        post: operations["myFoundationStart"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/me/foundation/attempts/{attemptId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** One of the student's attempts */
+        get: operations["myFoundationAttempt"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/me/foundation/attempts/{attemptId}/items/{itemId}/check": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Check one exercise of an own-pace set
+         * @description Marks one exercise of a warm-up, class work, homework or extra practice. Two wrong
+         *     answers at most: `form` (equivalent, not in the asked form) and `unreadable` use no try.
+         *     The exercise is final once right or after its second wrong answer; then its answer
+         *     comes with it, unless the exercise is also in one of the student's open tests (then only
+         *     after that test is submitted). The attempt finishes when every exercise is final; the
+         *     response that finishes it says the XP earned (`xp_awarded`). Marks that need the marker
+         *     count against the per-person limit of 60 a minute shared with "your turn" checks
+         *     (`429 rate_limited`).
+         */
+        post: operations["myFoundationCheck"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/me/foundation/attempts/{attemptId}/items/{itemId}/self": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Say whether you got an exercise a person marks
+         * @description For an exercise with a `self` field (drawings, explanations) in an own-pace set: the
+         *     student compares with the answer (sent with the exercise from the start) and says
+         *     whether they got it. It finishes the exercise and never counts in a score.
+         */
+        post: operations["myFoundationSelfCheck"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/me/foundation/attempts/{attemptId}/answers": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Save a test's answers as you go
+         * @description For a level check, checkpoint or month test: per exercise the parts typed (an empty
+         *     list clears it; blank parts are kept as blank) and the seconds spent so far (whole
+         *     seconds, 0–21600, each replacing that exercise's). Nothing is marked before submit.
+         */
+        put: operations["myFoundationSaveAnswers"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/me/foundation/attempts/{attemptId}/submit": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Submit a test
+         * @description Saves the answers sent with it (optional, as `…/answers`), then marks every exercise and
+         *     finishes the test (the response says the XP earned, `xp_awarded`): only `right` counts;
+         *     a blank exercise is `blank`; self-checked exercises never count. `passed` against the package's pass mark. If the marker is down
+         *     the answers stay saved and the test open (`503 marker_unavailable`): submit again. A
+         *     test submitted already is returned as it is.
+         */
+        post: operations["myFoundationSubmit"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/teacher/foundation/today": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * The teacher's Foundation groups with a lesson today, and their lesson
+         * @description For the teacher's Today screen ("Today: lesson 7"): each Foundation group with a lesson
+         *     day today that the teacher teaches, with its position. Teachers only.
+         */
+        get: operations["teacherFoundationToday"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/teacher/groups/{groupId}/foundation": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * A Foundation group's position, progress table and due dates
+         * @description For a teacher of the group (on its schedule now or later): the group's place in the
+         *     course, every student (enrolled now) × lesson (state, level check best, core homework
+         *     final/total), checkpoints and month tests (best), and the due dates with who finished by
+         *     them.
+         */
+        get: operations["teacherFoundationGroup"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/teacher/groups/{groupId}/foundation/position": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Set the group's lesson ("Today is lesson N")
+         * @description A new anchor: the group is at lesson `lesson` today; lessons held from then on move it
+         *     on. Only a teacher of the group.
+         */
+        put: operations["teacherFoundationSetPosition"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/teacher/groups/{groupId}/foundation/students/{clientId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * A student's Foundation work, read only
+         * @description A student of the group (enrolled now): every attempt with each exercise's state, the
+         *     latest 500 answers checked ("your turn", own-pace checks, self-checks, tests), and the
+         *     exercises they name with their answers. Nobody can change a student's work.
+         */
+        get: operations["teacherFoundationStudent"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/teacher/groups/{groupId}/foundation/due-dates": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Set a due date for the group
+         * @description For a lesson's core homework (`homework_core`, `place`: the lesson id), a unit's
+         *     checkpoint (`checkpoint`, the unit id) or a month test (`month_test`, the test id); one
+         *     per group and thing (setting it again moves it). The group's students are notified (once
+         *     per date and time); each does it in their own attempt. `due_at` must be in the future.
+         */
+        post: operations["teacherFoundationSetDue"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/teacher/groups/{groupId}/foundation/due-dates/{dueId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /**
+         * Remove a due date
+         * @description The students' work stays.
+         */
+        delete: operations["teacherFoundationDeleteDue"];
         options?: never;
         head?: never;
         patch?: never;
@@ -1919,6 +2338,29 @@ export interface paths {
         };
         /** One of the student's sittings, with each question's mark once published */
         get: operations["myExam"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/me/grades": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * The student's course grades
+         * @description Spec 40.3: each course of the student's groups they have something
+         *     in, the current ones first, with the grade worked out from the
+         *     ratings and the exams' results with the examiners' weights. 403
+         *     `enrolled_only` for registered students.
+         */
+        get: operations["myGrades"];
         put?: never;
         post?: never;
         delete?: never;
@@ -3871,7 +4313,11 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** A group's students with one term's grades */
+        /**
+         * A group's students with one term's grades entered by hand
+         * @description Spec 30: for exams sat outside the platform. An exam's own results
+         *     aren't on this sheet; they count in the course grade (`/v1/admin/grades`).
+         */
         get: operations["adminTermGrades"];
         /**
          * Enter a term's grades of a group
@@ -3920,7 +4366,7 @@ export interface paths {
         };
         /**
          * What an exam is made of
-         * @description The admin's groups with students (with a guess of each one's subject), the teachers who may keep a room, the variants.
+         * @description The admin's groups with students (with a guess of each one's subject), the teachers who may keep a room, and the library's tests a sitting can be sat on (spec 40.5).
          */
         get: operations["adminExamOptions"];
         put?: never;
@@ -3971,9 +4417,9 @@ export interface paths {
          * Add a sitting
          * @description The subject's main sitting (every student of the exam's groups in the
          *     subject gets a seat), or a retake once the main one is there
-         *     (students are added by hand). The variant must be kept for exams
-         *     (409 `variant_not_exam`), unused by any sitting (409 `variant_used`)
-         *     and have the subject's questions all approved (422 `invalid_exam`).
+         *     (students are added by hand). It is sat on a test of the library
+         *     (spec 40.5, `paper_id`) of its subject (422 `invalid_exam`), approved
+         *     (409 `paper_not_ready`) and sat by no other sitting (409 `paper_used`).
          *     `minutes` defaults to 70.
          */
         post: operations["adminAddExamSession"];
@@ -3998,7 +4444,7 @@ export interface paths {
         get: operations["adminExamSession"];
         /**
          * Change a sitting's time, room or teacher
-         * @description Until it is published (409 `exam_published`). The subject, kind and variant stay.
+         * @description Until it is published (409 `exam_published`). The subject, kind and test stay.
          */
         put: operations["adminUpdateExamSession"];
         post?: never;
@@ -4171,15 +4617,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/v1/admin/exam-variants": {
+    "/v1/admin/grades": {
         parameters: {
             query?: never;
             header?: never;
             path?: never;
             cookie?: never;
         };
-        /** Tests kept for exams */
-        get: operations["adminExamVariants"];
+        /**
+         * A group's course with each student's grade
+         * @description Spec 40. A course runs to the group's next final; `course` is its
+         *     number (from 1), the current one when left out. The group's
+         *     students now, and anyone else with something in the course. 404 for
+         *     a group outside the admin's branches or a course that isn't; 422
+         *     `invalid_exam` without a group.
+         */
+        get: operations["adminGrades"];
         put?: never;
         post?: never;
         delete?: never;
@@ -4188,7 +4641,89 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/v1/admin/exam-variants/{code}": {
+    "/v1/admin/grades/settings": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** How course grades are made */
+        get: operations["adminGradeSettings"];
+        /**
+         * Change how course grades are made
+         * @description Spec 40.2. The weights add up to 100; the scale has 1 to 15 letters,
+         *     each once, from different percents, the lowest from 0. Every grade
+         *     follows at once. 422 `invalid_exam` otherwise.
+         */
+        put: operations["adminSaveGradeSettings"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/admin/exam-tests": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * The examiners' test library
+         * @description Spec 40.5. The exams right only (examiners, the CEO, the IT
+         *     moderator): nobody else reads a test. Newest first.
+         */
+        get: operations["adminExamTests"];
+        put?: never;
+        /**
+         * Import a PDF
+         * @description The body is the PDF (at most 40 MB and 160 pages; 413 when larger).
+         *     The test is made `importing` and the worker has Claude read it: the
+         *     modules and their pages, each module's questions, the answer key if
+         *     the PDF has one, each figure cut out and redrawn (the redraw is used
+         *     only when Claude finds it shows the same as the cut), every question
+         *     solved twice on its own, then the booklet and the key laid out. It is
+         *     then in `review`, flagged questions first. 409 `import_off` when the
+         *     server has no Claude key, bucket or typesetter.
+         */
+        post: operations["adminImportExamTest"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/admin/exam-tests/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        /** A test with its questions */
+        get: operations["adminExamTest"];
+        /**
+         * Change a test's details
+         * @description Code, title, subject (only while it has no questions), level, the
+         *     kinds of exam it suits, its modules and a note. The PDFs are remade;
+         *     a ready test stays approved. 409 `test_used` once a sitting has it,
+         *     `test_busy` while Claude reads it.
+         */
+        put: operations["adminSaveExamTest"];
+        post?: never;
+        /** Delete a test no sitting has, with its files */
+        delete: operations["adminDeleteExamTest"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/admin/exam-tests/{id}/retry": {
         parameters: {
             query?: never;
             header?: never;
@@ -4196,14 +4731,183 @@ export interface paths {
             cookie?: never;
         };
         get?: never;
+        put?: never;
         /**
-         * Keep a test for exams, or give it back to practice
-         * @description Editors. A variant is never published and its questions leave the
-         *     bank, draws and the Arena for good. Only a new test can become one:
-         *     never published, and no question shared with a practice test (409
-         *     `variant_not_new`); a variant a sitting used stays one (409 `variant_used`).
+         * Retry a failed import
+         * @description From the step it stopped at.
          */
-        put: operations["adminSetExamVariant"];
+        post: operations["adminRetryExamTest"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/admin/exam-tests/{id}/build": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Make the PDFs now
+         * @description The worker also remakes them 20 seconds after the last change.
+         */
+        post: operations["adminBuildExamTest"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/admin/exam-tests/{id}/approve": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Approve a test in review
+         * @description Every question answered, every flagged one checked, and the PDFs made from the questions as they are (409 `test_incomplete`, the message says what is missing). Then sittings can use it.
+         */
+        post: operations["adminApproveExamTest"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/admin/exam-tests/{id}/reopen": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Take the approval back
+         * @description A ready test no sitting has goes back to review.
+         */
+        post: operations["adminReopenExamTest"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/admin/exam-tests/{id}/files/{kind}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * One of a test's PDFs
+         * @description The original upload, the booklet (with its answer sheet at the end) or the key (with the solutions). `download=1` for an attachment.
+         */
+        get: operations["adminExamTestFile"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/admin/exam-tests/{id}/questions": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Add a question
+         * @description At `number` (the ones from there move up); 0 or past the end adds it last. A ready test goes back to review.
+         */
+        post: operations["adminAddExamTestQuestion"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/admin/exam-tests/{id}/questions/{n}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+                n: number;
+            };
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Change a question
+         * @description The examiner has checked it. A ready test goes back to review; the PDFs are remade.
+         */
+        put: operations["adminSaveExamTestQuestion"];
+        post?: never;
+        /**
+         * Take a question out
+         * @description The later ones move down. A ready test goes back to review.
+         */
+        delete: operations["adminDeleteExamTestQuestion"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/admin/exam-tests/{id}/questions/{n}/checked": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Mark a question checked, or not */
+        put: operations["adminCheckExamTestQuestion"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/admin/exam-tests/{id}/questions/{n}/figures/{name}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+                n: number;
+                name: string;
+            };
+            cookie?: never;
+        };
+        /**
+         * A question's figure
+         * @description As shown, or `v=cut` (cut from the original) or `v=redrawn` (Claude's SVG).
+         */
+        get: operations["adminExamTestFigure"];
+        /**
+         * Put an examiner's picture in place of a figure
+         * @description The body is a PNG, a JPEG or an SVG (cleaned of anything but drawing), at most 5 MB.
+         */
+        put: operations["adminReplaceExamTestFigure"];
         post?: never;
         delete?: never;
         options?: never;
@@ -5016,7 +5720,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** The digital SAT's domains and skills, per subject (the practice right) */
+        /** The digital SAT's domains and skills, per subject (the practice or exams right) */
         get: operations["adminPracticeTaxonomy"];
         put?: never;
         post?: never;
@@ -5752,10 +6456,14 @@ export interface paths {
         };
         /**
          * The teachers' SAT results, for the statistics page
-         * @description Spec 37.7. Each student's best score per subject in the period, counted
-         *     for its teacher when it reaches the threshold (Math 770 and Reading and
-         *     Writing 700 by default). A branch admin sees the teachers credited in
-         *     their branches.
+         * @description Spec 37.7. Each student's best score per subject in the period, earning
+         *     the points of the points table (`points_table`) for its teacher and its
+         *     place; teachers are ranked by their points, with Math's and Reading and
+         *     Writing's apart for the two sub-ratings. Subjects counted for the Online
+         *     department or a branch with no teacher count in the totals and the
+         *     places, never in the teachers. `dept`, `region` and `office` narrow the
+         *     figures to a place (spec 38.5); offices left out count nowhere. A
+         *     branch admin sees the teachers credited in their branches.
          */
         get: operations["adminSatStats"];
         put?: never;
@@ -5961,8 +6669,8 @@ export interface paths {
         };
         get?: never;
         /**
-         * Credit a subject to a teacher by hand
-         * @description Spec 37.8. null takes the credit away. A credit set by hand stays when the result is matched again.
+         * Credit a subject to a teacher or a place by hand
+         * @description Spec 37.8. A teacher alone is credited in their group's branch; a place (`office_id`: the Online department's office or a branch, never one left out) with no teacher counts there with no teacher; both together credit the teacher in that place; neither takes the credit away. A credit set by hand stays when the result is matched again.
          */
         put: operations["adminSatSetCredit"];
         post?: never;
@@ -6021,7 +6729,7 @@ export interface paths {
         };
         /**
          * The results' settings
-         * @description The thresholds, the teachers merged into others, and the Telegram accounts results come from with their teachers. This and the other calls that name HolliHop's students or teachers answer 503 hollihop_loading (with Retry-After) while HolliHop is still being read, a minute or two after the API starts: ask again.
+         * @description The points table, the teachers merged into others, and the Telegram accounts results come from with their teachers. This and the other calls that name HolliHop's students or teachers answer 503 hollihop_loading (with Retry-After) while HolliHop is still being read, a minute or two after the API starts: ask again.
          */
         get: operations["adminSatSettings"];
         put?: never;
@@ -6032,7 +6740,7 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/v1/admin/sat/settings/thresholds": {
+    "/v1/admin/sat/settings/points": {
         parameters: {
             query?: never;
             header?: never;
@@ -6041,10 +6749,10 @@ export interface paths {
         };
         get?: never;
         /**
-         * Set the thresholds (the results_settings right)
-         * @description The scores a subject needs to count for its teacher, 200 to 800 in tens. The statistics follow at once.
+         * Set the points table (the results_settings right)
+         * @description Spec 37.7. The points each score earns, per subject: a score earns the points of the highest row at or below it, and none below the first row, which is also the subject's threshold. Scores 200 to 800 in tens, each once; points above 0 with at most two decimals; one to 61 rows a subject. The statistics follow at once.
          */
-        put: operations["adminSatSaveThresholds"];
+        put: operations["adminSatSavePoints"];
         post?: never;
         delete?: never;
         options?: never;
@@ -6141,6 +6849,84 @@ export interface paths {
         put?: never;
         post?: never;
         delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/admin/places": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * The departments, regions and branches (the school right)
+         * @description Spec 38.5. Every office the school knows (HolliHop's now and before, and those SAT results were credited in), each with its department (online, offline, or excluded: left out of every figure) and an offline branch's region; offices nobody placed yet count as offline with no region (`placed` false) and come first.
+         */
+        get: operations["adminPlaces"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/admin/places/offices/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Place an office
+         * @description Spec 38.5. A region only for an offline branch. Both statistics pages follow at once.
+         */
+        put: operations["adminPlaceOffice"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/admin/places/regions": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Add a region */
+        post: operations["adminAddRegion"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/admin/places/regions/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Rename a region */
+        put: operations["adminRenameRegion"];
+        post?: never;
+        /**
+         * Remove a region
+         * @description Only a region with no branches (422 invalid_places otherwise).
+         */
+        delete: operations["adminDeleteRegion"];
         options?: never;
         head?: never;
         patch?: never;
@@ -6368,10 +7154,8 @@ export interface components {
             yellow: number;
             /** @description Questions other tests use too */
             shared: number;
-            /** @description Every question approved and not an exam variant: students can take it */
+            /** @description Every question approved: students can take it */
             open: boolean;
-            /** @description Kept for exams (spec 35): never published, its questions out of the bank */
-            exam: boolean;
             /** @description The latest published version; 0 while never published */
             published: number;
         };
@@ -6383,7 +7167,7 @@ export interface components {
         ExamRef: {
             id: string;
             /** @enum {string} */
-            kind: "midterm" | "final";
+            kind: "monthly" | "midterm" | "final";
             academic_year: string;
             title: string;
         };
@@ -6425,8 +7209,15 @@ export interface components {
             /** @enum {string} */
             subject: "english" | "math";
             retake: boolean;
-            /** @description The variant */
+            /**
+             * Format: uuid
+             * @description The library's test it is sat on (spec 40.5)
+             */
+            paper_id: string;
             test_code: string;
+            test_title: string;
+            /** @description Its booklet PDF is made: GET /v1/admin/exam-tests/{paper_id}/files/booklet */
+            booklet: boolean;
             /** Format: date-time */
             starts_at: string;
             /** Format: date-time */
@@ -6454,7 +7245,7 @@ export interface components {
             /** Format: uuid */
             id: string;
             /** @enum {string} */
-            kind: "midterm" | "final";
+            kind: "monthly" | "midterm" | "final";
             /** @description 2026/2027 */
             academic_year: string;
             title: string;
@@ -6468,7 +7259,7 @@ export interface components {
         };
         ExamInput: {
             /** @enum {string} */
-            kind: "midterm" | "final";
+            kind: "monthly" | "midterm" | "final";
             academic_year: string;
             title?: string;
             groups: {
@@ -6485,8 +7276,11 @@ export interface components {
             subject?: "english" | "math";
             /** @description Ignored on a change */
             retake?: boolean;
-            /** @description The variant; ignored on a change */
-            test_code?: string;
+            /**
+             * Format: uuid
+             * @description A ready library test no sitting has; ignored on a change
+             */
+            paper_id?: string;
             /** Format: date-time */
             starts_at: string;
             minutes?: number;
@@ -6583,17 +7377,192 @@ export interface components {
             /** @description A retake: who may be added, absent and late first */
             candidates: components["schemas"]["ExamCandidate"][];
         };
-        ExamVariantSubject: {
-            questions: number;
-            approved: number;
-        };
-        ExamVariant: {
+        /** @description A ready library test no sitting has */
+        ExamPaper: {
+            /** Format: uuid */
+            id: string;
             code: string;
             title: string;
-            english: components["schemas"]["ExamVariantSubject"];
-            math: components["schemas"]["ExamVariantSubject"];
-            /** @description The exam whose sitting used it */
-            used_by: string | null;
+            /** @enum {string} */
+            subject: "english" | "math";
+            level: string;
+            kinds: ("monthly" | "midterm" | "final")[];
+            questions: number;
+            booklet: boolean;
+        };
+        ExamTestModule: {
+            title: string;
+            minutes: number;
+            directions: string;
+        };
+        /** @description A picture in a question, named in its text as ![alt](fig:name) (r2:key for an old variant's bank figure) */
+        ExamTestFigure: {
+            name: string;
+            alt: string;
+            /** @description The file shown */
+            key: string;
+            /** @enum {string} */
+            kind: "svg" | "png" | "jpg" | "gif" | "webp";
+            /** @description In SAT MAKON's bucket (an old variant's) */
+            bank?: boolean;
+            /** @description The cut from the original page */
+            cut?: string;
+            /** @description Claude's SVG */
+            redrawn?: string;
+            /** @description Whether the redraw shows the same as the cut */
+            match?: boolean;
+            /** @description What the comparison found */
+            note?: string;
+            /** @description Its page in the original */
+            page?: number;
+        };
+        ExamTestSolve: {
+            answer: string;
+            solution: string;
+            domain?: string;
+            skill?: string;
+            difficulty?: string;
+            model: string;
+            /** @description Why this solution failed */
+            error?: string;
+        };
+        ExamTestQuestion: {
+            /** @description As the examiners type it (module 1 first) */
+            number: number;
+            module: number;
+            /** @enum {string} */
+            type: "mcq" | "grid_in";
+            passage: string | null;
+            stem: string;
+            /** @description A to D */
+            choices: {
+                [key: string]: string;
+            } | null;
+            figures: components["schemas"]["ExamTestFigure"][];
+            /** @description The right choice (mcq) */
+            correct: string | null;
+            /** @description The accepted written answers (grid_in) */
+            accepted: string[] | null;
+            explanation: string;
+            domain: string;
+            skill: string;
+            /** @enum {string|null} */
+            difficulty: "easy" | "medium" | "hard" | null;
+            /** @description What the original's key says */
+            source_key: string | null;
+            /** @description An import's two solutions */
+            solves: components["schemas"]["ExamTestSolve"][];
+            flags: ("solvers_disagree" | "key_differs" | "not_solved" | "figure_cut" | "unclear")[];
+            checked_by: string | null;
+            /** Format: date-time */
+            checked_at: string | null;
+            /** @description Where it starts in the original */
+            page: number | null;
+        };
+        ExamTestJob: {
+            /** @enum {string} */
+            kind: "import" | "build";
+            /** @enum {string} */
+            step: "queued" | "outline" | "read" | "key" | "figures" | "redraw" | "solve" | "check" | "build" | "done";
+            done: number;
+            total: number;
+            /** @description Still running or waiting */
+            open: boolean;
+            error: string | null;
+            /** Format: date-time */
+            created_at: string;
+            /** Format: date-time */
+            finished_at: string | null;
+        };
+        ExamTestSummary: {
+            /** Format: uuid */
+            id: string;
+            code: string;
+            title: string;
+            /** @enum {string} */
+            subject: "english" | "math";
+            level: string;
+            kinds: ("monthly" | "midterm" | "final")[];
+            /**
+             * @description An imported PDF, or an old exam variant (35.1)
+             * @enum {string}
+             */
+            source: "import" | "variant";
+            /** @enum {string} */
+            state: "importing" | "failed" | "review" | "ready";
+            /** @description The sitting it is sat in; a used test never changes */
+            used_by: {
+                /** Format: uuid */
+                session_id: string;
+                exam: string;
+            } | null;
+            counts: {
+                questions: number;
+                checked: number;
+                /** @description Flagged and not checked yet */
+                flagged: number;
+            };
+            files: {
+                original: boolean;
+                original_name: string | null;
+                original_pages: number | null;
+                booklet: boolean;
+                key: boolean;
+                /** @description The PDFs are older than the questions */
+                stale: boolean;
+                /** Format: date-time */
+                built_at: string | null;
+                build_error: string | null;
+                revision: number;
+            };
+            /** @description The work under way, or the last that failed */
+            job: components["schemas"]["ExamTestJob"] | null;
+            created_by: string;
+            /** Format: date-time */
+            created_at: string;
+            approved_by: string | null;
+            /** Format: date-time */
+            approved_at: string | null;
+        };
+        ExamTest: components["schemas"]["ExamTestSummary"] & {
+            modules: components["schemas"]["ExamTestModule"][];
+            note: string;
+            questions: components["schemas"]["ExamTestQuestion"][];
+        };
+        ExamTestMetaInput: {
+            code: string;
+            title: string;
+            /** @enum {string} */
+            subject: "english" | "math";
+            level?: string;
+            kinds?: ("monthly" | "midterm" | "final")[];
+            modules?: components["schemas"]["ExamTestModule"][];
+            note?: string;
+        };
+        ExamTestQuestionInput: {
+            module: number;
+            /** @enum {string} */
+            type: "mcq" | "grid_in";
+            passage?: string | null;
+            stem: string;
+            /** @description A to D, at least two (mcq) */
+            choices?: {
+                [key: string]: string;
+            };
+            correct?: string | null;
+            accepted?: string[];
+            explanation?: string;
+            domain?: string;
+            skill?: string;
+            /** @enum {string|null} */
+            difficulty?: "easy" | "medium" | "hard" | null;
+            /** @description The question's figures as kept (the others stay as they are) */
+            figures?: {
+                name: string;
+                alt?: string;
+                /** @enum {string} */
+                use?: "redrawn" | "cut" | "";
+            }[];
         };
         ExamOptions: {
             groups: {
@@ -6609,7 +7578,7 @@ export interface components {
                 subject: "english" | "math" | null;
             }[];
             teachers: components["schemas"]["ExamPerson"][];
-            variants: components["schemas"]["ExamVariant"][];
+            papers: components["schemas"]["ExamPaper"][];
         };
         ExamAppeal: {
             /** Format: int64 */
@@ -7591,6 +8560,753 @@ export interface components {
             /** Format: date-time */
             finished_at: string;
         };
+        /** @description The Foundation course as a route (spec 41). */
+        FoundationMap: {
+            course: components["schemas"]["FoundationCourse"];
+            /** @description The imported version that is live */
+            version: number;
+            /** @description A free account's open lessons (3); null for everyone else */
+            free_lessons: number | null;
+            /** @description The furthest lesson the student's Foundation group has reached in class; null without one, and for teachers */
+            group_lesson: number | null;
+            /** @description Lessons the student has done; null for teachers */
+            done_lessons: number | null;
+            /**
+             * @description The course is the student's own, as the old `math-foundation` roadmap was (spec 41.5): they are in a
+             *     Foundation group, or chose Foundation Math in onboarding. False for teachers. The roadmaps list no longer
+             *     has `math-foundation` while this course is live, so apps show the course's card by this.
+             */
+            yours: boolean;
+            /** @description The student's Foundation group's name; null without one, and for teachers */
+            group_name: string | null;
+            countries: components["schemas"]["FoundationCountry"][];
+            units: components["schemas"]["FoundationUnit"][];
+            tests: components["schemas"]["FoundationTest"][];
+            macros: components["schemas"]["FoundationMacros"];
+        };
+        FoundationCourse: {
+            /** @example math-foundation-v2 */
+            id: string;
+            /** @example math */
+            subject: string;
+            /** @example foundation */
+            level: string;
+            title: string;
+            weeks: number;
+            lessons_per_week: number;
+            lessons: number;
+            units: number;
+            books: string[];
+        };
+        /**
+         * @description KaTeX macros the course's maths uses (`\hla`, `\hlb`: the first and the second term,
+         *     blue and orange), in KaTeX syntax: colours have no `#`.
+         */
+        FoundationMacros: {
+            [key: string]: string;
+        };
+        FoundationCountry: {
+            id: string;
+            name: string;
+            /** @description ISO 3166-1 alpha-2 in lower case */
+            code: string | null;
+            units: string[];
+        };
+        FoundationUnit: {
+            id: string;
+            number: number;
+            week: number;
+            month: number;
+            title: string;
+            summary: string;
+            stop: components["schemas"]["FoundationMapStop"];
+            lessons: components["schemas"]["FoundationLessonEntry"][];
+            checkpoint: components["schemas"]["FoundationCheck"];
+        };
+        FoundationStop: {
+            university: string;
+            city: string;
+            country: string;
+        };
+        /** @description A unit's stop on the map, with its university's logo (spec 41.3) */
+        FoundationMapStop: components["schemas"]["FoundationStop"] & {
+            /**
+             * @description The university's logo, relative to the API: the stop logos' (`/v1/logos/{slug}?v=…`, spec 22.7) by
+             *     the university's slug (an older course's name for it too), else the universities' logo
+             *     (`/v1/universities/{id}/logo?v=…`, spec 24) by id, name or short name; null if neither has one
+             */
+            logo_url: string | null;
+        };
+        FoundationLessonEntry: {
+            id: string;
+            number: number;
+            title: string;
+            minutes: number;
+            /** @enum {string} */
+            state: "open" | "locked" | "done";
+            /** @enum {string|null} */
+            lock: "enrolled_only" | "previous_lesson" | null;
+            /** @description The student's; null for teachers */
+            progress: components["schemas"]["FoundationLessonProgress"] | null;
+        };
+        FoundationCheck: {
+            questions: number;
+            /** @example 80 */
+            pass_percent: number;
+            /** @description 3 minutes a question, rounded up to 5 */
+            time_limit_minutes: number;
+            /** @description The student's; null for teachers */
+            progress: components["schemas"]["FoundationCheckProgress"] | null;
+        };
+        FoundationTest: {
+            id: string;
+            month: number;
+            after_lesson: string;
+            questions: number;
+            pass_percent: number;
+            /** @description 3 minutes a question, rounded up to 5 */
+            time_limit_minutes: number;
+            /** @description The student's; null for teachers */
+            progress: components["schemas"]["FoundationCheckProgress"] | null;
+        };
+        FoundationLessonDetail: {
+            version: number;
+            lesson: components["schemas"]["FoundationLessonPlan"];
+            unit: {
+                id: string;
+                number: number;
+                title: string;
+                stop: components["schemas"]["FoundationStop"];
+            };
+            previous: string | null;
+            next: string | null;
+            content: components["schemas"]["FoundationLessonContent"];
+            /** @description Every exercise the lesson names, by id */
+            items: {
+                [key: string]: components["schemas"]["FoundationItem"];
+            };
+            /** @description The sets of those exercises (the book's instructions), by id */
+            sets: {
+                [key: string]: components["schemas"]["FoundationSet"];
+            };
+            /** @description SVG text by the path that `figure` blocks and items name; show it as an image (a data URL), never as markup */
+            figures: {
+                [key: string]: string;
+            };
+            macros: components["schemas"]["FoundationMacros"];
+            teacher?: components["schemas"]["FoundationTeacherNotes"];
+            /** @description Teachers only. The "your turn" exercises' hints and solutions, by item id */
+            reveal?: {
+                [key: string]: components["schemas"]["FoundationHelp"];
+            };
+            /**
+             * @description The student's lesson state (`open` for teachers)
+             * @enum {string}
+             */
+            state: "open" | "done";
+            progress?: components["schemas"]["FoundationLessonProgress"];
+            /** @description Students only. Their attempts at the lesson's practice, oldest first */
+            attempts?: components["schemas"]["FoundationAttemptBrief"][];
+        };
+        FoundationLessonPlan: {
+            id: string;
+            number: number;
+            unit: string;
+            week: number;
+            title: string;
+            /** @example 120 */
+            minutes: number;
+            /** @enum {string} */
+            pace: "short" | "medium" | "long";
+            /** @enum {string} */
+            status: "draft" | "review" | "final";
+            sat_skills: string[];
+            /** @description Lesson ids */
+            prerequisites: string[];
+            objectives: string[];
+            steps: {
+                title: string;
+                sets: {
+                    id: string;
+                    from: number;
+                    to: number;
+                }[];
+                /** @description Item ids of the worked examples */
+                examples: string[];
+                /** @description Item ids of the "your turn" exercises */
+                try: string[];
+            }[];
+            practice: {
+                warm_up: string[];
+                classwork: string[];
+                homework_core: string[];
+                homework_extra: string[];
+                level_check: {
+                    items: string[];
+                    /** @description The pass mark as a fraction (0.8) */
+                    pass: number;
+                };
+            };
+        };
+        /** @description The written lesson (the curriculum's satmakon.lesson/1 without the teacher's part). Maths is LaTeX in `\( \)` and `\[ \]`; the only other markup is `**bold**`. */
+        FoundationLessonContent: {
+            /** @enum {string} */
+            relations?: "identities" | "free";
+            /** @enum {string} */
+            letters?: "positive";
+            intro: {
+                title: string;
+                body: string[];
+                recall?: {
+                    lesson: string;
+                    text: string;
+                }[];
+            };
+            vocabulary: {
+                term: string;
+                ru: string;
+                meaning: string;
+            }[];
+            /** @description One per step of the plan, in order */
+            steps: {
+                blocks: components["schemas"]["FoundationBlock"][];
+            }[];
+            summary: {
+                rules: {
+                    title: string;
+                    formula: string;
+                }[];
+                points: string[];
+            };
+            sat?: {
+                body: string[];
+            };
+        };
+        /** @description A block of a step. Show an unknown type as nothing, so new content needs no app release. */
+        FoundationBlock: {
+            /** @constant */
+            type: "text";
+            body: string[];
+        } | {
+            /** @constant */
+            type: "list";
+            /** @enum {string} */
+            style: "bullets" | "steps";
+            title?: string;
+            items: string[];
+        } | {
+            /** @constant */
+            type: "rule";
+            title: string;
+            formula?: string;
+            body?: string[];
+        } | {
+            /** @constant */
+            type: "figure";
+            /** @description A key of the lesson's `figures` */
+            src: string;
+            alt: string;
+            caption: string;
+        } | {
+            /** @constant */
+            type: "example";
+            item: string;
+            lines: {
+                do?: string;
+                math?: string;
+                why?: string;
+                /** @description A calculation on the side */
+                side?: boolean;
+                /** @description The part of a two-part exercise */
+                part?: number;
+                of?: number;
+                wider?: boolean;
+                when?: string;
+            }[];
+            check?: string;
+        } | {
+            /** @constant */
+            type: "try";
+            items: {
+                item: string;
+            }[];
+        } | {
+            /** @constant */
+            type: "mistake";
+            title: string;
+            /** @description The line before the wrong step */
+            from?: string;
+            wrong: string;
+            right: string;
+            why: string;
+        };
+        /** @description An exercise as printed, with its answer form and fields. `answer` and the fields after it come to students only with worked examples and, in an attempt, once the exercise is final (own pace), self-checked, or its test submitted; teachers get every exercise's. */
+        FoundationItem: {
+            /** @example F1-12-0251 */
+            id: string;
+            set: string;
+            number: number;
+            page: number;
+            /** @enum {string} */
+            difficulty: "easy" | "medium" | "hard";
+            /**
+             * @description `teacher`: marked by a person
+             * @enum {string}
+             */
+            check: "auto" | "teacher";
+            problem: string;
+            text?: string;
+            text_ru?: string;
+            figure?: string;
+            lesson?: string;
+            /** @description The step that teaches the exercise's set (a wrong level check answer links back to it) */
+            step?: number;
+            excluded?: string;
+            form?: components["schemas"]["FoundationForm"];
+            input?: components["schemas"]["FoundationInput"];
+            answer?: string;
+            answer_figure?: string;
+            /** @description The right answer where the book's is wrong */
+            answer_corrected?: string;
+            verified?: string;
+            /** @description Teachers only */
+            note?: string;
+        };
+        FoundationSet: {
+            id: string;
+            book?: string;
+            chapter?: string;
+            title?: string;
+            title_ru?: string;
+            from?: number;
+            to?: number;
+            instruction: string;
+            instruction_ru: string;
+            topic?: string | null;
+            sat_skill?: string | null;
+        };
+        FoundationHelp: {
+            hint: string | null;
+            solution: {
+                math?: string;
+                why?: string;
+            }[];
+        };
+        FoundationReveal: components["schemas"]["FoundationHelp"] & {
+            item: string;
+            answer: string;
+            answer_figure?: string;
+            answer_corrected?: string;
+            verified?: string;
+            answer_figure_svg: string | null;
+        };
+        /** @description Teachers only. */
+        FoundationTeacherNotes: {
+            timing: {
+                /** @enum {string} */
+                part: "warm-up" | "step" | "classwork" | "level-check" | "summary";
+                minutes: number;
+                step?: number;
+                note?: string;
+            }[];
+            board: string[];
+            ask: {
+                step: number;
+                q: string;
+                a: string;
+            }[];
+            stuck: {
+                sign: string;
+                help: string;
+            }[];
+            fast: string;
+            support: string;
+            homework: string;
+        };
+        /**
+         * @description What an answer field takes (the curriculum's marking contract): one number, one
+         *     expression, the solutions of an equation (separated by `;`), a set of numbers, pairs, a
+         *     list of values, a line's equation, named points, a sign, yes or no; `self` takes nothing
+         *     (the student compares with the answer and says whether they got it).
+         * @enum {string}
+         */
+        FoundationInputKind: "number" | "expression" | "solutions" | "interval" | "pairs" | "values" | "line" | "points" | "sign" | "yesno" | "self";
+        /**
+         * @description What the answer must look like (`form` answers say what is asked when it doesn't)
+         * @enum {string}
+         */
+        FoundationForm: "value" | "expand" | "factor" | "reduce" | "simplify" | "solutions" | "interval" | "pairs" | "line" | "free";
+        /** @description An exercise's answer fields, one per part (1 or 2) */
+        FoundationInput: {
+            parts: {
+                kind: components["schemas"]["FoundationInputKind"];
+                /** @description Names the field when there are several */
+                label?: string;
+                /** @description The letters the keyboard offers */
+                vars?: string[];
+            }[];
+        };
+        /** @enum {string} */
+        FoundationKind: "warm_up" | "classwork" | "homework_core" | "homework_extra" | "level_check" | "extra_practice" | "checkpoint" | "month_test";
+        FoundationParts: {
+            /**
+             * @description One string per answer part
+             * @example [
+             *       "(x-3)(x+3)"
+             *     ]
+             */
+            parts: string[];
+        };
+        /** @description Either `read` (LaTeX without `\( \)`) or `message` (why it can't be read) */
+        FoundationReading: {
+            /** @example (x - 3)(x + 3) */
+            read?: string;
+            /** @example Check the brackets. */
+            message?: string;
+        };
+        FoundationMarkPart: {
+            result: components["schemas"]["FoundationResult"];
+            /** @description How the part was read (LaTeX without `\( \)`) */
+            read?: string;
+            /**
+             * @description What is asked (`form`) or why it can't be read (`unreadable`)
+             * @example Open all the brackets.
+             */
+            message?: string;
+        };
+        /**
+         * @description `right`: equivalent and in the asked form; `form`: equivalent, not in the asked form (no
+         *     try used); `wrong`: not equivalent; `unreadable`: can't be read (no try used). An
+         *     exercise is right when every part is; else unreadable if a part is; else form if a part
+         *     is; else wrong.
+         * @enum {string}
+         */
+        FoundationResult: "right" | "form" | "wrong" | "unreadable";
+        FoundationTryResult: {
+            item: string;
+            result: components["schemas"]["FoundationResult"];
+            parts: components["schemas"]["FoundationMarkPart"][];
+        };
+        FoundationAnswers: {
+            /** @description Item id → the parts typed (an empty list clears it) */
+            answers?: {
+                [key: string]: string[];
+            };
+            /** @description Item id → whole seconds spent so far (0–21600) */
+            seconds?: {
+                [key: string]: number;
+            };
+        };
+        FoundationItemState: {
+            /** @description What was typed last */
+            parts: string[];
+            /** @description Wrong answers */
+            tries: number;
+            /** @description Own pace: 2 − tries until final; an open test: 1 */
+            tries_left: number;
+            /**
+             * @description The last result; `blank` for a test's unanswered exercise; for a self-checked one, `right` or `wrong` as the student said
+             * @enum {string|null}
+             */
+            result: "right" | "form" | "wrong" | "unreadable" | "blank" | null;
+            /** @description Right, out of tries, self-checked, or the test submitted: the answer comes with it */
+            final: boolean;
+            marks: components["schemas"]["FoundationMarkPart"][];
+            seconds: number;
+        };
+        /**
+         * @description An attempt at a practice. `items` are in order, each exercise as printed (with its
+         *     `form` and `input`) and its state. The answer (`answer`, `answer_corrected`,
+         *     `answer_figure`) comes with a final exercise of an own-pace set, with a self-checked
+         *     one from the start, and with every exercise of a submitted test; its figure is then in
+         *     `figures`.
+         */
+        FoundationAttempt: {
+            /** Format: uuid */
+            id: string;
+            kind: components["schemas"]["FoundationKind"];
+            /** @description The lesson */
+            place: string;
+            /** @description The course version its exercises come from */
+            version: number;
+            /** @description Checked item by item (false: a test, submitted whole) */
+            own_pace: boolean;
+            /** @example 2 */
+            tries_per_item: number;
+            /** @description Tests: the pass mark (80) */
+            pass_percent: number | null;
+            /** Format: date-time */
+            started_at: string;
+            /** @description Checkpoints and month tests */
+            time_limit_minutes: number | null;
+            /** Format: date-time */
+            deadline_at: string | null;
+            /** Format: date-time */
+            finished_at: string | null;
+            /** @description Submitted after the time limit (marked all the same) */
+            late: boolean;
+            /**
+             * Format: date-time
+             * @description A due date the student's teacher set for it
+             */
+            due_at: string | null;
+            result: {
+                correct: number;
+                /** @description Exercises the machine marks (self-checked ones never count) */
+                total: number;
+                percent: number;
+                /** @description Tests only */
+                passed: boolean | null;
+            } | null;
+            items: {
+                item: components["schemas"]["FoundationItem"];
+                state: components["schemas"]["FoundationItemState"];
+            }[];
+            sets: {
+                [key: string]: components["schemas"]["FoundationSet"];
+            };
+            /** @description SVG text by path (show as an image) */
+            figures: {
+                [key: string]: string;
+            };
+            /**
+             * @description On the response of the check, self-check or submit that finished the attempt: the XP
+             *     that request earned (the set's or test's own, a pass, on time, the whole course, and the
+             *     rewards of quests they completed), for the end summary. 0 on every other response, and
+             *     when nothing new was earned (a set finished before).
+             */
+            xp_awarded: number;
+        };
+        FoundationAttemptBrief: {
+            /** Format: uuid */
+            id: string;
+            kind: components["schemas"]["FoundationKind"];
+            place: string;
+            /** Format: date-time */
+            started_at: string;
+            /** Format: date-time */
+            finished_at: string | null;
+            /** @description Exercises final */
+            final: number;
+            items: number;
+            correct: number | null;
+            total: number | null;
+            percent: number | null;
+            passed: boolean | null;
+            late: boolean;
+        };
+        FoundationPracticeStatus: {
+            /** @enum {string} */
+            status: "new" | "in_progress" | "done";
+            /**
+             * Format: uuid
+             * @description The open attempt
+             */
+            attempt_id: string | null;
+            final: number;
+            total: number;
+            correct: number | null;
+            percent: number | null;
+        };
+        /**
+         * @description A student's standing in a lesson. The lesson is done when its level check is passed
+         *     (`best` ≥ the pass mark) and every core homework exercise is final.
+         */
+        FoundationLessonProgress: {
+            level_check: {
+                best: number | null;
+                passed: boolean;
+                tries: number;
+                /** @example 80 */
+                pass_percent: number;
+            };
+            homework_core: {
+                final: number;
+                total: number;
+            };
+            /** @description By kind (warm_up, classwork, homework_core, homework_extra, level_check, extra_practice) */
+            practice: {
+                [key: string]: components["schemas"]["FoundationPracticeStatus"];
+            };
+            /** Format: date-time */
+            homework_due_at: string | null;
+        };
+        FoundationCheckProgress: {
+            /** @description The lesson it follows is open */
+            open: boolean;
+            best: number | null;
+            passed: boolean;
+            tries: number;
+            /**
+             * Format: uuid
+             * @description An open attempt
+             */
+            attempt_id: string | null;
+            /** Format: date-time */
+            due_at: string | null;
+        };
+        FoundationGroupHead: {
+            id: number;
+            /** @example Foundation Math 1 */
+            name: string;
+        };
+        /**
+         * @description A group's place in the course: `anchor.lesson` plus the lessons held from `anchor.since`
+         *     to yesterday (`held`: lesson days with attendance taken in the app or in HolliHop; for a
+         *     group that never takes attendance, its scheduled lesson days), at most the last lesson.
+         */
+        FoundationPosition: {
+            /** @example 7 */
+            lesson: number;
+            lesson_id: string;
+            title: string;
+            anchor: {
+                lesson: number;
+                /** Format: date */
+                since: string;
+                /** @enum {string} */
+                set_by: "schedule" | "teacher";
+                teacher_id: number | null;
+                /** Format: date-time */
+                updated_at: string;
+            };
+            held: number;
+            /** @enum {string} */
+            counted: "attendance" | "schedule";
+            lesson_today: boolean;
+        };
+        FoundationCheckCell: {
+            best: number | null;
+            passed: boolean;
+            tries: number;
+        };
+        FoundationGroup: {
+            group: components["schemas"]["FoundationGroupHead"];
+            version: number;
+            position: components["schemas"]["FoundationPosition"];
+            lessons: {
+                id: string;
+                number: number;
+                title: string;
+                unit: string;
+                level_check_pass_percent: number;
+                /** @description Core homework exercises */
+                homework_core: number;
+            }[];
+            units: {
+                id: string;
+                number: number;
+                title: string;
+                lessons: string[];
+                /** @description The checkpoint's */
+                pass_percent: number;
+            }[];
+            tests: {
+                id: string;
+                month: number;
+                after_lesson: string;
+                pass_percent: number;
+            }[];
+            students: {
+                client_id: number;
+                first_name: string;
+                last_name: string;
+                done_lessons: number;
+                /** @description In the order of `lessons` */
+                lessons: {
+                    /** @enum {string} */
+                    state: "open" | "locked" | "done";
+                    /** @enum {string|null} */
+                    lock: "previous_lesson" | null;
+                    level_check_best: number | null;
+                    level_check_passed: boolean;
+                    level_check_tries: number;
+                    homework_core: {
+                        final: number;
+                        total: number;
+                    };
+                }[];
+                /** @description By unit id */
+                checkpoints: {
+                    [key: string]: components["schemas"]["FoundationCheckCell"];
+                };
+                /** @description By test id */
+                tests: {
+                    [key: string]: components["schemas"]["FoundationCheckCell"];
+                };
+            }[];
+            due_dates: components["schemas"]["FoundationDueDate"][];
+        };
+        FoundationDueDate: {
+            /** Format: uuid */
+            id: string;
+            /** @enum {string} */
+            kind: "homework_core" | "checkpoint" | "month_test";
+            place: string;
+            /** @example Lesson 1 homework: Adding */
+            title: string;
+            /** Format: date-time */
+            due_at: string;
+            teacher_id: number;
+            /** @description Students who finished it */
+            done: number;
+            /** @description Of them */
+            on_time: number;
+            students: {
+                client_id: number;
+                /**
+                 * Format: date-time
+                 * @description Their first finished attempt
+                 */
+                finished_at: string | null;
+                on_time: boolean;
+            }[];
+        };
+        FoundationStudentWork: {
+            student: {
+                client_id: number;
+                first_name: string;
+                last_name: string;
+            };
+            /** @description Oldest first */
+            attempts: (components["schemas"]["FoundationAttemptBrief"] & {
+                version: number;
+                /** Format: date-time */
+                deadline_at: string | null;
+                item_ids: string[];
+                states: {
+                    [key: string]: components["schemas"]["FoundationItemState"];
+                };
+            })[];
+            /** @description The latest 500, newest first */
+            answers: {
+                id: number;
+                /** Format: uuid */
+                attempt_id: string | null;
+                lesson_id: string | null;
+                item_id: string;
+                /** @description `try` (your turn), `self`, or the attempt's kind */
+                kind: string;
+                parts: string[];
+                /** @enum {string} */
+                result: "right" | "form" | "wrong" | "unreadable" | "blank";
+                marks: components["schemas"]["FoundationMarkPart"][];
+                /** @description Marked by the API itself (a plain number) */
+                fast: boolean;
+                /** Format: date-time */
+                at: string;
+            }[];
+            /** @description Every exercise named, with its answer and note */
+            items: {
+                [key: string]: components["schemas"]["FoundationItem"];
+            };
+            sets: {
+                [key: string]: components["schemas"]["FoundationSet"];
+            };
+            figures: {
+                [key: string]: string;
+            };
+        };
         RoadmapLessonDetail: {
             lesson: {
                 id: string;
@@ -8479,19 +10195,157 @@ export interface components {
                 };
             }[];
         };
-        /** @description An official term result of a group (spec 30) */
+        /** @description An official result of a group's exam (spec 30), from an exam or entered by hand */
         TermGrade: {
             group_id: number;
             group_name: string;
             /** @description Like 2026/2027 */
             academic_year: string;
             /** @enum {string} */
-            term: "midterm" | "final";
+            term: "monthly" | "midterm" | "final";
+            /** @description The exam's title; null when entered by hand */
+            title: string | null;
             score: number;
             maximum: number;
             percent: number;
             /** Format: date */
             awarded_on: string;
+        };
+        GroupRef: {
+            id: number;
+            name: string;
+        };
+        /** @description A group's stretch between two finals (spec 40.1) */
+        Course: {
+            /** @description The group's first is 1 */
+            number: number;
+            /**
+             * Format: date
+             * @description Its first day; null: from the start
+             */
+            from: string | null;
+            /**
+             * Format: date
+             * @description Its final's day; null: no final yet
+             */
+            to: string | null;
+            /** @description What ends it, normally one */
+            finals: components["schemas"]["CourseExam"][];
+            /** @description The group's latest course */
+            current: boolean;
+            /** @description Its final isn't published yet: the grades are so far */
+            so_far: boolean;
+        };
+        CourseExam: {
+            /** Format: uuid */
+            id: string;
+            /** @enum {string} */
+            kind: "monthly" | "midterm" | "final";
+            title: string;
+            /**
+             * Format: date
+             * @description Its main sitting's day
+             */
+            date: string;
+            /** @description Its main sitting's results are out */
+            published: boolean;
+        };
+        CourseResult: {
+            /** @description Null: entered by hand */
+            exam_id: string | null;
+            /** @enum {string} */
+            kind: "monthly" | "midterm" | "final";
+            title: string;
+            /**
+             * Format: date
+             * @description The exam's main sitting's day (a retake's result too), or the day entered
+             */
+            date: string;
+            /**
+             * @description absent, late and annulled count 0 until a retake's paper replaces them
+             * @enum {string}
+             */
+            status: "checked" | "absent" | "late" | "annulled" | "by_hand";
+            score: number | null;
+            maximum: number | null;
+            percent: number;
+            /** @description The lowest monthly exam, left out */
+            dropped: boolean;
+        };
+        GradePart: {
+            percent: number;
+            /** @description The ratings, or the results that count */
+            count: number;
+            /** @description Its share of this grade, out of 100, with the parts not there yet left out */
+            weight: number;
+        };
+        CourseGrade: {
+            /** @description One decimal */
+            percent: number;
+            letter: string;
+            points: number;
+        };
+        StudentCourseGrade: {
+            /** @description Null while nothing counts */
+            grade: components["schemas"]["CourseGrade"] | null;
+            parts: {
+                /** @description Teacher assessment: the ratings' mean */
+                rating: components["schemas"]["GradePart"] | null;
+                monthly: components["schemas"]["GradePart"] | null;
+                midterm: components["schemas"]["GradePart"] | null;
+                final: components["schemas"]["GradePart"] | null;
+            };
+            /** @description By day */
+            results: components["schemas"]["CourseResult"][];
+        };
+        GroupGrades: {
+            group: components["schemas"]["GroupRef"];
+            /** @description Oldest first */
+            courses: components["schemas"]["Course"][];
+            course: components["schemas"]["Course"];
+            /** @description The course's, by day */
+            exams: components["schemas"]["CourseExam"][];
+            students: components["schemas"]["GroupGradeStudent"][];
+            settings: components["schemas"]["GradeSettings"];
+        };
+        /** @description The group's students now, and anyone else with something in the course */
+        GroupGradeStudent: components["schemas"]["StudentCourseGrade"] & {
+            client_id: number;
+            first_name: string;
+            last_name: string;
+            /** @description In the group now */
+            current: boolean;
+        };
+        MyGrades: {
+            /** @description The current ones first, then the newest */
+            courses: components["schemas"]["MyCourseGrade"][];
+            weights: components["schemas"]["GradeWeights"];
+        };
+        MyCourseGrade: components["schemas"]["StudentCourseGrade"] & {
+            group: components["schemas"]["GroupRef"];
+            course: components["schemas"]["Course"];
+        };
+        GradeWeights: {
+            rating: number;
+            monthly: number;
+            midterm: number;
+            final: number;
+        };
+        GradeBand: {
+            /** @description The lowest percent that gets the letter */
+            from: number;
+            letter: string;
+            points: number;
+        };
+        GradeSettings: {
+            weights: components["schemas"]["GradeWeights"];
+            /** @description With three or more monthly exams, the lowest is left out */
+            drop_lowest_monthly: boolean;
+            /** @description From the top; the last from 0 */
+            scale: components["schemas"]["GradeBand"][];
+            updated_by: string | null;
+            /** Format: date-time */
+            updated_at: string | null;
         };
         TermGradeSheet: {
             group: {
@@ -9362,7 +11216,7 @@ export interface components {
                  * @description Stable machine-readable code.
                  * @enum {string}
                  */
-                code: "not_found" | "internal" | "unavailable" | "bad_request" | "unauthorized" | "forbidden" | "rate_limited" | "invalid_credentials" | "account_locked" | "password_change_required" | "wrong_password" | "weak_password" | "invalid_username" | "username_taken" | "attendance_disabled" | "too_early" | "lesson_over" | "session_closed" | "invalid_code" | "code_expired" | "not_in_roster" | "device_already_used" | "marked_absent" | "edit_window_closed" | "not_admin" | "set_by_admin" | "role_protected" | "own_access" | "fired" | "version_conflict" | "invalid_question" | "invalid_attempt" | "attempt_id_taken" | "invalid_reviews" | "invalid_parent_code" | "invalid_report" | "test_not_found" | "invalid_parked" | "report_id_taken" | "invalid_goals" | "sms_unavailable" | "invalid_phone" | "too_many_tries" | "invalid_ticket" | "invalid_profile" | "no_account" | "google_taken" | "invalid_email" | "email_taken" | "email_unavailable" | "telegram_unavailable" | "telegram_no_phone" | "phone_already_set" | "phone_required" | "photo_too_large" | "invalid_photo" | "google_unavailable" | "apple_unavailable" | "school_account" | "enrolled_only" | "invalid_onboarding" | "not_needed" | "lesson_locked" | "no_questions" | "finished" | "invalid_answers" | "invalid_assessment" | "invalid_assignment" | "assignment_closed" | "not_open" | "not_an_assessment" | "has_work" | "invalid_page" | "invalid_games" | "invalid_deck" | "too_many_decks" | "deck_too_small" | "own_deck" | "invalid_practice" | "practice_open" | "already_checked" | "not_mergeable" | "competition_locked" | "invalid_competition" | "time_up" | "already_attempted" | "not_live" | "not_checkable" | "in_match" | "invalid_arena" | "not_your_match" | "match_over" | "question_closed" | "already_answered" | "invalid_choice" | "match_not_over" | "blocked" | "not_friends" | "not_accepting" | "no_room" | "slow_down" | "yourself" | "no_cup" | "cup_full" | "cup_started" | "wrong_password" | "not_cup_creator" | "too_few_players" | "too_many_cups" | "muted" | "name_not_allowed" | "tutor_off" | "tutor_limit" | "tutor_busy" | "tutor_unavailable" | "not_remixable" | "remix_failed" | "remix_limit" | "invalid_tutor" | "invalid_push_token" | "invalid_push";
+                code: "not_found" | "internal" | "unavailable" | "bad_request" | "unauthorized" | "forbidden" | "rate_limited" | "invalid_credentials" | "account_locked" | "password_change_required" | "wrong_password" | "weak_password" | "invalid_username" | "username_taken" | "attendance_disabled" | "too_early" | "lesson_over" | "session_closed" | "invalid_code" | "code_expired" | "not_in_roster" | "device_already_used" | "marked_absent" | "edit_window_closed" | "not_admin" | "set_by_admin" | "role_protected" | "own_access" | "fired" | "version_conflict" | "invalid_question" | "invalid_attempt" | "attempt_id_taken" | "invalid_reviews" | "invalid_parent_code" | "invalid_report" | "test_not_found" | "invalid_parked" | "report_id_taken" | "invalid_goals" | "sms_unavailable" | "invalid_phone" | "too_many_tries" | "invalid_ticket" | "invalid_profile" | "no_account" | "google_taken" | "invalid_email" | "email_taken" | "email_unavailable" | "telegram_unavailable" | "telegram_no_phone" | "phone_already_set" | "phone_required" | "photo_too_large" | "invalid_photo" | "google_unavailable" | "apple_unavailable" | "school_account" | "enrolled_only" | "invalid_onboarding" | "not_needed" | "lesson_locked" | "no_questions" | "finished" | "invalid_answers" | "invalid_assessment" | "invalid_assignment" | "assignment_closed" | "not_open" | "not_an_assessment" | "has_work" | "invalid_page" | "invalid_games" | "invalid_deck" | "too_many_decks" | "deck_too_small" | "own_deck" | "invalid_practice" | "practice_open" | "already_checked" | "not_mergeable" | "competition_locked" | "invalid_competition" | "time_up" | "already_attempted" | "not_live" | "not_checkable" | "in_match" | "invalid_arena" | "not_your_match" | "match_over" | "question_closed" | "already_answered" | "invalid_choice" | "match_not_over" | "blocked" | "not_friends" | "not_accepting" | "no_room" | "slow_down" | "yourself" | "no_cup" | "cup_full" | "cup_started" | "wrong_password" | "not_cup_creator" | "too_few_players" | "too_many_cups" | "muted" | "name_not_allowed" | "tutor_off" | "tutor_limit" | "tutor_busy" | "tutor_unavailable" | "not_remixable" | "remix_failed" | "remix_limit" | "invalid_tutor" | "invalid_push_token" | "invalid_push" | "no_course" | "marker_unavailable" | "not_markable" | "no_items" | "no_extra_practice" | "attempt_finished" | "not_own_pace" | "not_a_test" | "item_final" | "self_item" | "not_self_item" | "invalid_answer" | "students_only" | "not_foundation_group";
                 /** @description Human-readable explanation; may change. */
                 message: string;
                 /** @description For a rejected form (`invalid_question`): what is wrong, per field (e.g. `stem`, `choices.B`). */
@@ -10071,14 +11925,79 @@ export interface components {
              */
             match_id: string | null;
         };
+        /** @description The first score of each subject's points table, the lowest that counts */
         SatThresholds: {
             /** @description Math needs this to count (770 by default) */
             math: number;
             /** @description Reading and Writing needs this (700 by default) */
             english: number;
         };
+        SatPointRow: {
+            /** @description 200 to 800, in tens */
+            score: number;
+            /** @description What a score from here up to the next row earns */
+            points: number;
+        };
+        /** @description The points each score earns (spec 37.7), lowest score first. By default Reading and Writing 700 earns 1 and each 10 more half a point, to 6 at 800; Math 770 earns 1, 780 1.5, 790 2 and 800 2.5. */
+        SatPointsTable: {
+            english: components["schemas"]["SatPointRow"][];
+            math: components["schemas"]["SatPointRow"][];
+        };
+        /** @description The place the figures are for (spec 38.5); all zero and empty for every department */
+        PlaceFilter: {
+            /** @enum {string} */
+            dept: "" | "online" | "offline";
+            /** Format: int32 */
+            region: number;
+            /** Format: int32 */
+            office: number;
+        };
+        PlaceBranch: {
+            /** Format: int32 */
+            id: number;
+            name: string;
+        };
+        /** @description What the place filter offers */
+        PlaceOptions: {
+            /** @description The Online department's offices (usually one) */
+            online: components["schemas"]["PlaceBranch"][];
+            regions: {
+                /** Format: int32 */
+                id: number;
+                name: string;
+                branches: components["schemas"]["PlaceBranch"][];
+            }[];
+            /** @description Offline offices with no region yet */
+            unplaced: components["schemas"]["PlaceBranch"][];
+        };
+        PlacesListing: {
+            regions: {
+                /** Format: int32 */
+                id: number;
+                name: string;
+                /** @description Offices placed in it */
+                branches: number;
+            }[];
+            /** @description Unplaced first, then by name */
+            offices: {
+                /**
+                 * Format: int32
+                 * @description HolliHop's office id
+                 */
+                id: number;
+                name: string;
+                /** @enum {string} */
+                department: "online" | "offline" | "excluded";
+                /** Format: int32 */
+                region_id: number | null;
+                /** @description A person (or the migration) placed it */
+                placed: boolean;
+                set_by: string;
+            }[];
+        };
         SatOverview: {
             thresholds: components["schemas"]["SatThresholds"];
+            points_table: components["schemas"]["SatPointsTable"];
             totals: components["schemas"]["SatTotals"];
             teachers: components["schemas"]["SatTeacherRow"][];
             sittings: components["schemas"]["SatSitting"][];
@@ -10086,10 +12005,19 @@ export interface components {
                 /** Format: int32 */
                 id: number;
                 name: string;
+                /** @enum {string} */
+                department: "online" | "offline";
+                /** @description An offline branch's region; empty when it has none yet */
+                region: string;
                 math: number;
                 english: number;
+                points: number;
+                /** @description Subjects counted here with no teacher */
+                no_teacher: number;
                 /** @description Math and English counted in the comparison period (null without one) */
                 before: number | null;
+                /** @description The points in the comparison period */
+                before_points: number | null;
             }[];
             scores: components["schemas"]["SatScores"];
             /** @description The best results, highest total first */
@@ -10107,19 +12035,22 @@ export interface components {
                 taught: {
                     /** @enum {string} */
                     subject: "english" | "math";
-                    /** Format: int32 */
+                    /**
+                     * Format: int32
+                     * @description 0 for a subject counted with no teacher
+                     */
                     id: number;
+                    /** @description Empty with no teacher */
                     name: string;
+                    /** @description Where it was credited */
+                    office: string;
+                    points: number;
                     /** @description The office's portrait, else the teacher's own photo, on the admin panel's origin */
                     photo_url: string | null;
                 }[];
             }[];
-            /** @description The branches results came from, for the filter */
-            offices: {
-                /** Format: int32 */
-                id: number;
-                name: string;
-            }[];
+            place: components["schemas"]["PlaceFilter"];
+            places: components["schemas"]["PlaceOptions"];
             /** @description Results waiting for a person */
             review: number;
             statuses: {
@@ -10138,14 +12069,15 @@ export interface components {
                 totals: components["schemas"]["SatTotals"];
                 bands: components["schemas"]["SatBands"];
             };
-            /** @description Each calendar year's figures, oldest first (the branch chosen, any dates) */
+            /** @description Each calendar year's figures, oldest first (the place chosen, any dates) */
             years: {
                 year: number;
                 /** @description Students with a result of ours */
                 students: number;
-                /** @description Math counted (at or above the threshold) */
+                /** @description Math counted (earning points) */
                 math: number;
                 english: number;
+                points: number;
                 perfect: number;
                 /** @description Students whose best total is 1500 or more */
                 top: number;
@@ -10160,7 +12092,10 @@ export interface components {
             students: number;
             math: number;
             english: number;
+            points: number;
             teachers: number;
+            /** @description Subjects counted for a place with no teacher */
+            no_teacher: number;
             /** @description 800s in either subject */
             perfect: number;
         };
@@ -10210,6 +12145,11 @@ export interface components {
             photo_url: string | null;
             /** @description In the school's teachers now */
             employed: boolean;
+            /** @description What ranks the teachers */
+            points: number;
+            math_points: number;
+            english_points: number;
+            /** @description Top scores (scores earning points) */
             math: number;
             english: number;
             total: number;
@@ -10223,6 +12163,12 @@ export interface components {
             trend: number[];
             /** @description Total in the comparison period (the statistics page when it compares; else null) */
             before: number | null;
+            /** @description The points in the comparison period, as before */
+            before_points: null | {
+                points: number;
+                math: number;
+                english: number;
+            };
         };
         SatSitting: {
             /** Format: date */
@@ -10237,9 +12183,12 @@ export interface components {
         SatBucket: {
             score: number;
             count: number;
+            /** @description What the score earns */
+            points: number;
         };
         SatTeacherDetail: {
             thresholds: components["schemas"]["SatThresholds"];
+            points_table: components["schemas"]["SatPointsTable"];
             teacher: components["schemas"]["SatTeacherRow"];
             sittings: components["schemas"]["SatSitting"][];
             scores: components["schemas"]["SatScores"];
@@ -10250,6 +12199,7 @@ export interface components {
                 /** @enum {string} */
                 subject: "math" | "english";
                 score: number;
+                points: number;
                 total: number;
                 /** Format: date */
                 date: string;
@@ -10276,15 +12226,22 @@ export interface components {
             /** @enum {string} */
             subject: "math" | "english";
             score: number;
-            /** @description At or above the threshold */
+            /** @description What the score earns */
+            points: number;
+            /** @description Earns points */
             reaches: boolean;
             /**
              * Format: int32
-             * @description null when HolliHop names none (or there is no group)
+             * @description null when HolliHop names none, or the subject counts for a place with no teacher
              */
             teacher_id: number | null;
             teacher_name: string;
             group_name: string;
+            /**
+             * Format: int32
+             * @description The place it counts for
+             */
+            office_id: number | null;
             office_name: string;
             /** @description Set by a person */
             manual: boolean;
@@ -10312,7 +12269,7 @@ export interface components {
             status: "counted" | "review" | "not_ours" | "rejected";
             note: string;
             /**
-             * @description online is a student HolliHop doesn't have in a group before the test (no such name, nobody alike enough, or only one who joined after it), counted for the teacher of the account that sent it (spec 37.4).
+             * @description online is a student HolliHop doesn't have in a group before the test (no such name, nobody alike enough, or only one who joined after it), counted for the Online department: the teacher's subject for the first account that sent it with a teacher, everything else with no teacher (spec 37.4).
              * @enum {string}
              */
             match: "matched" | "unclear" | "later" | "unknown" | "person" | "sender" | "online";
@@ -10349,6 +12306,7 @@ export interface components {
             }[];
         };
         SatResultDetail: components["schemas"]["SatResult"] & {
+            places: components["schemas"]["PlaceOptions"];
             locator: string;
             /** @enum {string} */
             source: "telegram" | "import";
@@ -10380,6 +12338,7 @@ export interface components {
         SatSettings: {
             bot: components["schemas"]["SatBot"];
             thresholds: components["schemas"]["SatThresholds"];
+            points_table: components["schemas"]["SatPointsTable"];
             updated_by: string;
             merges: {
                 /** Format: int32 */
@@ -10443,7 +12402,7 @@ export interface components {
              */
             report_at: string | null;
         };
-        /** @description Spec 38. Hours are academic hours (`hour_minutes`). With `office`, every figure is that branch's but `branches`, which has them all. `period` is the year so far (the whole of an earlier year) and `before` the same days of the year before. */
+        /** @description Spec 38. Hours are academic hours (`hour_minutes`). Every figure is the place's (`place`, spec 38.5): a department, a region or a branch, and `branches` lists the branches inside it. Offices left out count nowhere. `period` is the year so far (the whole of an earlier year) and `before` the same days of the year before. */
         SchoolStats: {
             /**
              * Format: date-time
@@ -10455,12 +12414,8 @@ export interface components {
             year: number;
             /** @description The years HolliHop has students for */
             years: number[];
-            /**
-             * Format: int32
-             * @description The branch shown; 0 for the whole school
-             */
-            office: number;
-            offices: components["schemas"]["SchoolOffice"][];
+            place: components["schemas"]["PlaceFilter"];
+            places: components["schemas"]["PlaceOptions"];
             /** @description Minutes in an academic hour (90) */
             hour_minutes: number;
             now: components["schemas"]["SchoolNow"];
@@ -10516,11 +12471,6 @@ export interface components {
                 leads: number;
                 before: number;
             }[];
-        };
-        SchoolOffice: {
-            /** Format: int32 */
-            id: number;
-            name: string;
         };
         /** @description The school today, and the same figures on this day a year ago */
         SchoolNow: {
@@ -10617,6 +12567,13 @@ export interface components {
              */
             id: number;
             name: string;
+            /**
+             * @description Empty for row 0
+             * @enum {string}
+             */
+            department: "" | "online" | "offline";
+            /** @description An offline branch's region; empty when it has none yet */
+            region: string;
             studying: number;
             in_groups: number;
             in_groups_year_ago: number;
@@ -10744,8 +12701,12 @@ export interface components {
         SatFrom: string;
         /** @description Sittings on or before this day */
         SatTo: string;
-        /** @description One branch (HolliHop's office id) */
-        SatOffice: number;
+        /** @description A department (spec 38.5); all or none for every one */
+        PlaceDept: "all" | "online" | "offline";
+        /** @description An offline region */
+        PlaceRegion: number;
+        /** @description One branch (HolliHop's office id), or the Online department's office */
+        PlaceOffice: number;
         SatResultID: number;
     };
     requestBodies: never;
@@ -13885,6 +15846,1029 @@ export interface operations {
             };
         };
     };
+    myFoundation: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The course */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FoundationMap"];
+                };
+            };
+            401: components["responses"]["Error"];
+            /** @description `phone_required` */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description `no_course`: the course has not been imported yet */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+        };
+    };
+    myFoundationLesson: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                lessonId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The lesson */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FoundationLessonDetail"];
+                };
+            };
+            401: components["responses"]["Error"];
+            /** @description `enrolled_only`: past what a free account opens; `lesson_locked`: the lesson before is not done and the student's group has not reached it; `phone_required` */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description No such lesson; `no_course` */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+        };
+    };
+    myFoundationReveal: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                lessonId: string;
+                itemId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The hint, the solution and the answer */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FoundationReveal"];
+                };
+            };
+            401: components["responses"]["Error"];
+            /** @description `enrolled_only`; `lesson_locked`; `phone_required` */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Not a "your turn" exercise of this lesson */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+        };
+    };
+    teacherFoundationLesson: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                lessonId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The lesson */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FoundationLessonDetail"];
+                };
+            };
+            401: components["responses"]["Error"];
+            /** @description `forbidden`: not a teacher */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description No such lesson; `no_course` */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+        };
+    };
+    myFoundationPreview: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    kind: components["schemas"]["FoundationInputKind"];
+                    /** @example (x+3)(x-3) */
+                    text: string;
+                };
+            };
+        };
+        responses: {
+            /** @description The reading, or why it can't be read */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FoundationReading"];
+                };
+            };
+            401: components["responses"]["Error"];
+            /** @description `phone_required` */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description `invalid_answer`: an unknown kind (or `self`), text too long or with control characters (`fields`) */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            429: components["responses"]["Error"];
+            /** @description `marker_unavailable` */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+        };
+    };
+    myFoundationTry: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                lessonId: string;
+                itemId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["FoundationParts"];
+            };
+        };
+        responses: {
+            /** @description The mark */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FoundationTryResult"];
+                };
+            };
+            401: components["responses"]["Error"];
+            /** @description `enrolled_only`, `lesson_locked`, `phone_required` */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Not a "your turn" exercise of the lesson; `no_course` */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description `not_markable` (the course was imported before marking), `self_item` */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description `invalid_answer`: the wrong number of parts, an empty or too long part, control characters (`fields`: `parts`, `parts.0`) */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description `rate_limited`: too many marks by the marker this minute */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description `marker_unavailable`: try again later */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+        };
+    };
+    myFoundationStart: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    kind: components["schemas"]["FoundationKind"];
+                    /** @example l-1 */
+                    place: string;
+                };
+            };
+        };
+        responses: {
+            /** @description The attempt */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FoundationAttempt"];
+                };
+            };
+            401: components["responses"]["Error"];
+            /** @description `enrolled_only`, `lesson_locked` (the lesson, or the lesson a checkpoint or test follows), `students_only`, `phone_required` */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description No such lesson, unit or test; `no_course` */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description `not_markable`, `no_items` (the lesson has no exercises of this kind), `no_extra_practice` (no level check with wrong answers yet, or no exercises left) */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description `invalid_answer`: an unknown kind (`fields.kind`) */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+        };
+    };
+    myFoundationAttempt: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                attemptId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The attempt */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FoundationAttempt"];
+                };
+            };
+            401: components["responses"]["Error"];
+            /** @description `students_only`, `phone_required` */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description No such attempt of the student's */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+        };
+    };
+    myFoundationCheck: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                attemptId: string;
+                itemId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["FoundationParts"];
+            };
+        };
+        responses: {
+            /** @description The attempt after the check */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FoundationAttempt"];
+                };
+            };
+            401: components["responses"]["Error"];
+            /** @description `students_only`, `phone_required` */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description No such attempt of the student's, or the exercise is not in it */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description `attempt_finished`, `not_own_pace` (a test), `item_final`, `self_item` (use `…/self`) */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description `invalid_answer` (`fields`: `parts`, `parts.0`) */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description `rate_limited`: nothing is used up; try again in a minute */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description `marker_unavailable`: nothing is used up; try again */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+        };
+    };
+    myFoundationSelfCheck: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                attemptId: string;
+                itemId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    right: boolean;
+                };
+            };
+        };
+        responses: {
+            /** @description The attempt after it */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FoundationAttempt"];
+                };
+            };
+            401: components["responses"]["Error"];
+            /** @description `students_only`, `phone_required` */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description No such attempt of the student's, or the exercise is not in it */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description `attempt_finished`, `not_own_pace`, `item_final`, `not_self_item` */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description `invalid_answer`: `right` missing */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+        };
+    };
+    myFoundationSaveAnswers: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                attemptId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["FoundationAnswers"];
+            };
+        };
+        responses: {
+            /** @description The attempt */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FoundationAttempt"];
+                };
+            };
+            401: components["responses"]["Error"];
+            /** @description `students_only`, `phone_required` */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description No such attempt of the student's */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description `attempt_finished`, `not_a_test` */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description `invalid_answer` (`fields`: `answers.<item>`, `answers.<item>.0`, `seconds.<item>`) */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+        };
+    };
+    myFoundationSubmit: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                attemptId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: {
+            content: {
+                "application/json": components["schemas"]["FoundationAnswers"];
+            };
+        };
+        responses: {
+            /** @description The marked test, with every answer */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FoundationAttempt"];
+                };
+            };
+            401: components["responses"]["Error"];
+            /** @description `students_only`, `phone_required` */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description No such attempt of the student's */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description `not_a_test` */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description `invalid_answer` */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description `marker_unavailable`: the answers are kept */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+        };
+    };
+    teacherFoundationToday: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Today's Foundation groups */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** Format: date */
+                        date: string;
+                        groups: {
+                            group: components["schemas"]["FoundationGroupHead"];
+                            position: components["schemas"]["FoundationPosition"];
+                        }[];
+                    };
+                };
+            };
+            401: components["responses"]["Error"];
+            /** @description `forbidden`: not a teacher */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description `no_course` */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+        };
+    };
+    teacherFoundationGroup: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                groupId: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The group */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FoundationGroup"];
+                };
+            };
+            401: components["responses"]["Error"];
+            /** @description `forbidden`: not a teacher of the group */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description No such group; `no_course` */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description `not_foundation_group`: the group studies another course */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+        };
+    };
+    teacherFoundationSetPosition: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                groupId: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    /** @example 7 */
+                    lesson: number;
+                };
+            };
+        };
+        responses: {
+            /** @description The position */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FoundationPosition"];
+                };
+            };
+            401: components["responses"]["Error"];
+            /** @description `forbidden` */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description No such group; `no_course` */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description `not_foundation_group` */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description `invalid_answer`: not a lesson number of the course (`fields.lesson`) */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+        };
+    };
+    teacherFoundationStudent: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                groupId: number;
+                clientId: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The student's work */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FoundationStudentWork"];
+                };
+            };
+            401: components["responses"]["Error"];
+            /** @description `forbidden` */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description No such group, or the student is not in it; `no_course` */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description `not_foundation_group` */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+        };
+    };
+    teacherFoundationSetDue: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                groupId: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    /** @enum {string} */
+                    kind: "homework_core" | "checkpoint" | "month_test";
+                    /** @example l-1 */
+                    place: string;
+                    /** Format: date-time */
+                    due_at: string;
+                };
+            };
+        };
+        responses: {
+            /** @description The due date */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FoundationDueDate"];
+                };
+            };
+            401: components["responses"]["Error"];
+            /** @description `forbidden` */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description No such group; `no_course` */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description `not_foundation_group` */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description `invalid_answer` (`fields`: `kind`, `place`, `due_at`) */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+        };
+    };
+    teacherFoundationDeleteDue: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                groupId: number;
+                dueId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Removed */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            401: components["responses"]["Error"];
+            /** @description `forbidden` */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description No such due date of the group */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description `not_foundation_group` */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+        };
+    };
     practiceTopics: {
         parameters: {
             query?: never;
@@ -14662,6 +17646,28 @@ export interface operations {
             401: components["responses"]["Error"];
             403: components["responses"]["Error"];
             404: components["responses"]["Error"];
+        };
+    };
+    myGrades: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The courses */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MyGrades"];
+                };
+            };
+            401: components["responses"]["Error"];
+            403: components["responses"]["Error"];
         };
     };
     appealExam: {
@@ -18717,7 +21723,34 @@ export interface operations {
             422: components["responses"]["Error"];
         };
     };
-    adminExamVariants: {
+    adminGrades: {
+        parameters: {
+            query: {
+                group_id: number;
+                course?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The course */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["GroupGrades"];
+                };
+            };
+            401: components["responses"]["Error"];
+            403: components["responses"]["Error"];
+            404: components["responses"]["Error"];
+            422: components["responses"]["Error"];
+        };
+    };
+    adminGradeSettings: {
         parameters: {
             query?: never;
             header?: never;
@@ -18726,14 +21759,72 @@ export interface operations {
         };
         requestBody?: never;
         responses: {
-            /** @description The variants */
+            /** @description The settings */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["GradeSettings"];
+                };
+            };
+            401: components["responses"]["Error"];
+            403: components["responses"]["Error"];
+        };
+    };
+    adminSaveGradeSettings: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description Any value. Proves the request comes from the admin panel's own page. */
+                "X-MakonBook-Admin": components["parameters"]["AdminCSRF"];
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    weights: components["schemas"]["GradeWeights"];
+                    drop_lowest_monthly: boolean;
+                    scale: components["schemas"]["GradeBand"][];
+                };
+            };
+        };
+        responses: {
+            /** @description The settings as saved */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["GradeSettings"];
+                };
+            };
+            401: components["responses"]["Error"];
+            403: components["responses"]["Error"];
+            422: components["responses"]["Error"];
+        };
+    };
+    adminExamTests: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The tests */
             200: {
                 headers: {
                     [name: string]: unknown;
                 };
                 content: {
                     "application/json": {
-                        variants: components["schemas"]["ExamVariant"][];
+                        tests: components["schemas"]["ExamTestSummary"][];
+                        /** @description The server has Claude, the bucket and the typesetter */
+                        can_import: boolean;
                     };
                 };
             };
@@ -18741,7 +21832,73 @@ export interface operations {
             403: components["responses"]["Error"];
         };
     };
-    adminSetExamVariant: {
+    adminImportExamTest: {
+        parameters: {
+            query: {
+                subject: "english" | "math";
+                /** @description Default: the file's name */
+                title?: string;
+                level?: string;
+                /** @description Comma-separated: monthly, midterm, final */
+                kinds?: string;
+                /** @description The file's name */
+                name?: string;
+            };
+            header: {
+                /** @description Any value. Proves the request comes from the admin panel's own page. */
+                "X-MakonBook-Admin": components["parameters"]["AdminCSRF"];
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/pdf": string;
+            };
+        };
+        responses: {
+            /** @description The test, importing */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ExamTest"];
+                };
+            };
+            401: components["responses"]["Error"];
+            403: components["responses"]["Error"];
+            409: components["responses"]["Error"];
+            413: components["responses"]["Error"];
+            422: components["responses"]["Error"];
+        };
+    };
+    adminExamTest: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The test */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ExamTest"];
+                };
+            };
+            401: components["responses"]["Error"];
+            403: components["responses"]["Error"];
+            404: components["responses"]["Error"];
+        };
+    };
+    adminSaveExamTest: {
         parameters: {
             query?: never;
             header: {
@@ -18749,33 +21906,407 @@ export interface operations {
                 "X-MakonBook-Admin": components["parameters"]["AdminCSRF"];
             };
             path: {
-                code: string;
+                id: string;
             };
             cookie?: never;
         };
         requestBody: {
             content: {
-                "application/json": {
-                    exam: boolean;
-                };
+                "application/json": components["schemas"]["ExamTestMetaInput"];
             };
         };
         responses: {
-            /** @description The variants as they are now */
+            /** @description The test */
             200: {
                 headers: {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": {
-                        variants: components["schemas"]["ExamVariant"][];
-                    };
+                    "application/json": components["schemas"]["ExamTest"];
                 };
             };
             401: components["responses"]["Error"];
             403: components["responses"]["Error"];
             404: components["responses"]["Error"];
             409: components["responses"]["Error"];
+            422: components["responses"]["Error"];
+        };
+    };
+    adminDeleteExamTest: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description Any value. Proves the request comes from the admin panel's own page. */
+                "X-MakonBook-Admin": components["parameters"]["AdminCSRF"];
+            };
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Deleted */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            401: components["responses"]["Error"];
+            403: components["responses"]["Error"];
+            404: components["responses"]["Error"];
+            409: components["responses"]["Error"];
+        };
+    };
+    adminRetryExamTest: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description Any value. Proves the request comes from the admin panel's own page. */
+                "X-MakonBook-Admin": components["parameters"]["AdminCSRF"];
+            };
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The test */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ExamTest"];
+                };
+            };
+            401: components["responses"]["Error"];
+            403: components["responses"]["Error"];
+            404: components["responses"]["Error"];
+            409: components["responses"]["Error"];
+        };
+    };
+    adminBuildExamTest: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description Any value. Proves the request comes from the admin panel's own page. */
+                "X-MakonBook-Admin": components["parameters"]["AdminCSRF"];
+            };
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The test */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ExamTest"];
+                };
+            };
+            401: components["responses"]["Error"];
+            403: components["responses"]["Error"];
+            404: components["responses"]["Error"];
+            409: components["responses"]["Error"];
+        };
+    };
+    adminApproveExamTest: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description Any value. Proves the request comes from the admin panel's own page. */
+                "X-MakonBook-Admin": components["parameters"]["AdminCSRF"];
+            };
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The test */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ExamTest"];
+                };
+            };
+            401: components["responses"]["Error"];
+            403: components["responses"]["Error"];
+            404: components["responses"]["Error"];
+            409: components["responses"]["Error"];
+        };
+    };
+    adminReopenExamTest: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description Any value. Proves the request comes from the admin panel's own page. */
+                "X-MakonBook-Admin": components["parameters"]["AdminCSRF"];
+            };
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The test */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ExamTest"];
+                };
+            };
+            401: components["responses"]["Error"];
+            403: components["responses"]["Error"];
+            404: components["responses"]["Error"];
+            409: components["responses"]["Error"];
+        };
+    };
+    adminExamTestFile: {
+        parameters: {
+            query?: {
+                download?: string;
+            };
+            header?: never;
+            path: {
+                id: string;
+                kind: "original" | "booklet" | "key";
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The PDF */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/pdf": string;
+                };
+            };
+            401: components["responses"]["Error"];
+            403: components["responses"]["Error"];
+            404: components["responses"]["Error"];
+        };
+    };
+    adminAddExamTestQuestion: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description Any value. Proves the request comes from the admin panel's own page. */
+                "X-MakonBook-Admin": components["parameters"]["AdminCSRF"];
+            };
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ExamTestQuestionInput"] & {
+                    number?: number;
+                };
+            };
+        };
+        responses: {
+            /** @description The test */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ExamTest"];
+                };
+            };
+            401: components["responses"]["Error"];
+            403: components["responses"]["Error"];
+            404: components["responses"]["Error"];
+            409: components["responses"]["Error"];
+            422: components["responses"]["Error"];
+        };
+    };
+    adminSaveExamTestQuestion: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description Any value. Proves the request comes from the admin panel's own page. */
+                "X-MakonBook-Admin": components["parameters"]["AdminCSRF"];
+            };
+            path: {
+                id: string;
+                n: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ExamTestQuestionInput"];
+            };
+        };
+        responses: {
+            /** @description The test */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ExamTest"];
+                };
+            };
+            401: components["responses"]["Error"];
+            403: components["responses"]["Error"];
+            404: components["responses"]["Error"];
+            409: components["responses"]["Error"];
+            422: components["responses"]["Error"];
+        };
+    };
+    adminDeleteExamTestQuestion: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description Any value. Proves the request comes from the admin panel's own page. */
+                "X-MakonBook-Admin": components["parameters"]["AdminCSRF"];
+            };
+            path: {
+                id: string;
+                n: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The test */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ExamTest"];
+                };
+            };
+            401: components["responses"]["Error"];
+            403: components["responses"]["Error"];
+            404: components["responses"]["Error"];
+            409: components["responses"]["Error"];
+        };
+    };
+    adminCheckExamTestQuestion: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description Any value. Proves the request comes from the admin panel's own page. */
+                "X-MakonBook-Admin": components["parameters"]["AdminCSRF"];
+            };
+            path: {
+                id: string;
+                n: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    checked: boolean;
+                };
+            };
+        };
+        responses: {
+            /** @description The test */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ExamTest"];
+                };
+            };
+            401: components["responses"]["Error"];
+            403: components["responses"]["Error"];
+            404: components["responses"]["Error"];
+            409: components["responses"]["Error"];
+        };
+    };
+    adminExamTestFigure: {
+        parameters: {
+            query?: {
+                v?: "cut" | "redrawn";
+            };
+            header?: never;
+            path: {
+                id: string;
+                n: number;
+                name: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The picture */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "image/png": string;
+                    "image/svg+xml": string;
+                };
+            };
+            401: components["responses"]["Error"];
+            403: components["responses"]["Error"];
+            404: components["responses"]["Error"];
+        };
+    };
+    adminReplaceExamTestFigure: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description Any value. Proves the request comes from the admin panel's own page. */
+                "X-MakonBook-Admin": components["parameters"]["AdminCSRF"];
+            };
+            path: {
+                id: string;
+                n: number;
+                name: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "image/png": string;
+                "image/jpeg": string;
+                "image/svg+xml": string;
+            };
+        };
+        responses: {
+            /** @description The test */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ExamTest"];
+                };
+            };
+            401: components["responses"]["Error"];
+            403: components["responses"]["Error"];
+            404: components["responses"]["Error"];
+            409: components["responses"]["Error"];
+            413: components["responses"]["Error"];
+            422: components["responses"]["Error"];
         };
     };
     adminSupportTeachers: {
@@ -21464,8 +24995,12 @@ export interface operations {
                 from?: components["parameters"]["SatFrom"];
                 /** @description Sittings on or before this day */
                 to?: components["parameters"]["SatTo"];
-                /** @description One branch (HolliHop's office id) */
-                office?: components["parameters"]["SatOffice"];
+                /** @description A department (spec 38.5); all or none for every one */
+                dept?: components["parameters"]["PlaceDept"];
+                /** @description An offline region */
+                region?: components["parameters"]["PlaceRegion"];
+                /** @description One branch (HolliHop's office id), or the Online department's office */
+                office?: components["parameters"]["PlaceOffice"];
             };
             header?: never;
             path?: never;
@@ -21493,8 +25028,12 @@ export interface operations {
                 from?: components["parameters"]["SatFrom"];
                 /** @description Sittings on or before this day */
                 to?: components["parameters"]["SatTo"];
-                /** @description One branch (HolliHop's office id) */
-                office?: components["parameters"]["SatOffice"];
+                /** @description A department (spec 38.5); all or none for every one */
+                dept?: components["parameters"]["PlaceDept"];
+                /** @description An offline region */
+                region?: components["parameters"]["PlaceRegion"];
+                /** @description One branch (HolliHop's office id), or the Online department's office */
+                office?: components["parameters"]["PlaceOffice"];
             };
             header?: never;
             path: {
@@ -21807,7 +25346,12 @@ export interface operations {
             content: {
                 "application/json": {
                     /** Format: int32 */
-                    teacher_id: number | null;
+                    teacher_id?: number | null;
+                    /**
+                     * Format: int32
+                     * @description The place: an office id from the result's `places`
+                     */
+                    office_id?: number | null;
                 };
             };
         };
@@ -21918,7 +25462,7 @@ export interface operations {
             503: components["responses"]["Error"];
         };
     };
-    adminSatSaveThresholds: {
+    adminSatSavePoints: {
         parameters: {
             query?: never;
             header: {
@@ -21930,7 +25474,7 @@ export interface operations {
         };
         requestBody: {
             content: {
-                "application/json": components["schemas"]["SatThresholds"];
+                "application/json": components["schemas"]["SatPointsTable"];
             };
         };
         responses: {
@@ -22104,8 +25648,12 @@ export interface operations {
             query?: {
                 /** @description The year (one of `years`); this one by default */
                 year?: number;
-                /** @description One branch (HolliHop's office id) */
-                office?: number;
+                /** @description A department (spec 38.5); all or none for every one */
+                dept?: components["parameters"]["PlaceDept"];
+                /** @description An offline region */
+                region?: components["parameters"]["PlaceRegion"];
+                /** @description One branch (HolliHop's office id), or the Online department's office */
+                office?: components["parameters"]["PlaceOffice"];
             };
             header?: never;
             path?: never;
@@ -22127,6 +25675,163 @@ export interface operations {
             403: components["responses"]["Error"];
             422: components["responses"]["Error"];
             503: components["responses"]["Error"];
+        };
+    };
+    adminPlaces: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The places */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PlacesListing"];
+                };
+            };
+            401: components["responses"]["Error"];
+            403: components["responses"]["Error"];
+        };
+    };
+    adminPlaceOffice: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description Any value. Proves the request comes from the admin panel's own page. */
+                "X-MakonBook-Admin": components["parameters"]["AdminCSRF"];
+            };
+            path: {
+                /** @description HolliHop's office id */
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    /** @enum {string} */
+                    department: "online" | "offline" | "excluded";
+                    /** Format: int32 */
+                    region_id?: number | null;
+                };
+            };
+        };
+        responses: {
+            /** @description The places */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PlacesListing"];
+                };
+            };
+            401: components["responses"]["Error"];
+            403: components["responses"]["Error"];
+            404: components["responses"]["Error"];
+            422: components["responses"]["Error"];
+        };
+    };
+    adminAddRegion: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description Any value. Proves the request comes from the admin panel's own page. */
+                "X-MakonBook-Admin": components["parameters"]["AdminCSRF"];
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    name: string;
+                };
+            };
+        };
+        responses: {
+            /** @description The places */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PlacesListing"];
+                };
+            };
+            401: components["responses"]["Error"];
+            403: components["responses"]["Error"];
+            422: components["responses"]["Error"];
+        };
+    };
+    adminRenameRegion: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description Any value. Proves the request comes from the admin panel's own page. */
+                "X-MakonBook-Admin": components["parameters"]["AdminCSRF"];
+            };
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    name: string;
+                };
+            };
+        };
+        responses: {
+            /** @description The places */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PlacesListing"];
+                };
+            };
+            401: components["responses"]["Error"];
+            403: components["responses"]["Error"];
+            404: components["responses"]["Error"];
+            422: components["responses"]["Error"];
+        };
+    };
+    adminDeleteRegion: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description Any value. Proves the request comes from the admin panel's own page. */
+                "X-MakonBook-Admin": components["parameters"]["AdminCSRF"];
+            };
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The places */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PlacesListing"];
+                };
+            };
+            401: components["responses"]["Error"];
+            403: components["responses"]["Error"];
+            404: components["responses"]["Error"];
+            422: components["responses"]["Error"];
         };
     };
 }

@@ -19,6 +19,7 @@ import { Text } from '@/components/Text';
 import { useColors } from '@/design/colors';
 import { useGroupRoadmap, useTeacherAssignments } from '@/lib/api/assignments';
 import { describeError } from '@/lib/api/errors';
+import { OLD_FOUNDATION_ID, useFoundationGroup, useFoundationMap, type GroupFoundation } from '@/lib/api/foundation';
 import { parkReasonLabel, useGroupParked } from '@/lib/api/learning';
 import { useMe } from '@/lib/api/queries';
 import { useNow } from '@/lib/clock';
@@ -27,7 +28,10 @@ import { formatDate, schoolDate } from '@/lib/schedule';
 
 // A group's hub (teachers; the web's "/groups/:id"): its students and how
 // far each is along the roadmap, its assignments, the roadmap lesson by
-// lesson, and the way to its mock-test results and vocabulary.
+// lesson, and the way to its mock-test results and vocabulary. A Foundation
+// group follows the new Foundation Math course while it is on (spec 41.5):
+// its students' lessons done are the course's, and the old Foundation
+// roadmap is left out (the course's own teacher's view is the web's).
 
 type Tab = 'students' | 'assignments' | 'roadmap' | 'parked';
 
@@ -36,6 +40,12 @@ export default function GroupScreen() {
   const colors = useColors();
   const group = useMe().data?.groups.find((g) => String(g.id) === id);
   const [tab, setTab] = useState<Tab>('students');
+  // The course is on, and this is one of its groups (any other answers 409 not_foundation_group).
+  const foundationOn = useFoundationMap().isSuccess;
+  const foundation = useFoundationGroup(Number(id), foundationOn && !!group);
+  const replaced = foundation.isSuccess;
+  const roadmap = useGroupRoadmap(Number(id));
+  const oldOnly = replaced && !!roadmap.data && roadmap.data.courses.every((c) => c.id === OLD_FOUNDATION_ID);
   if (!group) {
     return (
       <View style={{ flex: 1, backgroundColor: colors.bg, padding: 16 }}>
@@ -65,13 +75,13 @@ export default function GroupScreen() {
         value={tab}
         onChange={setTab}
         options={[
-          { value: 'students', label: 'Students' },
-          { value: 'assignments', label: 'Work' },
-          { value: 'roadmap', label: 'Roadmap' },
-          { value: 'parked', label: 'Asked' },
+          { value: 'students' as const, label: 'Students' },
+          { value: 'assignments' as const, label: 'Work' },
+          ...(oldOnly ? [] : [{ value: 'roadmap' as const, label: 'Roadmap' }]),
+          { value: 'parked' as const, label: 'Asked' },
         ]}
       />
-      {tab === 'students' ? <Students groupId={group.id} /> : tab === 'assignments' ? <Assignments groupId={group.id} /> : tab === 'roadmap' ? <Roadmap groupId={group.id} /> : <Parked groupId={group.id} />}
+      {tab === 'students' ? <Students groupId={group.id} foundation={replaced ? foundation.data : null} /> : tab === 'assignments' ? <Assignments groupId={group.id} /> : tab === 'roadmap' && !oldOnly ? <Roadmap groupId={group.id} hideOldFoundation={replaced} /> : <Parked groupId={group.id} />}
     </ScrollView>
   );
 }
@@ -89,18 +99,19 @@ function Way({ icon, label, onPress }: { icon: typeof FileText; label: string; o
   );
 }
 
-// Every student at a glance: how far along the roadmap.
-function Students({ groupId }: { groupId: number }) {
+// Every student at a glance: how far along the roadmap (a Foundation group's: the new course's lessons done).
+function Students({ groupId, foundation }: { groupId: number; foundation: GroupFoundation | null }) {
   const colors = useColors();
   const roadmap = useGroupRoadmap(groupId);
   if (roadmap.isPending) return <Skeleton height={240} radius={16} />;
   if (roadmap.isError) return <Notice tone="error" message={describeError(roadmap.error)} />;
   const students = roadmap.data.students;
+  const course = new Map((foundation?.students ?? []).map((s) => [s.client_id, { lessons_done: s.done_lessons, lessons_total: foundation!.lessons.length }]));
   if (students.length === 0) return <EmptyState picture="emptyClasses" title="No students yet" message="Students show up here once the office adds them to this group." />;
   return (
     <View style={{ borderRadius: 16, borderWidth: 1, borderColor: colors.line, backgroundColor: colors.surface, paddingHorizontal: 12 }}>
       {students.map((s, i) => {
-        const p = Object.values(s.courses)[0];
+        const p = foundation ? course.get(s.client_id) : Object.values(s.courses)[0];
         return (
           <View key={s.client_id} accessible accessibilityLabel={`${normalCase(`${s.first_name} ${s.last_name}`)}${p ? `: ${p.lessons_done} of ${p.lessons_total} lessons` : ''}`} style={{ flexDirection: 'row', alignItems: 'center', gap: 12, paddingVertical: 10, borderTopWidth: i ? 1 : 0, borderTopColor: colors.line }}>
             <Avatar kind="student" firstName={s.first_name} lastName={s.last_name} id={s.client_id} size={36} />
@@ -184,13 +195,14 @@ function Parked({ groupId }: { groupId: number }) {
 }
 
 // Students × lessons: a square per lesson for each student, so a phone shows the whole course without a table.
-function Roadmap({ groupId }: { groupId: number }) {
+function Roadmap({ groupId, hideOldFoundation }: { groupId: number; hideOldFoundation: boolean }) {
   const colors = useColors();
   const q = useGroupRoadmap(groupId);
   const [courseIdx, setCourseIdx] = useState(0);
   if (q.isPending) return <Skeleton height={300} radius={16} />;
   if (q.isError) return <Notice tone="error" message={describeError(q.error)} />;
-  const data = q.data;
+  // The old Foundation roadmap gives way to the new course (its teacher's view is on the website).
+  const data = hideOldFoundation ? { ...q.data, courses: q.data.courses.filter((c) => c.id !== OLD_FOUNDATION_ID) } : q.data;
   if (data.courses.length === 0) return <EmptyState picture="emptyClasses" title="No roadmap for this group" message="Its discipline doesn’t name a curriculum course, or the course isn’t loaded yet." />;
   const course = data.courses[Math.min(courseIdx, data.courses.length - 1)]!;
   const legend: [string, string][] = [

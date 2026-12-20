@@ -18,7 +18,6 @@ import { useGamification } from '@/lib/api/gamification';
 import { useGoals } from '@/lib/api/learning';
 import { useLibrary } from '@/lib/api/library';
 import { useMe } from '@/lib/api/queries';
-import { useRoadmaps } from '@/lib/api/roadmaps';
 import { newItems, useRoom } from '@/lib/api/room';
 import type { Profile } from '@/lib/api/types';
 import { useNow } from '@/lib/clock';
@@ -27,6 +26,7 @@ import { makoMood } from '@/lib/mako';
 import { useCatalog, useLocalAttempts, useRuns, useUploadAttempts } from '@/lib/practice/hooks';
 import { drillHref, topSkill, toRepair, useAnswered, useResolved } from '@/lib/practice/mistakes';
 import { testName } from '@/lib/practice/run';
+import { summarize, useCourses } from '@/lib/roadmap/courses';
 import { schoolDate } from '@/lib/schedule';
 import { useSeason } from '@/lib/season';
 import { useVocabSync } from '@/lib/vocab/hooks';
@@ -74,7 +74,9 @@ export function StudentHome({ profile }: { profile: Profile }) {
   const assignments = useMyAssignments(enrolled && inGroup);
   // A free account that hasn't answered the questions has no roadmap yet: Learn offers them.
   const needsOnboarding = !enrolled && profile.onboarded === false;
-  const roadmaps = useRoadmaps(!needsOnboarding);
+  // The roadmaps, with the Foundation course in the old Foundation roadmap's place (lib/roadmap/courses).
+  const courses = useCourses(!needsOnboarding);
+  const roadmaps = courses.data?.map(summarize);
   const vocab = useVocabToday(now);
   const competitions = useCompetitions();
   const library = useLibrary();
@@ -136,7 +138,7 @@ export function StudentHome({ profile }: { profile: Profile }) {
   const { away, putAway } = usePlanPutAway(profile.id, today);
   const inClass = enrolled && inGroup;
   const dueCount = (assignments.data ?? []).filter(isDue).length;
-  const road = roadmaps.data?.find((r) => r.current) ?? roadmaps.data?.[0];
+  const road = roadmaps?.find((r) => r.current) ?? roadmaps?.[0];
 
   // A competition worth the banner: one that is on and not handed in yet, else the next to open.
   const serverNow = now + (competitions.data?.skew ?? 0);
@@ -152,7 +154,7 @@ export function StudentHome({ profile }: { profile: Profile }) {
     book: reading ? { id: reading.id, title: reading.title, page: reading.progress!.page, pages: reading.pages } : null,
     competition: contest ? { id: contest.id, title: contest.title, live: contest === onNow, mine: !!contest.mine } : null,
     needsRoadmap: needsOnboarding,
-    roadmap: road ? { id: road.id, title: road.title, stop: road.current?.unit_title } : null,
+    roadmap: road ? { to: road.to, title: road.title, stop: road.current?.unit } : null,
     hasExamDate: goals.data ? !!goals.data.exam_date : null,
     wordsDue,
     enrolled,
@@ -193,7 +195,7 @@ export function StudentHome({ profile }: { profile: Profile }) {
     sat: <YourSat goals={goals.data} latest={totals.at(-1)?.total ?? null} now={now} onEdit={editGoals} />,
     week: <ThisWeek g={g} loading={game.isPending} today={today} />,
     scores: <Scores totals={totals} goal={target ?? null} />,
-    roadmap: needsOnboarding ? null : <RoadmapWidget list={roadmaps.data} loading={roadmaps.isPending} />,
+    roadmap: needsOnboarding ? null : <RoadmapWidget list={roadmaps} loading={courses.isPending} />,
     due: inClass ? <DueWork list={assignments.data} loading={assignments.isPending} now={now} /> : null,
     continue: inProgress.length > 0 ? <Continue runs={inProgress} /> : null,
     vocab: <VocabCard v={vocab} now={now} />,

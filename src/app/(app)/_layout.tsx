@@ -82,6 +82,12 @@ export default function SignedInLayout() {
           <Stack.Screen name="roadmap/[id]/index" />
           <Stack.Screen name="roadmap/[id]/unit/[unitId]" options={{ ...headerOptions, title: 'Roadmap' }} />
           <Stack.Screen name="roadmap/[id]/lesson/[lessonId]" options={{ ...headerOptions, title: 'Lesson' }} />
+          {/* The Foundation course: its map is the same night; its stops and lessons are ordinary pages; a practice fills the screen. */}
+          <Stack.Screen name="foundation/index" />
+          <Stack.Screen name="foundation/stops/[unitId]" options={{ ...headerOptions, title: 'Foundation Math' }} />
+          <Stack.Screen name="foundation/lessons/[lessonId]/index" options={{ ...headerOptions, title: 'Lesson' }} />
+          <Stack.Screen name="foundation/lessons/[lessonId]/[part]" options={{ ...headerOptions, title: 'Lesson' }} />
+          <Stack.Screen name="foundation/attempts/[id]" options={{ presentation: 'fullScreenModal', animation: 'slide_from_bottom' }} />
           <Stack.Screen name="onboarding" options={{ presentation: 'fullScreenModal', animation: 'slide_from_bottom' }} />
           <Stack.Screen name="bank/index" options={{ ...headerOptions, title: 'Question bank' }} />
           <Stack.Screen name="bank/[subject]" options={{ ...headerOptions, title: 'Question bank' }} />

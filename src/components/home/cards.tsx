@@ -42,7 +42,7 @@ import { fonts } from '@/design/typography';
 import { isDue, KIND, type StudentAssignment } from '@/lib/api/assignments';
 import { xp, type Gamification } from '@/lib/api/gamification';
 import type { Goals } from '@/lib/api/learning';
-import type { RoadmapSummary } from '@/lib/api/roadmaps';
+import type { CourseSummary } from '@/lib/roadmap/courses';
 import type { Profile } from '@/lib/api/types';
 import { satRange } from '@/lib/api/universities';
 import { dueRelative, dueShort } from '@/lib/assignments/format';
@@ -679,13 +679,14 @@ export function Scores({ totals, goal }: { totals: { total: number; at: string; 
 
 // --- Roadmap ---
 
-// The current roadmap: how far along, where you are, and Continue.
-export function RoadmapWidget({ list, loading }: { list?: RoadmapSummary[]; loading: boolean }) {
+// The current roadmap: how far along, where you are, and Continue (the
+// Foundation course stands in the old Foundation roadmap's place).
+export function RoadmapWidget({ list, loading }: { list?: CourseSummary[]; loading: boolean }) {
   const colors = useColors();
   const [k, setK] = useState(0);
   const all = list ?? [];
   const r = all[Math.min(k, all.length - 1)];
-  const part = r && r.lessons_total ? r.lessons_done / r.lessons_total : 0;
+  const part = r && r.total ? r.done / r.total : 0;
   return (
     <Card tint="teal">
       <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
@@ -727,17 +728,17 @@ export function RoadmapWidget({ list, loading }: { list?: RoadmapSummary[]; load
                 {r.title}
               </Text>
               <Text variant="caption" weight="medium" numberOfLines={1} style={{ color: colors.ink2 }}>
-                {r.current ? `${r.current.unit_title} · ${r.current.university}` : r.lessons_done === r.lessons_total ? 'Journey complete' : 'Enrol to continue'}
+                {r.current ? `${r.current.unit} · ${r.current.university}` : r.done === r.total ? 'Journey complete' : 'Enrol to continue'}
               </Text>
             </View>
           </View>
           <Text variant="caption" weight="medium" style={{ color: colors.ink2, marginTop: 12, fontVariant: ['tabular-nums'] }}>
-            {r.units_done} stops done · {r.units_total - r.units_done} to go · Lessons {r.lessons_done}/{r.lessons_total}
+            {r.stopsDone} stops done · {r.stops - r.stopsDone} to go · Lessons {r.done}/{r.total}
           </Text>
           <Button
             label={r.current ? 'Continue' : 'Open the map'}
             variant="tonal"
-            onPress={() => (r.current ? router.push({ pathname: '/roadmap/[id]/lesson/[lessonId]', params: { id: r.id, lessonId: r.current.lesson_id } }) : router.push({ pathname: '/roadmap/[id]', params: { id: r.id } }))}
+            onPress={() => router.push(r.current ? r.current.to : r.to)}
             style={{ alignSelf: 'flex-start', marginTop: 12 }}
           />
         </View>
