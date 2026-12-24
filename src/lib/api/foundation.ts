@@ -71,6 +71,8 @@ export type ExtraStop = Schemas['FoundationExtraStop'];
 export type Flow = Schemas['FoundationFlow'];
 export type FlowPlace = Schemas['FoundationPlace'];
 export type FlowAction = Schemas['FoundationFlowAction'];
+export type LessonChange = Schemas['FoundationLessonChange'];
+export type Snapshot = Schemas['FoundationSnapshot'];
 /** An extra stop's three parts, as attempts (spec 42.5). */
 export type StopKind = Extract<PracticeKind, 'stop_review' | 'stop_fresh' | 'stop_level_check'>;
 
@@ -191,7 +193,8 @@ export function courseStanding(map: FoundationMap) {
   let next: Next | null = null;
   if (map.done_lessons != null)
     for (const x of lessons) {
-      if (x.lesson.state === 'open') {
+      // A lesson the group was taught before the app owes nothing: Continue goes past it.
+      if (x.lesson.state === 'open' && !x.lesson.taught_outside) {
         next = { ...x, stop: null };
         break;
       }
@@ -333,13 +336,19 @@ export function useGroupFlow(groupId: number, enabled = true) {
   });
 }
 
+/** Why a lesson is locked, from a 403's `fields.lock` (the API's own word), else the map's. */
+export function lockOf(e: unknown, fallback?: Lock | null): Lock | null {
+  const l = e instanceof ApiError ? e.fields?.lock : undefined;
+  return l === 'not_started' || l === 'previous_lesson' || l === 'enrolled_only' ? l : (fallback ?? null);
+}
+
 /** The flow isn't there for this group: an older API, the course off, or another course's group. */
 export const isNoFlow = (e: unknown) => e instanceof ApiError && (e.status === 404 || e.status === 405 || e.code === 'not_foundation_group' || e.code === 'not_course_group');
 
 /** Someone (another teacher, a second tap) moved the flow since it was shown: the action was refused, nothing changed. */
 export const isFlowMoved = (e: unknown) => e instanceof ApiError && (e.code === 'place_not_ready' || e.code === 'place_not_learning' || e.code === 'extra_stop_not_here' || e.code === 'nothing_to_undo' || e.code === 'flow_changed');
 
-export type FlowAct = { act: 'start'; place: string } | { act: 'done'; place: string } | { act: 'extra_stop'; after: string } | { act: 'undo'; action: number };
+export type FlowAct = { act: 'set'; lesson: string; reason?: string } | { act: 'start'; place: string } | { act: 'done'; place: string } | { act: 'extra_stop'; after: string } | { act: 'undo'; action: number };
 
 /**
  * The teacher's four actions. Each names what the teacher saw (the place, or
@@ -352,7 +361,7 @@ export function useFlowAction(groupId: number) {
   const qc = useQueryClient();
   const path = { params: { path: { groupId } } };
   return useMutation({
-    mutationFn: async (a: FlowAct): Promise<{ flow: Flow; extraStop: ExtraStop | null }> => {
+    mutationFn: async (a: FlowAct): Promise<{ flow: Flow; extraStop: ExtraStop | null; change?: LessonChange }> => {
       switch (a.act) {
         case 'start':
           return { flow: await api.POST('/v1/teacher/groups/{groupId}/foundation/flow/start', { ...path, body: { place: a.place } }), extraStop: null };
@@ -364,6 +373,10 @@ export function useFlowAction(groupId: number) {
         }
         case 'undo':
           return { flow: await api.POST('/v1/teacher/groups/{groupId}/foundation/flow/undo', { ...path, body: { action: a.action } }), extraStop: null };
+        case 'set': {
+          const r = await api.POST('/v1/teacher/groups/{groupId}/foundation/flow/lesson', { ...path, body: { lesson: a.lesson, ...(a.reason ? { reason: a.reason } : {}) } });
+          return { flow: r.flow!, extraStop: null, change: r };
+        }
       }
     },
     onSuccess: ({ flow }) => {
@@ -376,6 +389,26 @@ export function useFlowAction(groupId: number) {
     },
   });
 }
+
+/**
+ * What setting the group's lesson would do, changing nothing (spec 42.3):
+ * the places taught outside the app, those reopened, the students told, the
+ * course's ends before and after, and whether a reason is needed. Asked
+ * again for each lesson picked.
+ */
+export function useLessonPreview(groupId: number, lesson: string | null) {
+  return useQuery({
+    queryKey: [...flowKey(groupId), 'preview', lesson],
+    enabled: !!lesson,
+    retry: false,
+    staleTime: 0,
+    gcTime: 0,
+    queryFn: () => api.POST('/v1/teacher/groups/{groupId}/foundation/flow/lesson/preview', { params: { path: { groupId } }, body: { lesson: lesson! } }),
+  });
+}
+
+/** Whether the group has been set up ("Where is your group?"): an API before setups always counts as set up. */
+export const isSetUp = (flow: Flow) => flow.setup?.done !== false;
 
 /** What a practice is called, for titles and lists. */
 export const KIND_NAME: Record<PracticeKind, string> = {
