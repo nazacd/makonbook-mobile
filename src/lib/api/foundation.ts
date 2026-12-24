@@ -10,15 +10,18 @@ import type { components } from './schema';
 // data itself, so there is no `call()`): the map, the lesson reader, answers
 // typed in the line syntax and marked on the server (the phone never marks),
 // "your turn" checks, practice attempts (own pace or tests), progress and
-// lesson order. The teachers' calls are kept in step with the web's, but the
-// phone has no teacher's screens for the course (the owner's decision: the
-// teacher's view is the web's).
+// lesson order, and the extra stops of the student's group (spec 42.5). For
+// teachers the phone has the group's lesson flow (spec 42.3: Start learning,
+// Confirm done, Add extra stop, Undo), on Today and the group's page; the
+// rest of the teacher's view of the course is the web's.
 // The API filters on the server: a student gets no teacher notes and no
 // answers but those of worked examples (and, in an attempt, of exercises
 // that are final); "your turn" hints and solutions come one item at a time
 // from the reveal endpoint. While the server's FOUNDATION_V2 is off (or
 // nothing is imported) every call answers 404, and the app shows nothing of
-// the course: the old roadmap is there as before.
+// the course: the old roadmap is there as before. An API from before the flow
+// sends no `extra_stops` or `group_state` and answers 404 to the flow's
+// calls: those parts are then simply not shown.
 
 type Schemas = components['schemas'];
 
@@ -60,6 +63,16 @@ export type GroupFoundation = Schemas['FoundationGroup'];
 export type DueDate = Schemas['FoundationDueDate'];
 export type DueKind = DueDate['kind'];
 export type StudentWork = Schemas['FoundationStudentWork'];
+export type Lock = NonNullable<Schemas['FoundationLock']>;
+export type FlowState = Schemas['FoundationFlowState'];
+export type ExtraStopEntry = Schemas['FoundationExtraStopEntry'];
+export type StudentExtraStop = Schemas['FoundationStudentExtraStop'];
+export type ExtraStop = Schemas['FoundationExtraStop'];
+export type Flow = Schemas['FoundationFlow'];
+export type FlowPlace = Schemas['FoundationPlace'];
+export type FlowAction = Schemas['FoundationFlowAction'];
+/** An extra stop's three parts, as attempts (spec 42.5). */
+export type StopKind = Extract<PracticeKind, 'stop_review' | 'stop_fresh' | 'stop_level_check'>;
 
 /** The course's id in the API (the old roadmap is `math-foundation`). */
 export const FOUNDATION_ID = 'math-foundation-v2';
@@ -130,6 +143,17 @@ export function useReveal(lessonId: string, itemId: string, enabled: boolean) {
   });
 }
 
+const stopKey = (stopId: string) => [...key, 'extra-stop', stopId] as const;
+
+/** One of the student's group's extra stops: its lesson, its three parts' sizes, whether it is open, the student's progress. */
+export function useExtraStop(stopId: string) {
+  return useQuery({
+    queryKey: stopKey(stopId),
+    retry: (n, e) => n < 1 && e instanceof ApiError && e.transient,
+    queryFn: () => api.GET('/v1/me/foundation/extra-stops/{stopId}', { params: { path: { stopId } } }),
+  });
+}
+
 /** Where a lesson stands on the map: its unit, its number of the course's, and the total. */
 export function lessonOnMap(map: FoundationMap | undefined, lessonId: string) {
   if (!map) return null;
@@ -144,16 +168,39 @@ export function lessonOnMap(map: FoundationMap | undefined, lessonId: string) {
   return null;
 }
 
+/** A lesson's extra stops on the student's map (none from an API before the flow, or without a group). */
+export const extraStopsOf = (l: FoundationLessonEntry): ExtraStopEntry[] => l.extra_stops ?? [];
+
+/** An extra stop on the map, with its lesson and unit. */
+export function stopOnMap(map: FoundationMap | undefined, stopId: string) {
+  for (const u of map?.units ?? []) for (const l of u.lessons) for (const s of extraStopsOf(l)) if (s.id === stopId) return { stop: s, lesson: l, unit: u };
+  return null;
+}
+
 /**
  * Where a student stands in the course: lessons done of the total, the next
- * lesson to open (the first open one not done) with its unit, and whether
- * every lesson is done. A teacher (no progress) has no next lesson.
+ * place to open (the first open lesson or extra stop not done, in the
+ * course's order) with its unit, and whether every lesson is done. A teacher
+ * (no progress) has no next place.
  */
 export function courseStanding(map: FoundationMap) {
   const lessons = map.units.flatMap((u, unitIndex) => u.lessons.map((l) => ({ lesson: l, unit: u, unitIndex })));
   const total = lessons.length;
   const done = map.done_lessons ?? lessons.filter((x) => x.lesson.state === 'done').length;
-  const next = map.done_lessons == null ? null : (lessons.find((x) => x.lesson.state === 'open') ?? null);
+  type Next = (typeof lessons)[number] & { stop: ExtraStopEntry | null };
+  let next: Next | null = null;
+  if (map.done_lessons != null)
+    for (const x of lessons) {
+      if (x.lesson.state === 'open') {
+        next = { ...x, stop: null };
+        break;
+      }
+      const stop = extraStopsOf(x.lesson).find((s) => s.state === 'open');
+      if (stop) {
+        next = { ...x, stop };
+        break;
+      }
+    }
   const country = next ? Math.max(0, map.countries.findIndex((c) => c.units.includes(next.unit.id))) : 0;
   return { total, done, next: next ? { ...next, country } : null, complete: map.done_lessons != null && total > 0 && done >= total };
 }
@@ -240,7 +287,7 @@ export function useAttemptCalls(id: string) {
   };
 }
 
-// --- Teachers (the web's screens only; kept in step) -------------------------
+// --- Teachers (Today and the group's page use these; kept in step with the web) ---
 
 const teacherKey = ['foundation-teacher'] as const;
 
@@ -265,6 +312,71 @@ export function useFoundationGroup(groupId: number, enabled = true) {
   });
 }
 
+// --- The group's lesson flow (spec 42.3) ----------------------------------------
+
+const flowKey = (groupId: number) => [...teacherKey, 'flow', groupId] as const;
+
+/**
+ * The group's places in the course (each lesson, then the extra stops added
+ * after it), each not yet, learning or done; what each action applies to now
+ * (`next`); and the log. A 404 (an API before the flow, or the course off)
+ * or a 409 (another course's group) is an answer: the screens then show no
+ * flow.
+ */
+export function useGroupFlow(groupId: number, enabled = true) {
+  return useQuery({
+    queryKey: flowKey(groupId),
+    enabled,
+    retry: (n, e) => n < 1 && e instanceof ApiError && e.transient,
+    staleTime: 30_000,
+    queryFn: () => api.GET('/v1/teacher/groups/{groupId}/foundation/flow', { params: { path: { groupId } } }),
+  });
+}
+
+/** The flow isn't there for this group: an older API, the course off, or another course's group. */
+export const isNoFlow = (e: unknown) => e instanceof ApiError && (e.status === 404 || e.status === 405 || e.code === 'not_foundation_group' || e.code === 'not_course_group');
+
+/** Someone (another teacher, a second tap) moved the flow since it was shown: the action was refused, nothing changed. */
+export const isFlowMoved = (e: unknown) => e instanceof ApiError && (e.code === 'place_not_ready' || e.code === 'place_not_learning' || e.code === 'extra_stop_not_here' || e.code === 'nothing_to_undo' || e.code === 'flow_changed');
+
+export type FlowAct = { act: 'start'; place: string } | { act: 'done'; place: string } | { act: 'extra_stop'; after: string } | { act: 'undo'; action: number };
+
+/**
+ * The teacher's four actions. Each names what the teacher saw (the place, or
+ * the action to undo), so a double tap or another teacher's action in between
+ * is refused and changes nothing; the flow is then fetched again. Every answer
+ * is the flow after it, which replaces the copy here; the group's page and
+ * Today follow.
+ */
+export function useFlowAction(groupId: number) {
+  const qc = useQueryClient();
+  const path = { params: { path: { groupId } } };
+  return useMutation({
+    mutationFn: async (a: FlowAct): Promise<{ flow: Flow; extraStop: ExtraStop | null }> => {
+      switch (a.act) {
+        case 'start':
+          return { flow: await api.POST('/v1/teacher/groups/{groupId}/foundation/flow/start', { ...path, body: { place: a.place } }), extraStop: null };
+        case 'done':
+          return { flow: await api.POST('/v1/teacher/groups/{groupId}/foundation/flow/done', { ...path, body: { place: a.place } }), extraStop: null };
+        case 'extra_stop': {
+          const r = await api.POST('/v1/teacher/groups/{groupId}/foundation/flow/extra-stops', { ...path, body: { after: a.after } });
+          return { flow: r.flow, extraStop: r.extra_stop };
+        }
+        case 'undo':
+          return { flow: await api.POST('/v1/teacher/groups/{groupId}/foundation/flow/undo', { ...path, body: { action: a.action } }), extraStop: null };
+      }
+    },
+    onSuccess: ({ flow }) => {
+      qc.setQueryData(flowKey(groupId), flow);
+      void qc.invalidateQueries({ queryKey: [...teacherKey, 'group', groupId] });
+      void qc.invalidateQueries({ queryKey: [...teacherKey, 'today'] });
+    },
+    onError: (e) => {
+      if (isFlowMoved(e)) void qc.invalidateQueries({ queryKey: flowKey(groupId) });
+    },
+  });
+}
+
 /** What a practice is called, for titles and lists. */
 export const KIND_NAME: Record<PracticeKind, string> = {
   warm_up: 'Warm-up',
@@ -275,4 +387,12 @@ export const KIND_NAME: Record<PracticeKind, string> = {
   extra_practice: 'More practice',
   checkpoint: 'Stop checkpoint',
   month_test: 'Month test',
+  stop_review: 'Review',
+  stop_fresh: 'Fresh set',
+  stop_level_check: 'New level check',
 };
+
+/** A level check: a lesson's own, or an extra stop's new one (both need the pass mark; a wrong answer links to its step). */
+export const isLevelCheck = (k: PracticeKind) => k === 'level_check' || k === 'stop_level_check';
+/** A practice of an extra stop: its place is the stop's id. */
+export const isStopKind = (k: PracticeKind): k is StopKind => k === 'stop_review' || k === 'stop_fresh' || k === 'stop_level_check';
