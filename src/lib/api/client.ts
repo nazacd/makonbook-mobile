@@ -10,6 +10,9 @@ export const apiUrl = (path: string | null | undefined): string | null => (path 
 
 const TIMEOUT_MS = 15_000;
 
+/** A call's own time limit, for the few the server takes long over (Mako explaining a mistake: up to a minute). */
+type CallOptions = { timeoutMs?: number };
+
 export class ApiError extends Error {
   constructor(
     readonly status: number,
@@ -64,10 +67,10 @@ export function setUnauthorizedHandler(handler: (() => void) | null) {
 
 type Method = 'GET' | 'POST' | 'PUT' | 'PATCH' | 'DELETE';
 
-export async function request<T>(method: Method, path: string, body?: unknown, raw?: RawBody): Promise<T> {
+export async function request<T>(method: Method, path: string, body?: unknown, raw?: RawBody, options?: CallOptions): Promise<T> {
   const token = authToken;
   try {
-    return await send<T>(method, path, body, token, raw);
+    return await send<T>(method, path, body, token, raw, options);
   } catch (e) {
     // Only a 401 for the token that is still current ends the session; a late
     // answer to a request made before signing in again must not.
@@ -84,14 +87,14 @@ export function requestAs<T>(token: string | null, method: Method, path: string,
 /** A body that isn't JSON: a picture's bytes, sent as they are. */
 export type RawBody = { bytes: ArrayBuffer | Uint8Array | Blob; contentType: string };
 
-async function send<T>(method: Method, path: string, body: unknown, token: string | null, raw?: RawBody): Promise<T> {
+async function send<T>(method: Method, path: string, body: unknown, token: string | null, raw?: RawBody, options?: CallOptions): Promise<T> {
   const headers: Record<string, string> = { Accept: 'application/json' };
   if (raw) headers['Content-Type'] = raw.contentType;
   else if (body !== undefined) headers['Content-Type'] = 'application/json';
   if (token) headers.Authorization = `Bearer ${token}`;
 
   const controller = new AbortController();
-  const timer = setTimeout(() => controller.abort(), TIMEOUT_MS);
+  const timer = setTimeout(() => controller.abort(), options?.timeoutMs ?? TIMEOUT_MS);
 
   let res: Response;
   try {
@@ -179,11 +182,11 @@ type ParamsInit<O> = [PathParams<O>] extends [undefined]
       : { params: { query: QueryParams<O> } }
   : { params: { path: PathParams<O>; query?: NonNullable<QueryParams<O>> } };
 type BodyInitOf<O> = [JsonBody<O>] extends [undefined] ? { body?: never } : undefined extends JsonBody<O> ? { body?: NonNullable<JsonBody<O>> } : { body: JsonBody<O> };
-type Init<O> = ParamsInit<O> & BodyInitOf<O>;
+type Init<O> = ParamsInit<O> & BodyInitOf<O> & CallOptions;
 /** The second argument can be left out when nothing in it is required. */
 type Args<O> = object extends Init<O> ? [init?: Init<O>] : [init: Init<O>];
 
-type LooseInit = { params?: { path?: Record<string, unknown>; query?: Record<string, unknown> }; body?: unknown };
+type LooseInit = { params?: { path?: Record<string, unknown>; query?: Record<string, unknown> }; body?: unknown } & CallOptions;
 
 /** "/v1/x/{id}" with its path parameters filled in and its query appended. */
 export function buildPath(path: string, init?: LooseInit): string {
@@ -199,7 +202,7 @@ export function buildPath(path: string, init?: LooseInit): string {
 function typed<M extends HttpMethod>(method: M) {
   return <P extends PathsWith<M>>(path: P, ...[init]: Args<Operation<P, M>>): Promise<Answer<Operation<P, M>>> => {
     const loose = init as LooseInit | undefined;
-    return request(method.toUpperCase() as Method, buildPath(path, loose), loose?.body);
+    return request(method.toUpperCase() as Method, buildPath(path, loose), loose?.body, undefined, loose?.timeoutMs == null ? undefined : { timeoutMs: loose.timeoutMs });
   };
 }
 

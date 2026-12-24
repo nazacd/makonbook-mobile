@@ -92,6 +92,17 @@ export function describeError(error: unknown): string {
     case 'enrolled_only':
       return 'This is for SATMAKON students. Enrol at SATMAKON and it opens for you.';
 
+    // Homework: the support teacher's check, and Mako on a mistake
+    case 'check_not_open':
+      return 'This check isn’t open yet. It opens 15 minutes before the lesson.';
+    case 'check_closed':
+      return 'This check is over, so it can’t be changed now.';
+    case 'tutor_limit':
+      return 'You’ve asked Mako a lot today. He’ll be back tomorrow.';
+    case 'tutor_busy':
+    case 'tutor_unavailable':
+      return 'Mako can’t answer right now. Try again in a minute.';
+
     // Work and tests
     case 'lesson_locked':
       return 'Finish the lesson before this one first.';
@@ -135,7 +146,7 @@ export function describeError(error: unknown): string {
     case 'not_lesson_day':
       return 'The group has no lesson on that day.';
     case 'not_support_teacher':
-      return 'Support lessons are for the teachers the office made support teachers.';
+      return 'This is for the teachers the office made support teachers.';
     case 'rating_closed':
       return 'This lesson’s time to be rated is over.';
     case 'support_clash':

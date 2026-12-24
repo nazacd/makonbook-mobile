@@ -6,6 +6,7 @@ import { api, setAuthToken, setUnauthorizedHandler } from '@/lib/api/client';
 import type { LoginResponse, Profile } from '@/lib/api/types';
 import { meQueryKey } from '@/lib/api/queries';
 import { deleteSaved, keepSaved, restoreSaved } from '@/lib/api/saved';
+import { forgetChecks } from '@/lib/homework/queue';
 import { getDeviceId } from './device';
 import { erasePerson } from './erase';
 import { endSession, flushLogouts } from './logouts';
@@ -69,7 +70,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     setAuthToken(null);
     await deleteItem(TOKEN_KEY).catch(() => {});
     queryClient.clear();
-    await deleteSaved();
+    await Promise.all([deleteSaved(), forgetChecks()]);
     setStatus('signedOut');
   }
 
