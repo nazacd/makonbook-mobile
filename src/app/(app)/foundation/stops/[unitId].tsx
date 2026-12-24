@@ -1,5 +1,5 @@
 import { router, Stack, useLocalSearchParams } from 'expo-router';
-import { CalendarClock, Check, ChevronRight, Clock, Lock, MapPin, PlayCircle, Repeat2, Users } from 'lucide-react-native';
+import { CalendarClock, Check, ChevronRight, Clock, History, Lock, MapPin, PlayCircle, Repeat2, Users } from 'lucide-react-native';
 import { ScrollView, View } from 'react-native';
 
 import { Card } from '@/components/Card';
@@ -140,10 +140,12 @@ function LessonCard({ lesson: l, teacher, classHere }: { lesson: FoundationLesso
   const done = l.state === 'done';
   const p = l.progress;
   const started = !!p && (p.level_check.best != null || p.homework_core.final > 0);
-  const state = teacher ? null : done ? 'Done' : locked ? lockWord(l.lock) : started ? 'In progress' : 'Open';
+  // Taught before the app (the group's lesson was set past it): open, nothing owed, counted as done.
+  const outside = !teacher && !done && !!l.taught_outside;
+  const state = teacher ? null : done ? 'Done' : outside ? 'Taught before the app' : locked ? lockWord(l.lock) : started ? 'In progress' : 'Open';
   const lockLine = l.lock === 'enrolled_only' ? 'For SATMAKON students' : l.lock === 'not_started' ? NOT_STARTED : 'Locked until the lesson before is done';
   const open = () => (locked ? showLock(l.lock) : router.push({ pathname: '/foundation/lessons/[lessonId]', params: { lessonId: l.id } }));
-  const label = `Lesson ${l.number}: ${plainText(l.title)}. ${locked ? lockLine : (state ?? 'Open')}. ${l.minutes} minutes.${p ? ` Level check ${p.level_check.passed ? 'passed' : 'not passed'}. Homework ${p.homework_core.final} of ${p.homework_core.total}.` : ''}${classHere ? ' Your class is here.' : ''}`;
+  const label = `Lesson ${l.number}: ${plainText(l.title)}. ${locked ? lockLine : outside ? 'Taught before the app: nothing owed' : (state ?? 'Open')}. ${l.minutes} minutes.${p ? ` Level check ${p.level_check.passed ? 'passed' : 'not passed'}. Homework ${p.homework_core.final} of ${p.homework_core.total}.` : ''}${classHere ? ' Your class is here.' : ''}`;
   return (
     <Card onPress={open} accessibilityLabel={label}>
       <View style={{ opacity: locked ? 0.65 : 1 }}>
@@ -163,7 +165,7 @@ function LessonCard({ lesson: l, teacher, classHere }: { lesson: FoundationLesso
         {(state || classHere) && (
           <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 6, marginTop: 10, marginLeft: 40 }}>
             {classHere && <Chip icon={Users} tone="info" label="Your class" />}
-            {state && <Chip label={state} tone={done ? 'good' : locked ? 'neutral' : 'primary'} />}
+            {state && <Chip label={state} tone={done ? 'good' : outside ? 'neutral' : locked ? 'neutral' : 'primary'} icon={outside ? History : undefined} />}
           </View>
         )}
         <View style={{ flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', columnGap: 16, rowGap: 8, marginTop: 12 }}>
@@ -187,7 +189,7 @@ function LessonCard({ lesson: l, teacher, classHere }: { lesson: FoundationLesso
             </View>
           )}
         </View>
-        {p?.homework_due_at && !done && !locked && (
+        {p?.homework_due_at && !done && !locked && !outside && (
           <View style={{ flexDirection: 'row', alignItems: 'center', gap: 4, marginTop: 8 }}>
             <Icon as={CalendarClock} size={13} color={colors.ink2} />
             <Text variant="caption" weight="medium" style={{ color: colors.ink2 }}>

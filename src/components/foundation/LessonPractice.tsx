@@ -27,7 +27,7 @@ import { openAttempt } from './route';
 
 type Row = { kind: PracticeKind; icon: LucideIcon; title: string; detail: string; n: number };
 
-export function LessonPractice({ d }: { d: LessonDetail }) {
+export function LessonPractice({ d, taughtOutside = false }: { d: LessonDetail; /** The group was taught it before the app: nothing is owed here. */ taughtOutside?: boolean }) {
   const colors = useColors();
   const p = d.lesson.practice;
   const pass = Math.round(p.level_check.pass * 100);
@@ -68,6 +68,15 @@ export function LessonPractice({ d }: { d: LessonDetail }) {
               Lesson done.
             </Text>{' '}
             You passed the level check and finished the homework. The extra parts are still here to practise.
+          </Text>
+        </View>
+      ) : taughtOutside ? (
+        <View style={{ borderRadius: 12, backgroundColor: colors.surface2, paddingHorizontal: 14, paddingVertical: 12 }}>
+          <Text variant="subhead" style={{ color: colors.ink }}>
+            <Text variant="subhead" weight="bold" style={{ color: colors.ink }}>
+              Taught before the app.
+            </Text>{' '}
+            Your group did this lesson before it was in the app, so nothing is owed here. Practise it if you want to.
           </Text>
         </View>
       ) : (

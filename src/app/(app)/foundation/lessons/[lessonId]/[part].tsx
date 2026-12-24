@@ -90,7 +90,7 @@ function Reader({ d, part }: { d: LessonDetail; part: Part }) {
           </>
         ) : (
           <>
-            <LessonPractice d={d} />
+            <LessonPractice d={d} taughtOutside={!!lessonsById(map.data).get(d.lesson.id)?.taught_outside} />
             <NextLesson d={d} map={map.data} />
           </>
         )}

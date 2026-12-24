@@ -56,6 +56,18 @@ export default function ExtraStopScreen() {
   );
 }
 
+/**
+ * Whether the stop's level check counts for the lesson's (the API's
+ * `counts_for_lesson`: at least two thirds of the lesson's questions, passed
+ * with its mark, all new to the student), in words; an API before it gets the
+ * rule.
+ */
+function counts(s: StudentExtraStop): string {
+  if (s.counts_for_lesson == null) return `Passing it also passes lesson ${s.lesson}’s level check when it is as long as the lesson’s and all new to you.`;
+  if (s.counts_for_lesson) return `Pass it with every question new to you, and lesson ${s.lesson}’s level check counts as passed too.`;
+  return `Practice only: it has ${s.level_check_size} ${s.level_check_size === 1 ? 'question' : 'questions'}, and ${s.level_check_needed} are needed to count for lesson ${s.lesson}’s level check.`;
+}
+
 type Row = { kind: StopKind; icon: LucideIcon; title: string; detail: string; n: number };
 
 function Stop({ s }: { s: StudentExtraStop }) {
@@ -73,7 +85,7 @@ function Stop({ s }: { s: StudentExtraStop }) {
   const rows: Row[] = [
     { kind: 'stop_review', icon: RotateCcw, title: 'Review', detail: `${s.review} ${s.review === 1 ? 'exercise' : 'exercises'} your group got wrong most often. Each answer shows once you finish it.`, n: s.review },
     { kind: 'stop_fresh', icon: Sparkles, title: 'Fresh set', detail: `${s.fresh} new ${s.fresh === 1 ? 'exercise' : 'exercises'} of the same kinds, at your own pace.`, n: s.fresh },
-    { kind: 'stop_level_check', icon: ClipboardCheck, title: 'New level check', detail: `${s.level_check} new ${s.level_check === 1 ? 'question' : 'questions'}, ${s.pass_percent}% to pass. A try has new questions each time.`, n: s.level_check },
+    { kind: 'stop_level_check', icon: ClipboardCheck, title: 'New level check', detail: `${s.level_check} new ${s.level_check === 1 ? 'question' : 'questions'}, ${s.pass_percent}% to pass. ${counts(s)}`, n: s.level_check },
   ];
   const startError = start.error ? (start.error instanceof ApiError && start.error.code === 'no_items' ? 'This part has no exercises.' : describeError(start.error)) : null;
   const here = s.group_state === 'learning';
@@ -203,7 +215,7 @@ function Stop({ s }: { s: StudentExtraStop }) {
         </View>
       </Card>
       <Text variant="footnote" style={{ color: colors.ink3 }}>
-        The review and the fresh set are checked one by one: two tries for each exercise. The new level check is marked when you hand it in. Passing it also passes lesson {s.lesson}’s level check when it has as many questions as the lesson’s and they are all new to you.
+        The review and the fresh set are checked one by one: two tries for each exercise. The new level check is marked when you hand it in; a new try has new questions.
       </Text>
     </>
   );

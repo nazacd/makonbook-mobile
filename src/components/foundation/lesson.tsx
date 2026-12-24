@@ -12,7 +12,7 @@ import { Text } from '@/components/Text';
 import { useColors } from '@/design/colors';
 import { ApiError } from '@/lib/api/client';
 import { describeError } from '@/lib/api/errors';
-import { extraStopsOf, lessonsById, plainText, type FoundationMap, type LessonDetail, type Lock as LockReason } from '@/lib/api/foundation';
+import { extraStopsOf, lessonsById, lockOf, plainText, type FoundationMap, type LessonDetail, type Lock as LockReason } from '@/lib/api/foundation';
 import { usePerson } from '@/lib/practice/hooks';
 
 import { FREE_LIMIT, NOT_STARTED, STOP_NOT_STARTED, WAIT_FOR_CLASS } from './route';
@@ -57,14 +57,14 @@ export function useSavedPart(lessonId: string) {
 
 /**
  * Why a lesson didn't open: the free limit, the teacher hasn't started it
- * (the map's lock says which, as the server's `lesson_locked` is the same for
- * both), the lesson before, gone, or an error.
+ * (the 403's `fields.lock` says which; an older API leaves it out, and then
+ * the map's lock does), the lesson before, gone, or an error.
  */
 export function LessonError({ err, onRetry, lock }: { err: unknown; onRetry: () => void; lock?: LockReason | null }) {
   const code = err instanceof ApiError ? err.code : null;
   const status = err instanceof ApiError ? err.status : 0;
   const known = code === 'enrolled_only' || code === 'lesson_locked' || status === 404;
-  const notStarted = code === 'lesson_locked' && lock === 'not_started';
+  const notStarted = code === 'lesson_locked' && lockOf(err, lock) === 'not_started';
   const text = code === 'enrolled_only' ? FREE_LIMIT : notStarted ? `${NOT_STARTED} It opens when your class starts it.` : code === 'lesson_locked' ? `This lesson is locked. ${WAIT_FOR_CLASS}` : status === 404 ? 'This lesson isn’t here. It may have moved in the course.' : describeError(err);
   return (
     <View style={{ gap: 12 }}>

@@ -71,6 +71,14 @@ function Hub({ d, map, asked }: { d: LessonDetail; map: FoundationMap | undefine
   return (
     <>
       <LessonHead d={d} map={map}>
+        {d.state !== 'done' && lessonsById(map).get(d.lesson.id)?.taught_outside && (
+          <View style={{ flexDirection: 'row', alignItems: 'flex-start', gap: 8, borderRadius: 12, backgroundColor: colors.surface2, paddingHorizontal: 14, paddingVertical: 10 }}>
+            <Icon as={History} size={17} color={colors.ink2} />
+            <Text variant="subhead" style={{ flex: 1, color: colors.ink }}>
+              Your group did this lesson before the app. You can read and practise it, but nothing is owed here.
+            </Text>
+          </View>
+        )}
         {d.state === 'done' && (
           <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8, borderRadius: 12, backgroundColor: colors.goodTint, paddingHorizontal: 14, paddingVertical: 10 }}>
             <Icon as={CheckCircle2} size={17} color={colors.good} />
