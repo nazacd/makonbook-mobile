@@ -15,12 +15,14 @@ import { Notice } from '@/components/Notice';
 import { EmptyState, ErrorState, Skeleton } from '@/components/States';
 import { Text } from '@/components/Text';
 import { PushOffer } from '@/components/push/PushOffer';
+import { GroupFlowCard } from '@/components/foundation/teacher/Flow';
 import { useColors, type Hue, type Palette } from '@/design/colors';
 import * as haptics from '@/design/haptics';
 import { fonts } from '@/design/typography';
 import { useOpenSession, useTeacherLessons } from '@/lib/api/attendance';
 import { ApiError } from '@/lib/api/client';
 import { describeError } from '@/lib/api/errors';
+import { useFoundationToday } from '@/lib/api/foundation';
 import type { Profile, TeacherLesson } from '@/lib/api/types';
 import { useNow } from '@/lib/clock';
 import { parseClassName, roomNumber, teacherTitle } from '@/lib/groups';
@@ -55,6 +57,8 @@ function relativeDay(offset: number): string | null {
 }
 
 // The teacher's home: the day as a timeline, each lesson a stop on the rail.
+// Today, a group of the Foundation course also shows its place in the course
+// under its lesson, with the flow's actions (components/foundation/teacher).
 export function TeacherToday({ profile }: { profile: Profile }) {
   const colors = useColors();
   const now = useNow();
@@ -64,6 +68,9 @@ export function TeacherToday({ profile }: { profile: Profile }) {
   const lessons = useTeacherLessons(date, offset === 0);
   const open = useOpenSession();
   const relative = relativeDay(offset);
+  // The course's groups with a lesson today (404 while the course is off: none).
+  const course = useFoundationToday(offset === 0);
+  const courseGroups = new Set(offset === 0 ? (course.data?.groups ?? []).map((g) => g.group.id) : []);
 
   function start(lesson: TeacherLesson) {
     setStartError(null);
@@ -154,6 +161,7 @@ export function TeacherToday({ profile }: { profile: Profile }) {
                 starting={open.isPending && open.variables?.group_id === lesson.group_id}
                 error={startError?.groupId === lesson.group_id ? startError.message : null}
                 onStart={() => start(lesson)}
+                course={courseGroups.has(lesson.group_id)}
               />
             </View>
           ))}
@@ -228,6 +236,7 @@ function Stop({
   starting,
   error,
   onStart,
+  course,
 }: {
   lesson: TeacherLesson;
   phase: Phase;
@@ -235,6 +244,8 @@ function Stop({
   starting: boolean;
   error: string | null;
   onStart: () => void;
+  /** A group of the course with a lesson today: its place and the flow's actions under the card. */
+  course: boolean;
 }) {
   const colors = useColors();
   const name = parseClassName(lesson.group_name, lesson.discipline);
@@ -297,6 +308,12 @@ function Stop({
             </View>
           )}
         </Card>
+        {/* Outside the card: its own buttons stay reachable to screen readers (a card that opens is one element). */}
+        {course && (
+          <View style={{ marginTop: 8 }}>
+            <GroupFlowCard groupId={lesson.group_id} compact />
+          </View>
+        )}
       </View>
     </View>
   );
