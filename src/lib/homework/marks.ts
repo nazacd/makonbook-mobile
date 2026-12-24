@@ -53,6 +53,22 @@ export function marksOf(check: HomeworkCheck, ops: Op[]): Marks {
   return { of, marked: of.size, notDone: [...of.values()].filter((done) => !done).length, last: order[order.length - 1] ?? null };
 }
 
+/** The lesson's attendance has the student absent: no mark is needed, and no homework message goes to the parents (one about the absence does). */
+export const isAbsent = (c: HomeworkCard): boolean => c.attendance === 'absent';
+
+/** Half an hour after a lesson the homework messages go out whether attendance has said anything or not (the API's spec 43.4). */
+const ATTENDANCE_WAIT_MS = 30 * 60_000;
+
+/** Whom the check asks about, and whose parents hear of it: at once (`now`), or once attendance says the student was there (`later`). */
+export function tellOf(check: HomeworkCheck, marks: Marks, now: number) {
+  const absent = check.cards.filter((c) => isAbsent(c) && !marks.of.has(c.client_id));
+  const told = check.cards.filter((c) => marks.of.get(c.client_id) === false && !isAbsent(c));
+  const waits = now < Date.parse(check.ends_at) + ATTENDANCE_WAIT_MS;
+  // `attendance` is missing from an API that doesn't wait for it: all are told at once there.
+  const later = waits ? told.filter((c) => c.attendance === null) : [];
+  return { absent, asked: check.cards.length - absent.length, told, later: later.length, now: told.length - later.length };
+}
+
 /** The check with what the server answered to one mark (or a mark taken back). */
 export function withResult(check: HomeworkCheck, r: HomeworkMarkResult): HomeworkCheck {
   return { ...check, students: r.students, marked: r.marked, not_done: r.not_done, last: r.last, cards: check.cards.map((c) => (c.client_id === r.client_id ? { ...c, mark: r.mark } : c)) };

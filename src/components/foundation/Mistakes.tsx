@@ -6,7 +6,7 @@ import { Button } from '@/components/Button';
 import { Chip } from '@/components/Chip';
 import { Icon } from '@/components/Icon';
 import { fieldsOf } from '@/components/lesson/AnswerInput';
-import { AnswerBox, AnswerOf, BlockCard, BlockGroupView, LessonProvider, Lines, Problem } from '@/components/lesson/Blocks';
+import { AnswerBox, AnswerOf, BlockCard, Lines, Problem } from '@/components/lesson/Blocks';
 import { Rich } from '@/components/lesson/Math';
 import { Mako } from '@/components/mascot/Mako';
 import { RichContent } from '@/components/practice/RichContent';
@@ -15,7 +15,7 @@ import { Text } from '@/components/Text';
 import { useColors } from '@/design/colors';
 import { ApiError } from '@/lib/api/client';
 import { describeError } from '@/lib/api/errors';
-import { extrasOf, useFoundationLesson, useMakoOnMistake, useMistakeSolution, useSimilarProblem, type Block, type FoundationItem, type FoundationSet, type LessonDetail, type LessonHomework, type Mistake, type MistakeSolution, type SolutionLine } from '@/lib/api/foundation';
+import { extrasOf, useMakoOnMistake, useMistakeSolution, useSimilarProblem, type ExampleLine, type FoundationItem, type FoundationSet, type LessonHomework, type Mistake, type MistakeSolution, type SolutionLine } from '@/lib/api/foundation';
 import { useNow } from '@/lib/clock';
 import { addDays, formatDate, schoolDate } from '@/lib/schedule';
 
@@ -104,7 +104,7 @@ export function MistakeCard({ h, m, n, open, onToggle }: { h: LessonHomework; m:
           </View>
           <Typed it={it} parts={m.parts} />
           <Solution lessonId={h.lesson} m={m} />
-          {h.progress.mako_required && <MakoStep lessonId={h.lesson} m={m} next={m.solution_opened} />}
+          {h.progress.mako_required && <MakoStep lessonId={h.lesson} m={m} next={m.solution_opened} until={h.mako_next_at ?? null} />}
           <Similar lessonId={h.lesson} m={m} next={m.solution_opened && (!h.progress.mako_required || m.explained || m.asked)} />
         </View>
       )}
@@ -165,7 +165,7 @@ function Solution({ lessonId, m }: { lessonId: string; m: Mistake }) {
   const q = useMistakeSolution(lessonId, m.item, shown);
   return (
     <Step icon={Lightbulb} title="See the solution" done={m.solution_opened}>
-      {shown && q.data ? <SolutionBody lessonId={lessonId} s={q.data} /> : shown && q.isFetching ? <Skeleton height={90} radius={12} /> : null}
+      {shown && q.data ? <SolutionBody s={q.data} /> : shown && q.isFetching ? <Skeleton height={90} radius={12} /> : null}
       {shown && q.isError && !q.isFetching && <Trouble text={describeError(q.error)} />}
       {(!shown || (q.isError && !q.isFetching)) && <Button label={q.isError ? 'Try again' : m.solution_opened ? 'See it again' : 'See the solution'} variant={look(!m.solution_opened)} onPress={() => (shown ? void q.refetch() : setShown(true))} style={{ alignSelf: 'flex-start' }} />}
       {shown && q.data && <Button label="Hide the solution" variant="plain" onPress={() => setShown(false)} style={{ alignSelf: 'flex-start' }} />}
@@ -173,11 +173,9 @@ function Solution({ lessonId, m }: { lessonId: string; m: Mistake }) {
   );
 }
 
-function SolutionBody({ lessonId, s }: { lessonId: string; s: MistakeSolution }) {
+function SolutionBody({ s }: { s: MistakeSolution }) {
   const colors = useColors();
   const [more, setMore] = useState(false);
-  // A worked example's lines are in the lesson itself; the answer here names it.
-  const lesson = useFoundationLesson(lessonId);
   return (
     <View style={{ gap: 12 }}>
       <AnswerBox>
@@ -185,7 +183,7 @@ function SolutionBody({ lessonId, s }: { lessonId: string; s: MistakeSolution })
       </AnswerBox>
       {s.worked.length > 0 &&
         (more ? (
-          s.worked.map((w) => <Worked key={w.item.id} w={w} s={s} d={lesson.data} lessonId={lessonId} />)
+          s.worked.map((w) => <Worked key={w.item.id} w={w} s={s} />)
         ) : (
           <View style={{ gap: 8 }}>
             <Text variant="subhead" style={{ color: colors.ink2 }}>
@@ -201,18 +199,9 @@ function SolutionBody({ lessonId, s }: { lessonId: string; s: MistakeSolution })
 type WorkedItem = MistakeSolution['worked'][number];
 
 /** An exercise of the same kind from the lesson: a worked example line by line, or a "your turn" one with its hint and solution. */
-function Worked({ w, s, d, lessonId }: { w: WorkedItem; s: MistakeSolution; d: LessonDetail | undefined; lessonId: string }) {
+function Worked({ w, s }: { w: WorkedItem; s: MistakeSolution }) {
   const colors = useColors();
-  if (w.kind === 'example' && d) {
-    const block = d.content.steps.flatMap((x) => x.blocks).find((b): b is Extract<Block, { type: 'example' }> => b.type === 'example' && b.item === w.item.id);
-    if (block)
-      return (
-        <LessonProvider value={{ d, lessonId }}>
-          <BlockGroupView g={{ kind: 'block', b: block }} />
-        </LessonProvider>
-      );
-  }
-  const lines = Array.isArray(w.solution) ? (w.solution as SolutionLine[]) : [];
+  const lines = Array.isArray(w.solution) ? (w.solution as (ExampleLine | SolutionLine)[]) : [];
   return (
     <BlockCard
       tone="info"
@@ -224,7 +213,7 @@ function Worked({ w, s, d, lessonId }: { w: WorkedItem; s: MistakeSolution; d: L
       }>
       <Problem it={w.item} figures={s.figures} />
       {w.hint ? <Rich text={w.hint} size={15} color={colors.ink2} /> : null}
-      {lines.length > 0 && <Lines lines={lines} shown={lines.length} numbered={false} />}
+      {lines.length > 0 && <Lines lines={lines} shown={lines.length} numbered={w.kind === 'example'} />}
       <AnswerBox>
         <AnswerOf answer={w.item.answer} corrected={w.item.answer_corrected} figure={w.item.answer_figure ? s.figures[w.item.answer_figure] : null} />
       </AnswerBox>
@@ -241,14 +230,15 @@ function backWhen(iso: string, now: number): string {
   return day === today ? 'later today' : day === addDays(today, 1) ? 'tomorrow' : `on ${formatDate(day)}`;
 }
 
-function MakoStep({ lessonId, m, next }: { lessonId: string; m: Mistake; next: boolean }) {
+function MakoStep({ lessonId, m, next, until }: { lessonId: string; m: Mistake; next: boolean; /** The day's messages are used up: when he answers again. */ until: string | null }) {
   const colors = useColors();
   const now = useNow();
   const { answer, asking, error, ask } = useMakoOnMistake(lessonId, m.item);
   const [hidden, setHidden] = useState(false);
   const code = error instanceof ApiError ? error.code : null;
-  const nextAt = code === 'tutor_limit' ? extrasOf(error).next_at : undefined;
-  const resting = code === 'tutor_limit' && (!nextAt || Date.parse(nextAt) > now);
+  const nextAt = until ?? (code === 'tutor_limit' ? extrasOf(error).next_at : undefined);
+  // What he already said still opens.
+  const resting = !m.explained && (nextAt ? Date.parse(nextAt) > now : code === 'tutor_limit');
   const text = answer?.explanation ?? null;
   const couldnt = !text && m.asked && !m.explained;
   return (

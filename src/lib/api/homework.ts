@@ -1,7 +1,7 @@
-import { useMutation, useQueries, useQuery, useQueryClient } from '@tanstack/react-query';
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useEffect, useSyncExternalStore } from 'react';
 
-import type { HomeworkCheck, HomeworkCheckSummary } from '@/lib/homework/marks';
+import type { HomeworkCheck } from '@/lib/homework/marks';
 import { kick, loadCheck, openCheck, putCheck, resume, stateOf, subscribe, type CheckState } from '@/lib/homework/queue';
 import { usePerson } from '@/lib/practice/hooks';
 
@@ -42,16 +42,6 @@ export function useHomeworkDay(enabled = true) {
   });
 }
 
-/**
- * The checks of a list read ahead, each into the phone: their teachers' names
- * (the list has none), and the cards, there without a connection when the
- * lesson starts.
- */
-export function useChecksAhead(checks: HomeworkCheckSummary[]) {
-  const person = usePerson();
-  useQueries({ queries: checks.map((c) => ({ queryKey: checkKey(c.id), staleTime: 5 * 60_000, retry, queryFn: () => loadCheck(person, c.id) })) });
-}
-
 /** Marks left unsent when the app was closed go out as soon as the support teacher's app opens. */
 export function useResumeChecks(enabled: boolean) {
   const person = usePerson();
@@ -72,7 +62,14 @@ export function useHomeworkCheck(id: string) {
   const person = usePerson();
   const state = useCheckState(id);
   useEffect(() => void openCheck(person, id), [person, id]);
-  const q = useQuery({ queryKey: checkKey(id), retry, staleTime: 30_000, queryFn: () => loadCheck(person, id) });
+  const q = useQuery({
+    queryKey: checkKey(id),
+    retry,
+    staleTime: 30_000,
+    queryFn: () => loadCheck(person, id),
+    // Attendance is taken in the same minutes: who is absent, or came after all.
+    refetchInterval: (query) => (query.state.data?.status === 'open' ? 30_000 : false),
+  });
   // Read from the server again: the connection is back, so what waits goes now.
   const at = q.dataUpdatedAt;
   useEffect(() => {

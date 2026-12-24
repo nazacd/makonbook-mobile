@@ -201,7 +201,7 @@ A launch pad first, reading second (after the SATASHKENT app's; the user's decis
 - **One hand, a noisy room, about a minute** (24 Dec 2026): a card a student fills the screen with the name, the photo or initials, and one coloured line of what the app knows (done, partly, not started, or "check the notebook"). The two buttons sit where the thumb is, 76 high, red left and green right, the same sides as the swipe; Return is between them, smaller.
 - The card turns green or red at its edge as it moves and says the word in its corner; a light tap when it is far enough, and a mark lands only past that point or with a flick. With Reduce Motion the card fades in its place. Colour never stands alone: a tick or a cross and the word go with it.
 - **The connection is quiet until it matters**: "No connection, 4 to send" beside the count, in amber, and nothing else changes until Finish, whose place says what it waits for.
-- **A student's mistake is work left, not a fault**: amber and purple, the next step filled and the others outlined, "That happens" after a wrong one. A parent's screen says what, when, and how to help; it has no counts.
+- **A student's mistake is work left, not a fault**: amber and purple, the next step filled and the others outlined, "That happens" after a wrong one. A parent's screen says which lesson and whether it was done, in amber or green, and asks them to keep an eye on it; it has no counts.
 
 ## The Arena
 

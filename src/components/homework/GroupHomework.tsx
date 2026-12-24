@@ -38,7 +38,7 @@ export function GroupChecks({ checks }: { checks: HomeworkGroupCheck[] }) {
 function statusOf(c: HomeworkGroupCheck): { tone: ChipTone; text: string } {
   if (c.status === 'finished') return c.not_done > 0 ? { tone: 'watch', text: `${c.not_done} not done` } : { tone: 'good', text: 'All done' };
   if (c.status === 'closed') return { tone: 'neutral', text: 'Not finished' };
-  return { tone: 'primary', text: c.marked > 0 ? `${c.marked} of ${c.students.length} marked` : 'Not started' };
+  return { tone: 'primary', text: c.marked > 0 ? `${c.marked} of ${c.students.filter((x) => x.mark || x.attendance !== 'absent').length} marked` : 'Not started' };
 }
 
 function CheckCard({ c, open, onToggle }: { c: HomeworkGroupCheck; open: boolean; onToggle: () => void }) {
@@ -65,21 +65,22 @@ function CheckCard({ c, open, onToggle }: { c: HomeworkGroupCheck; open: boolean
         <View style={{ borderTopWidth: 1, borderTopColor: colors.line, paddingHorizontal: 14, paddingVertical: 4 }}>
           {students.map((x, i) => {
             const m = x.mark;
+            const none = x.attendance === 'absent' ? 'Absent' : 'Not marked';
             return (
-              <View key={x.client_id} accessible accessibilityLabel={`${nameOf(x)}: ${m ? (m.done ? 'done' : 'not done') : 'not marked'}`} style={{ flexDirection: 'row', alignItems: 'center', gap: 10, minHeight: 44, paddingVertical: 6, borderTopWidth: i ? 1 : 0, borderTopColor: colors.line }}>
+              <View key={x.client_id} accessible accessibilityLabel={`${nameOf(x)}: ${m ? (m.done ? 'done' : 'not done') : none}${m && x.attendance === 'absent' ? ', absent' : ''}`} style={{ flexDirection: 'row', alignItems: 'center', gap: 10, minHeight: 44, paddingVertical: 6, borderTopWidth: i ? 1 : 0, borderTopColor: colors.line }}>
                 <Icon as={m ? (m.done ? Check : X) : Minus} size={17} color={m ? (m.done ? colors.good : colors.bad) : colors.ink3} strokeWidth={3} />
                 <Text variant="subhead" weight="semiBold" style={{ flex: 1, color: colors.ink }}>
                   {nameOf(x)}
                 </Text>
                 <Text variant="footnote" style={{ color: m && !m.done ? colors.bad : colors.ink2 }}>
-                  {m ? (m.done ? 'Done' : 'Not done') : 'Not marked'}
+                  {m ? `${m.done ? 'Done' : 'Not done'}${x.attendance === 'absent' ? ', absent' : ''}` : none}
                 </Text>
               </View>
             );
           })}
           {c.status === 'closed' && (
             <Text variant="footnote" style={{ color: colors.ink3, paddingVertical: 8 }}>
-              The day ended before the check was finished, so no parents were told.
+              The day ended before the check was finished, so no parents were told about homework.
             </Text>
           )}
         </View>

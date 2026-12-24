@@ -8,7 +8,7 @@ import { EmptyState, ErrorState, Skeleton } from '@/components/States';
 import { Text } from '@/components/Text';
 import { useColors } from '@/design/colors';
 import { describeError } from '@/lib/api/errors';
-import { isNotThere, useChecksAhead, useHomeworkDay, useResumeChecks } from '@/lib/api/homework';
+import { isNotThere, useHomeworkDay, useResumeChecks } from '@/lib/api/homework';
 import { useNow } from '@/lib/clock';
 import { formatDate, schoolDate } from '@/lib/schedule';
 
@@ -22,7 +22,6 @@ export default function HomeworkChecksScreen() {
   const [pulling, setPulling] = useState(false);
   const checks = day.data?.checks ?? [];
   useResumeChecks(true);
-  useChecksAhead(checks);
   return (
     <ScrollView
       style={{ flex: 1, backgroundColor: colors.bg }}

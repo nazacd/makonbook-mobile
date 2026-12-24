@@ -316,7 +316,7 @@ export function useLessonHomework(lessonId: string, enabled = true) {
 }
 
 /** Mistakes still to revise: 0 when there are none, or the API doesn't know them. */
-export const mistakesLeft = (p: HomeworkProgress | null | undefined): number => (p ? Math.max(0, p.mistakes - Math.min(p.revised, p.similar_done)) : 0);
+export const mistakesLeft = (p: HomeworkProgress | null | undefined): number => (p ? Math.max(0, p.mistakes - (p.done ?? Math.min(p.revised, p.similar_done))) : 0);
 
 /** A mistake as a call has just answered it, put into the homework here; the lesson's and the map's progress follow. */
 function putMistake(qc: QueryClient, lessonId: string, m: Mistake) {
@@ -366,6 +366,11 @@ export function useMakoOnMistake(lessonId: string, itemId: string) {
     onSuccess: (e) => {
       qc.setQueryData(mutationKey, e);
       putMistake(qc, lessonId, e.mistake);
+    },
+    // The day's messages are used up for every mistake, not only this one.
+    onError: (e) => {
+      const next = e instanceof ApiError && e.code === 'tutor_limit' ? extrasOf(e).next_at : undefined;
+      if (next) qc.setQueryData<LessonHomework>(homeworkKey(lessonId), (h) => h && { ...h, mako_next_at: next });
     },
   });
   const ask = () => {

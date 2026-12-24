@@ -1,7 +1,7 @@
 import type { ChipTone } from '@/components/Chip.types';
-import type { HomeworkProgress } from '@/lib/api/foundation';
-import type { HomeworkCard, HomeworkCheck, HomeworkCheckSummary } from '@/lib/homework/marks';
-import { normalCase, parseClassName, teacherTitle } from '@/lib/groups';
+import { mistakesLeft, type HomeworkProgress } from '@/lib/api/foundation';
+import type { HomeworkCard, HomeworkCheckSummary } from '@/lib/homework/marks';
+import { normalCase, parseClassName, roomNumber, teacherTitle } from '@/lib/groups';
 import { schoolClock } from '@/lib/schedule';
 
 // The homework check in words, the same in the list, on the cards and in a
@@ -11,16 +11,19 @@ export const checkTitle = (c: { group: { name: string } }) => teacherTitle(parse
 
 export const nameOf = (p: { first_name: string; last_name: string }) => normalCase(`${p.first_name} ${p.last_name}`.trim());
 
-export const teachersOf = (c: HomeworkCheck | null) => (c?.teachers ?? []).map((t) => normalCase(t.name)).join(', ');
+export const teachersOf = (c: Pick<HomeworkCheckSummary, 'teachers'>) => (c.teachers ?? []).map((t) => normalCase(t.name)).join(', ');
+
+/** "11", from "ROOM 11"; null when the schedule names none. */
+export const roomOf = (c: Pick<HomeworkCheckSummary, 'room'>) => (c.room ? roomNumber(c.room) : null);
 
 export const plural = (n: number, one: string, many = `${one}s`) => `${n} ${n === 1 ? one : many}`;
 
 /** Where a check stands, for its chip. */
-export function checkStatus(c: HomeworkCheckSummary, open: boolean, marked: number, notDone: number): { tone: ChipTone; text: string } {
+export function checkStatus(c: HomeworkCheckSummary, open: boolean, marked: number, notDone: number, asked = c.students): { tone: ChipTone; text: string } {
   if (c.status === 'finished') return { tone: 'good', text: notDone > 0 ? `Finished, ${notDone} not done` : 'Finished, all done' };
   if (c.status === 'closed') return { tone: 'neutral', text: 'Not finished' };
   if (!open) return { tone: 'neutral', text: `Opens at ${schoolClock(Date.parse(c.opens_at))}` };
-  return marked > 0 ? { tone: 'watch', text: `${marked} of ${c.students} marked` } : { tone: 'primary', text: 'Open now' };
+  return marked > 0 ? { tone: 'watch', text: `${marked} of ${asked} marked` } : { tone: 'primary', text: 'Open now' };
 }
 
 /** A lesson's app homework in a few words. */
@@ -28,7 +31,7 @@ export function progressLine(h: HomeworkProgress): string {
   if (h.done_in_app) return h.mistakes > 0 ? `All ${h.total} done, ${plural(h.mistakes, 'mistake')} revised` : `All ${h.total} done`;
   if (h.final === 0) return 'Not started';
   if (h.final < h.total) return `${h.final} of ${h.total} done`;
-  const left = Math.max(1, h.mistakes - Math.min(h.revised, h.similar_done));
+  const left = Math.max(1, mistakesLeft(h));
   return `All ${h.total} done, ${plural(left, 'mistake')} still to revise`;
 }
 

@@ -8,7 +8,7 @@ import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context'
 import { Button } from '@/components/Button';
 import { CheckList } from '@/components/homework/CheckList';
 import { CheckStack } from '@/components/homework/CheckStack';
-import { checkTitle, nameOf, plural, teachersOf } from '@/components/homework/words';
+import { checkTitle, nameOf, plural, roomOf, teachersOf } from '@/components/homework/words';
 import { Icon } from '@/components/Icon';
 import { Notice } from '@/components/Notice';
 import { ProgressBar } from '@/components/Progress';
@@ -22,7 +22,7 @@ import { extrasOf } from '@/lib/api/foundation';
 import { readCheck, useFinishCheck, useHomeworkCheck, useReloadDay } from '@/lib/api/homework';
 import { useNow } from '@/lib/clock';
 import { confirm } from '@/lib/confirm';
-import { canMark, marksOf, type HomeworkCheck, type Marks } from '@/lib/homework/marks';
+import { canMark, isAbsent, marksOf, tellOf, type HomeworkCheck, type Marks } from '@/lib/homework/marks';
 import { dismissNotes, kick, mark, takeBack, type CheckState, type Note } from '@/lib/homework/queue';
 import { formatDate, schoolClock, schoolDate } from '@/lib/schedule';
 
@@ -34,8 +34,8 @@ import { formatDate, schoolClock, schoolDate } from '@/lib/schedule';
 // Finish, which waits until the server has them all. It is full screen so a
 // card going right is never taken for the way back.
 
-/** "15:00 · Sarvar Karimov": which of the day's lessons, and whose. */
-const lineOf = (c: HomeworkCheck) => [schoolClock(Date.parse(c.starts_at)), teachersOf(c)].filter(Boolean).join(' · ');
+/** "15:00 · Room 4 · Sarvar Karimov": which of the day's lessons, where, and whose. */
+const lineOf = (c: HomeworkCheck) => [schoolClock(Date.parse(c.starts_at)), roomOf(c) && `Room ${roomOf(c)}`, teachersOf(c)].filter(Boolean).join(' · ');
 
 const close = () => (router.canGoBack() ? router.back() : router.replace('/homework-checks'));
 
@@ -122,7 +122,10 @@ function Marking({ person, c, marks, state }: { person: string; c: HomeworkCheck
   const [list, setList] = useState(false);
   const [later, setLater] = useState<number[]>([]);
   const [first, setFirst] = useState<number | null>(null);
-  const open = c.cards.filter((x) => !marks.of.has(x.client_id));
+  // The absent need no mark: they aren't in the stack or the count, only in the list.
+  const open = c.cards.filter((x) => !marks.of.has(x.client_id) && !isAbsent(x));
+  const total = marks.marked + open.length;
+  const absent = c.cards.length - total;
   const stack = open.filter((x) => !later.includes(x.client_id)).sort((a, b) => Number(b.client_id === first) - Number(a.client_id === first));
   const last = c.cards.find((x) => x.client_id === marks.last);
   const listed = list || stack.length === 0;
@@ -143,11 +146,11 @@ function Marking({ person, c, marks, state }: { person: string; c: HomeworkCheck
       <View style={{ paddingHorizontal: 20, paddingBottom: 6, gap: 6 }}>
         <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 8, minHeight: 22 }}>
           <Text variant="subhead" weight="bold" accessibilityLiveRegion="polite" style={{ color: colors.ink, fontVariant: ['tabular-nums'] }}>
-            {marks.marked} of {c.cards.length} marked
+            {marks.marked} of {total} marked{absent > 0 ? ` · ${absent} absent` : ''}
           </Text>
           <Sending state={state} />
         </View>
-        <ProgressBar value={c.cards.length ? marks.marked / c.cards.length : 0} fill={marks.marked === c.cards.length ? 'fillGood' : 'primary'} />
+        <ProgressBar value={total ? marks.marked / total : 1} fill={open.length === 0 ? 'fillGood' : 'primary'} />
       </View>
       {state.notes.length > 0 && (
         <View style={{ paddingHorizontal: 16, paddingTop: 6 }}>
@@ -207,6 +210,7 @@ function Everyone({ person, c, marks, state, onMark, onReturn, left, onGoOn }: {
   const insets = useSafeAreaInsets();
   const finish = useFinishCheck(c.id);
   const reload = useReloadDay();
+  const toTell = tellOf(c, marks, useNow()).told.length;
   const [reading, setReading] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const waiting = state.ops.length;
@@ -229,7 +233,7 @@ function Everyone({ person, c, marks, state, onMark, onReturn, left, onGoOn }: {
   const askUnmarked = (n: number) =>
     confirm({
       title: `${plural(n, 'student')} not marked`,
-      message: `${n === 1 ? 'They stay' : 'They all stay'} without a mark, and nobody is told about ${n === 1 ? 'them' : 'any of them'}. Finish anyway?`,
+      message: `${n === 1 ? 'They stay' : 'They all stay'} without a mark, and no parents are told about their homework. Finish anyway?`,
       confirm: 'Finish anyway',
       cancel: 'Go back',
       onConfirm: () => send(true),
@@ -240,15 +244,17 @@ function Everyone({ person, c, marks, state, onMark, onReturn, left, onGoOn }: {
     setError(null);
     setReading(true);
     try {
-      const now = await readCheck(person, c.id);
-      if (now.status !== 'open') return;
-      const told = now.cards.filter((x) => x.mark?.done === false);
+      const fresh = await readCheck(person, c.id);
+      if (fresh.status !== 'open') return;
+      const { told, later } = tellOf(fresh, marksOf(fresh, []), Date.now());
+      // Whom attendance has nothing about yet: their parents hear once it says they were there.
+      const wait = later === 0 ? '' : later === told.length ? ' The messages go out after attendance is finished, and not about anyone absent.' : ` ${later} of the messages ${later === 1 ? 'goes' : 'go'} out after attendance is finished, if the student was there.`;
       confirm({
         title: told.length > 0 ? `Tell the parents of ${plural(told.length, 'student')}?` : 'Finish the check?',
         message:
           told.length > 0
-            ? `Finishing tells the parents of ${told.length === 1 ? 'the student' : `the ${told.length} students`} marked not done: ${told.map(nameOf).join(', ')}. After that the marks can’t be changed.`
-            : 'Nobody is marked not done, so no parents are told. After that the marks can’t be changed.',
+            ? `Finishing tells the parents of ${told.length === 1 ? 'the student' : `the ${told.length} students`} marked not done: ${told.map(nameOf).join(', ')}.${wait} After that the marks can’t be changed.`
+            : 'No message about homework goes to any parents. After that the marks can’t be changed.',
         confirm: 'Finish',
         cancel: 'Not yet',
         onConfirm: () => send(false),
@@ -286,7 +292,7 @@ function Everyone({ person, c, marks, state, onMark, onReturn, left, onGoOn }: {
         ) : (
           <>
             <Text variant="footnote" style={{ color: colors.ink2, textAlign: 'center' }}>
-              {marks.notDone > 0 ? `The parents of ${plural(marks.notDone, 'student')} will be told.` : 'No parents will be told.'}
+              {toTell > 0 ? `The parents of ${plural(toTell, 'student')} will be told.` : 'No parents will be told about homework.'}
             </Text>
             <Button label="Finish" icon={CheckCheck} onPress={() => void ask()} loading={busy} />
           </>
@@ -298,9 +304,13 @@ function Everyone({ person, c, marks, state, onMark, onReturn, left, onGoOn }: {
 
 /** A check that is over: what was done with it, read only. */
 function Ended({ c, marks }: { c: HomeworkCheck; marks: Marks }) {
-  if (c.status !== 'finished') return <Notice tone="warning" title={`Not finished on ${formatDate(c.day)}`} message="The day ended before this check was finished, so no parents were told." />;
+  const clock = useNow();
+  if (c.status !== 'finished') return <Notice tone="warning" title={`Not finished on ${formatDate(c.day)}`} message="The day ended before this check was finished, so no parents were told about homework." />;
+  const { now, later } = tellOf(c, marks, clock);
+  const waiting = `${now > 0 ? `The parents of ${later} more` : 'Parents'} will be told after attendance is finished.`;
+  const message = now > 0 ? `The parents of ${plural(now, 'student')} are being told that the homework wasn’t done.${later > 0 ? ` ${waiting}` : ''}` : later > 0 ? waiting : marks.notDone > 0 ? 'Those marked not done were absent: their parents get a message about the absence, not about homework.' : 'Nobody was marked not done.';
   const at = c.finished_at ? ` at ${schoolClock(Date.parse(c.finished_at))}` : '';
-  return <Notice tone="success" title={`Finished${at}`} message={marks.notDone > 0 ? `The parents of ${plural(marks.notDone, 'student')} are being told that the homework wasn’t done.` : 'Nobody was marked not done, so no parents were told.'} />;
+  return <Notice tone="success" title={`Finished${at}`} message={message} />;
 }
 
 const NOTE: Record<Note['kind'], (names: string) => string> = {
