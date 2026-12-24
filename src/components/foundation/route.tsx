@@ -8,7 +8,7 @@ import { Icon } from '@/components/Icon';
 import { Text } from '@/components/Text';
 import { useColors } from '@/design/colors';
 import { describeError } from '@/lib/api/errors';
-import { useStartAttempt, type CheckProgress, type FoundationMap, type FoundationTest, type FoundationUnit } from '@/lib/api/foundation';
+import { useStartAttempt, type CheckProgress, type FoundationMap, type FoundationTest, type FoundationUnit, type Lock } from '@/lib/api/foundation';
 import { dueLong } from '@/lib/assignments/format';
 import { notify } from '@/lib/confirm';
 import type { NodeState } from '@/lib/roadmap/journey';
@@ -16,9 +16,12 @@ import type { NodeState } from '@/lib/roadmap/journey';
 // What the Foundation course's map (foundation/index) and a stop's page
 // (foundation/stops/[unitId]) share (the web's screens/foundation/route.tsx):
 // a stop's state, why a lesson is locked, and a checkpoint's or month test's
-// row with Start.
+// row with Start. A lesson (or an extra stop) of a group student is locked
+// `not_started` until the teacher starts it or marks the place before it done
+// (spec 42.3); a student without a group waits for the lesson before
+// (`previous_lesson`); a free account stops at its first lessons.
 
-export type Lock = 'enrolled_only' | 'previous_lesson';
+export type { Lock };
 
 /** A stop is done when every lesson is, open while any lesson opens, else locked. */
 export function unitState(u: FoundationUnit): NodeState {
@@ -26,10 +29,11 @@ export function unitState(u: FoundationUnit): NodeState {
   return u.lessons.some((l) => l.state !== 'locked') ? 'open' : 'locked';
 }
 
-/** A locked stop's reason: `enrolled_only` when a free account can't open any of it. */
+/** A locked stop's reason: `enrolled_only` when a free account can't open any of it, else its first lesson's. */
 export function unitLock(u: FoundationUnit): Lock | null {
   if (unitState(u) !== 'locked') return null;
-  return u.lessons.every((l) => l.lock === 'enrolled_only') ? 'enrolled_only' : 'previous_lesson';
+  if (u.lessons.every((l) => l.lock === 'enrolled_only')) return 'enrolled_only';
+  return u.lessons[0]?.lock === 'not_started' ? 'not_started' : 'previous_lesson';
 }
 
 /** The month tests that come after this stop's lessons. */
@@ -41,11 +45,23 @@ export function testsAfter(course: FoundationMap, u: FoundationUnit): Foundation
 export const FREE_LIMIT = 'Free accounts read the first lessons of the course. Enrol at SATMAKON to open every lesson, with practice, level checks and tests.';
 /** A lesson waiting for the one before (or for the class). */
 export const WAIT_FOR_CLASS = 'Finish the lesson before, or wait for your class to reach it.';
+/** A group student's lesson the teacher hasn't started (spec 42.3). */
+export const NOT_STARTED = 'Your teacher has not started this lesson yet.';
+/** The same for an extra stop. */
+export const STOP_NOT_STARTED = 'Your teacher has not started this extra stop yet.';
 
-/** Why a lesson can't be opened: the free account's limit, or the lesson before. */
-export function showLock(lock: Lock) {
+/** A locked lesson's line in a list: short, by its reason. */
+export function lockWord(lock: Lock | null | undefined): string {
+  if (lock === 'enrolled_only') return 'For SATMAKON students';
+  if (lock === 'not_started') return 'Not started yet';
+  return 'Locked';
+}
+
+/** Why a lesson (or an extra stop) can't be opened: the free account's limit, the teacher, or the lesson before. */
+export function showLock(lock: Lock | null | undefined, extraStop = false) {
   if (lock === 'enrolled_only') notify({ title: 'This lesson is locked', message: FREE_LIMIT });
-  else notify({ title: 'Not open yet', message: WAIT_FOR_CLASS });
+  else if (lock === 'not_started') notify({ title: 'Not started yet', message: extraStop ? STOP_NOT_STARTED : NOT_STARTED });
+  else notify({ title: 'Not open yet', message: extraStop ? 'This extra stop opens after the lesson before it.' : WAIT_FOR_CLASS });
 }
 
 /** Where a checkpoint or a month test stands, as a node on the map draws it. */

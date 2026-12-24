@@ -1,5 +1,5 @@
 import { router } from 'expo-router';
-import { ArrowDown, ArrowLeft, ArrowRight, ArrowUp, Check, Flag as FlagIcon, Lock, Target, Trophy } from 'lucide-react-native';
+import { ArrowDown, ArrowLeft, ArrowRight, ArrowUp, Check, Flag as FlagIcon, Lock, Repeat2, Target, Trophy } from 'lucide-react-native';
 import { Fragment, useMemo, useRef, useState, type ReactNode } from 'react';
 import { ActivityIndicator, Pressable, ScrollView, useWindowDimensions, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -22,7 +22,8 @@ import { GOAL, GROUND, layout, pathBetween, REGION_COLORS, segment, type MapCoun
 // the bottom. Done stops are gold, the current one has a halo, later ones are
 // locked; a country a free account can't enter has its gate closed. It is the
 // same night in both themes: its colours are its own. What a place looks
-// like and does is the caller's (`renderPlace`: StopNode, TestNode).
+// like and does is the caller's (`renderPlace`: StopNode, TestNode,
+// ExtraNode).
 
 export const NIGHT = '#0d1b33';
 export const GOLD = '#f6c343';
@@ -400,6 +401,41 @@ export function TestNode({ x, y, title, detail, state, label, onOpen }: { x: num
           {title}
         </Text>
         <Text allowFontScaling={false} numberOfLines={1} style={{ textAlign: 'center', fontFamily: fonts.medium, fontSize: 11, lineHeight: 14, color: locked ? 'rgba(255,255,255,0.4)' : 'rgba(255,255,255,0.75)' }}>
+          {detail}
+        </Text>
+      </View>
+    </Pressable>
+  );
+}
+
+/**
+ * An extra stop on the path (a group's revision stop after a lesson, spec
+ * 42.5): a small round node in the stop's colours (gold done, white open,
+ * grey locked), a ring when it is where the student is, its title and a
+ * line under it.
+ */
+export function ExtraNode({ x, y, title, detail, state, current, label, onOpen }: { x: number; y: number; title: string; detail: string; state: NodeState; current: boolean; label: string; onOpen: () => void }) {
+  const locked = state === 'locked';
+  const done = state === 'done';
+  const box = 150;
+  const size = 40;
+  return (
+    <Pressable onPress={onOpen} accessibilityRole="button" accessibilityLabel={label} style={({ pressed }) => ({ position: 'absolute', left: x - box / 2, top: y - (size + 12) / 2, width: box, alignItems: 'center', opacity: pressed ? 0.8 : 1 })}>
+      <View style={{ width: size + 12, height: size + 12, borderRadius: (size + 12) / 2, alignItems: 'center', justifyContent: 'center', borderWidth: current ? 3 : 0, borderColor: 'rgba(246,195,67,0.6)' }}>
+        <View style={{ width: size, height: size, borderRadius: size / 2, borderWidth: 3, alignItems: 'center', justifyContent: 'center', borderColor: locked ? '#5b6478' : done ? '#ffe08a' : '#cfe3ff', backgroundColor: locked ? '#4a5266' : done ? '#e2ac34' : '#ffffff' }}>
+          <Icon as={Repeat2} size={18} color={locked ? 'rgba(255,255,255,0.6)' : done ? '#3a2600' : NIGHT} strokeWidth={2.2} />
+        </View>
+        {state !== 'open' && (
+          <View style={{ position: 'absolute', right: -2, top: -2, width: 20, height: 20, borderRadius: 10, alignItems: 'center', justifyContent: 'center', borderWidth: 2, borderColor: NIGHT, backgroundColor: done ? '#22c55e' : '#4b5468' }}>
+            <Icon as={done ? Check : Lock} size={done ? 11 : 9} color="#ffffff" strokeWidth={done ? 3 : 2} />
+          </View>
+        )}
+      </View>
+      <View style={{ marginTop: 4, maxWidth: box, borderRadius: 9, borderWidth: 1, borderColor: locked ? 'rgba(255,255,255,0.1)' : 'rgba(255,255,255,0.15)', backgroundColor: locked ? 'rgba(11, 20, 38, 0.7)' : 'rgba(11, 20, 38, 0.92)', paddingHorizontal: 10, paddingVertical: 4 }}>
+        <Text allowFontScaling={false} numberOfLines={1} style={{ textAlign: 'center', fontFamily: fonts.bold, fontSize: 12, lineHeight: 16, color: locked ? 'rgba(255,255,255,0.6)' : '#ffffff' }}>
+          {title}
+        </Text>
+        <Text allowFontScaling={false} numberOfLines={1} style={{ textAlign: 'center', fontFamily: fonts.medium, fontSize: 11, lineHeight: 14, color: locked ? 'rgba(255,255,255,0.4)' : 'rgba(255,255,255,0.7)' }}>
           {detail}
         </Text>
       </View>

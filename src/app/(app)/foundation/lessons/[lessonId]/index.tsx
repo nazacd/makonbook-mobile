@@ -12,7 +12,7 @@ import { Goals, Intro, LessonHead, Section, Vocabulary } from '@/components/less
 import { Skeleton } from '@/components/States';
 import { Text } from '@/components/Text';
 import { useColors } from '@/design/colors';
-import { useFoundationLesson, useFoundationMap, type LessonDetail, type FoundationMap } from '@/lib/api/foundation';
+import { lessonsById, useFoundationLesson, useFoundationMap, type LessonDetail, type FoundationMap } from '@/lib/api/foundation';
 
 // A Foundation lesson's hub (the web's FoundationLesson, its Start part): the
 // lesson's head (its number, title, unit and stop, minutes), whether it is
@@ -35,7 +35,7 @@ export default function FoundationLessonHub() {
         {d ? (
           <Hub d={d} map={map.data} asked={step} />
         ) : lesson.isError ? (
-          <LessonError err={lesson.error} onRetry={() => void lesson.refetch()} />
+          <LessonError err={lesson.error} onRetry={() => void lesson.refetch()} lock={lessonsById(map.data).get(lessonId)?.lock} />
         ) : (
           <>
             <Skeleton height={150} radius={16} />

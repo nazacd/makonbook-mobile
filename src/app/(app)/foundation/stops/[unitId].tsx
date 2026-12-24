@@ -1,10 +1,10 @@
 import { router, Stack, useLocalSearchParams } from 'expo-router';
-import { CalendarClock, Check, ChevronRight, Clock, Lock, MapPin, PlayCircle, Users } from 'lucide-react-native';
+import { CalendarClock, Check, ChevronRight, Clock, Lock, MapPin, PlayCircle, Repeat2, Users } from 'lucide-react-native';
 import { ScrollView, View } from 'react-native';
 
 import { Card } from '@/components/Card';
 import { Chip } from '@/components/Chip';
-import { checkpointDetail, showLock, TestRow, testDetail, testsAfter, unitState } from '@/components/foundation/route';
+import { checkpointDetail, lockWord, NOT_STARTED, showLock, STOP_NOT_STARTED, TestRow, testDetail, testsAfter, unitState } from '@/components/foundation/route';
 import { Icon } from '@/components/Icon';
 import { Notice } from '@/components/Notice';
 import { ProgressBar } from '@/components/Progress';
@@ -13,12 +13,13 @@ import { ErrorState, Skeleton } from '@/components/States';
 import { Text } from '@/components/Text';
 import { useColors } from '@/design/colors';
 import { describeError } from '@/lib/api/errors';
-import { isAbsent, lessonsById, plainText, useFoundationMap, type FoundationLessonEntry } from '@/lib/api/foundation';
+import { extraStopsOf, isAbsent, lessonsById, plainText, useFoundationMap, type ExtraStopEntry, type FoundationLessonEntry } from '@/lib/api/foundation';
 import { dueLong } from '@/lib/assignments/format';
 
 // A stop of the Foundation course (the web's FoundationStop), laid out like a
 // roadmap's stop (roadmap/[id]/unit/[unitId]): its university, its lessons
-// (done, open or locked, with the level check and the homework), then its
+// (done, open or locked, with the level check and the homework), each
+// followed by the group's extra stops after it (spec 42.5), then its
 // checkpoint and, after a month's last stop, the month test. Teachers see
 // every lesson open and no progress; on the phone a lesson opens for them
 // as for a student would (the teacher's view is the web's).
@@ -118,7 +119,12 @@ function Stop({ c, unitId }: { c: NonNullable<ReturnType<typeof useFoundationMap
       )}
 
       {unit.lessons.map((l) => (
-        <LessonCard key={l.id} lesson={l} teacher={teacher} classHere={c.group_lesson === l.number} />
+        <View key={l.id} style={{ gap: 8 }}>
+          <LessonCard lesson={l} teacher={teacher} classHere={c.group_lesson === l.number && !extraStopsOf(l).some((x) => x.group_state === 'learning')} />
+          {extraStopsOf(l).map((x) => (
+            <ExtraStopCard key={x.id} stop={x} />
+          ))}
+        </View>
       ))}
       <TestRow kind="checkpoint" place={unit.id} title="Stop checkpoint" detail={checkpointDetail(unit)} progress={unit.checkpoint.progress} after={lastLesson?.number} />
       {testsAfter(c, unit).map((t) => (
@@ -134,10 +140,10 @@ function LessonCard({ lesson: l, teacher, classHere }: { lesson: FoundationLesso
   const done = l.state === 'done';
   const p = l.progress;
   const started = !!p && (p.level_check.best != null || p.homework_core.final > 0);
-  const state = teacher ? null : done ? 'Done' : locked ? (l.lock === 'enrolled_only' ? 'For SATMAKON students' : 'Locked') : started ? 'In progress' : 'Open';
-  const lockWord = l.lock === 'enrolled_only' ? 'For SATMAKON students' : 'Locked until the lesson before is done';
-  const open = () => (locked ? showLock(l.lock === 'enrolled_only' ? 'enrolled_only' : 'previous_lesson') : router.push({ pathname: '/foundation/lessons/[lessonId]', params: { lessonId: l.id } }));
-  const label = `Lesson ${l.number}: ${plainText(l.title)}. ${locked ? lockWord : (state ?? 'Open')}. ${l.minutes} minutes.${p ? ` Level check ${p.level_check.passed ? 'passed' : 'not passed'}. Homework ${p.homework_core.final} of ${p.homework_core.total}.` : ''}${classHere ? ' Your class is here.' : ''}`;
+  const state = teacher ? null : done ? 'Done' : locked ? lockWord(l.lock) : started ? 'In progress' : 'Open';
+  const lockLine = l.lock === 'enrolled_only' ? 'For SATMAKON students' : l.lock === 'not_started' ? NOT_STARTED : 'Locked until the lesson before is done';
+  const open = () => (locked ? showLock(l.lock) : router.push({ pathname: '/foundation/lessons/[lessonId]', params: { lessonId: l.id } }));
+  const label = `Lesson ${l.number}: ${plainText(l.title)}. ${locked ? lockLine : (state ?? 'Open')}. ${l.minutes} minutes.${p ? ` Level check ${p.level_check.passed ? 'passed' : 'not passed'}. Homework ${p.homework_core.final} of ${p.homework_core.total}.` : ''}${classHere ? ' Your class is here.' : ''}`;
   return (
     <Card onPress={open} accessibilityLabel={label}>
       <View style={{ opacity: locked ? 0.65 : 1 }}>
@@ -191,6 +197,42 @@ function LessonCard({ lesson: l, teacher, classHere }: { lesson: FoundationLesso
         )}
       </View>
     </Card>
+  );
+}
+
+/** An extra stop after its lesson: smaller, indented, in the revision colour; it opens its page (or says why not). */
+function ExtraStopCard({ stop: x }: { stop: ExtraStopEntry }) {
+  const colors = useColors();
+  const locked = x.state === 'locked';
+  const done = x.state === 'done';
+  const here = x.group_state === 'learning';
+  const state = done ? 'Done' : locked ? lockWord(x.lock) : 'Open';
+  const lc = x.progress?.level_check;
+  const open = () => (locked ? showLock(x.lock, true) : router.push({ pathname: '/foundation/extra-stops/[stopId]', params: { stopId: x.id } }));
+  return (
+    <View style={{ marginLeft: 20 }}>
+      <Card onPress={open} padding={12} accessibilityLabel={`${x.title}. ${locked && x.lock === 'not_started' ? STOP_NOT_STARTED : state}.${lc?.best != null ? ` New level check best ${lc.best}%.` : ''}${here ? ' Your class is here.' : ''}`}>
+        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12, opacity: locked ? 0.65 : 1 }}>
+          <View style={{ width: 28, height: 28, borderRadius: 14, alignItems: 'center', justifyContent: 'center', backgroundColor: done ? colors.fillGood : locked ? colors.lineStrong : colors.watchTint }}>
+            <Icon as={done ? Check : locked ? Lock : Repeat2} size={14} color={done ? '#ffffff' : locked ? colors.ink2 : colors.watch} strokeWidth={done ? 3 : 2} />
+          </View>
+          <View style={{ flex: 1, gap: 2 }}>
+            <Text variant="micro" style={{ color: colors.ink3 }}>
+              Extra stop
+            </Text>
+            <Text variant="subhead" weight="bold" style={{ color: locked ? colors.ink2 : colors.ink }}>
+              {x.title}
+            </Text>
+            <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 6, marginTop: 4 }}>
+              {here && <Chip icon={Users} tone="info" label="Your class" />}
+              <Chip label={state} tone={done ? 'good' : locked ? 'neutral' : 'watch'} />
+              {lc?.best != null && !done && <Chip label={`Best ${lc.best}%`} tone="neutral" />}
+            </View>
+          </View>
+          {!locked && <Icon as={ChevronRight} size={18} color={colors.ink3} />}
+        </View>
+      </Card>
+    </View>
   );
 }
 

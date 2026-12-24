@@ -19,7 +19,7 @@ import { FixedTextScale, Text } from '@/components/Text';
 import { useColors } from '@/design/colors';
 import * as haptics from '@/design/haptics';
 import { ApiError } from '@/lib/api/client';
-import { attemptKey, KIND_NAME, lessonsById, useAttemptCalls, useStartAttempt, type Attempt, type AttemptItem, type FoundationMap, type ItemState } from '@/lib/api/foundation';
+import { attemptKey, isLevelCheck, isStopKind, KIND_NAME, lessonsById, plainText, stopOnMap, useAttemptCalls, useStartAttempt, type Attempt, type AttemptItem, type FoundationMap, type ItemState, type PracticeKind } from '@/lib/api/foundation';
 import { dueLong } from '@/lib/assignments/format';
 import { confirm } from '@/lib/confirm';
 
@@ -39,7 +39,7 @@ import { openAttempt } from './route';
 // typed stays, nothing is used up. It needs the connection.
 
 /** Where an attempt belongs: its title, a line under it, and where leaving goes. */
-export function placeOf(a: Attempt, map: FoundationMap | undefined): { title: string; sub: string; back: Href; backLabel: string } {
+export function placeOf(a: Attempt, map: FoundationMap | undefined): { title: string; sub: string; back: Href; backLabel: string; /** The lesson whose steps a wrong level check answer links to. */ lessonId?: string } {
   if (a.kind === 'checkpoint') {
     const u = map?.units.find((x) => x.id === a.place);
     return { title: u ? `Stop ${u.number} checkpoint` : 'Stop checkpoint', sub: u?.stop.university ?? '', back: u ? { pathname: '/foundation/stops/[unitId]', params: { unitId: u.id } } : '/foundation', backLabel: u ? 'Back to the stop' : 'Back to the course' };
@@ -48,8 +48,13 @@ export function placeOf(a: Attempt, map: FoundationMap | undefined): { title: st
     const t = map?.tests.find((x) => x.id === a.place);
     return { title: t ? `Month ${t.month} test` : 'Month test', sub: 'Practice only: it doesn’t count for your grades.', back: '/foundation', backLabel: 'Back to the course' };
   }
+  if (isStopKind(a.kind)) {
+    // An extra stop's part: its place is the stop; its lesson (for "Back to step") comes from the map.
+    const at = stopOnMap(map, a.place);
+    return { title: KIND_NAME[a.kind], sub: at ? at.stop.title : 'Extra stop', back: { pathname: '/foundation/extra-stops/[stopId]', params: { stopId: a.place } }, backLabel: 'Back to the extra stop', lessonId: at?.lesson.id };
+  }
   const l = lessonsById(map).get(a.place);
-  return { title: l ? `${KIND_NAME[a.kind]}, lesson ${l.number}` : KIND_NAME[a.kind], sub: l?.title.replace(/\\\(|\\\)/g, '') ?? '', back: { pathname: '/foundation/lessons/[lessonId]/[part]', params: { lessonId: a.place, part: 'practice' } }, backLabel: 'Back to the lesson' };
+  return { title: l ? `${KIND_NAME[a.kind]}, lesson ${l.number}` : KIND_NAME[a.kind], sub: l ? plainText(l.title) : '', back: { pathname: '/foundation/lessons/[lessonId]/[part]', params: { lessonId: a.place, part: 'practice' } }, backLabel: 'Back to the lesson', lessonId: a.place };
 }
 
 export type Where = ReturnType<typeof placeOf>;
@@ -290,7 +295,7 @@ function OwnPace({ a, where }: { a: Attempt; where: Where }) {
           </>
         ) : (
           <>
-            <AnswerInput parts={fields} form={it.form} value={draft} onChange={(v) => setDrafts((d) => ({ ...d, [it.id]: v }))} onEnter={check} disabled={busy} name={`Your answer to exercise ${i + 1}`} paper />
+            <AnswerInput parts={fields} form={it.form} choices={it.choices} value={draft} onChange={(v) => setDrafts((d) => ({ ...d, [it.id]: v }))} onEnter={check} disabled={busy} name={`Your answer to exercise ${i + 1}`} paper />
             <Text variant="footnote" style={{ color: colors.ink3 }}>
               {s.tries_left === 1 ? 'One try left.' : `${s.tries_left} tries.`} An answer in the wrong form, or one we can’t read, doesn’t use a try.
             </Text>
@@ -584,7 +589,7 @@ function TestRun({ a, where }: { a: Attempt; where: Where }) {
         )}
         {i === 0 && !timeUp && (
           <Text variant="subhead" style={{ color: colors.ink2 }}>
-            {a.kind === 'level_check' ? `Answer every exercise, then hand it in. It is marked when you hand it in. You need ${a.pass_percent ?? 80}% to pass.` : `${a.time_limit_minutes ? `${a.time_limit_minutes} minutes. ` : ''}Answer every exercise, then hand it in. It is practice: it doesn’t count for your grades.`}
+            {isLevelCheck(a.kind) ? `Answer every exercise, then hand it in. It is marked when you hand it in. You need ${a.pass_percent ?? 80}% to pass.` : `${a.time_limit_minutes ? `${a.time_limit_minutes} minutes. ` : ''}Answer every exercise, then hand it in. It is practice: it doesn’t count for your grades.`}
           </Text>
         )}
         <Exercise key={it.id} a={a} x={x} n={i + 1}>
@@ -593,7 +598,7 @@ function TestRun({ a, where }: { a: Attempt; where: Where }) {
               This one is done on paper. It doesn’t count in the score.
             </Text>
           ) : (
-            <AnswerInput parts={fieldsOf(it)} form={it.form} value={drafts[it.id] ?? blankParts(it)} onChange={(v) => change(it.id, v)} onEnter={() => (isLast ? askHandIn() : go(i + 1))} name={`Your answer to exercise ${i + 1}`} paper />
+            <AnswerInput parts={fieldsOf(it)} form={it.form} choices={it.choices} value={drafts[it.id] ?? blankParts(it)} onChange={(v) => change(it.id, v)} onEnter={() => (isLast ? askHandIn() : go(i + 1))} name={`Your answer to exercise ${i + 1}`} paper />
           )}
           <Text variant="caption" weight="medium" accessibilityLiveRegion="polite" style={{ color: saved === 'failed' ? colors.watch : colors.ink3 }}>
             {savedWord}
@@ -611,10 +616,12 @@ function Results({ a, where }: { a: Attempt; where: Where }) {
   const colors = useColors();
   const start = useStartAttempt();
   const r = a.result;
-  const level = a.kind === 'level_check';
+  const level = isLevelCheck(a.kind);
+  // An extra stop's new level check is taken again as it is (the same exercises); "more practice" is the lesson's own.
+  const stop = a.kind === 'stop_level_check';
   const passed = r?.passed ?? false;
   const wrong = a.items.filter((x) => !isSelfItem(x.item) && x.state.result !== 'right');
-  const again = (kind: 'level_check' | 'extra_practice') => start.mutate({ kind, place: a.place }, { onSuccess: (n) => openAttempt(n.id, true) });
+  const again = (kind: PracticeKind) => start.mutate({ kind, place: a.place }, { onSuccess: (n) => openAttempt(n.id, true) });
   const startError = start.error instanceof ApiError && start.error.code === 'no_extra_practice' ? 'There are no more exercises like these right now. Go back to the steps you missed, then try the level check again.' : start.error ? checkError(start.error) : null;
   return (
     <Page where={where}>
@@ -653,8 +660,8 @@ function Results({ a, where }: { a: Attempt; where: Where }) {
           </View>
         )}
         <View style={{ gap: 8 }}>
-          {level && !passed && wrong.length > 0 && <Button label="More practice" icon={Dumbbell} onPress={() => again('extra_practice')} loading={start.isPending && start.variables?.kind === 'extra_practice'} disabled={start.isPending} />}
-          {level && <Button label="Try the level check again" icon={RotateCcw} variant="secondary" onPress={() => again('level_check')} loading={start.isPending && start.variables?.kind === 'level_check'} disabled={start.isPending} />}
+          {level && !stop && !passed && wrong.length > 0 && <Button label="More practice" icon={Dumbbell} onPress={() => again('extra_practice')} loading={start.isPending && start.variables?.kind === 'extra_practice'} disabled={start.isPending} />}
+          {level && <Button label="Try the level check again" icon={RotateCcw} variant="secondary" onPress={() => again(a.kind)} loading={start.isPending && start.variables?.kind === a.kind} disabled={start.isPending} />}
           <Button label={where.backLabel} variant={level && !passed ? 'plain' : 'primary'} onPress={() => leave(where)} />
         </View>
         {startError && (
@@ -666,18 +673,18 @@ function Results({ a, where }: { a: Attempt; where: Where }) {
         )}
         {level && !passed && wrong.length > 0 && (
           <Text variant="footnote" style={{ color: colors.ink2 }}>
-            Each wrong answer below links to the step that teaches it. A new try of the level check has new exercises of the same kind.
+            {stop ? 'Each wrong answer below links to the step that teaches it. A new try has the same exercises.' : 'Each wrong answer below links to the step that teaches it. A new try of the level check has new exercises of the same kind.'}
           </Text>
         )}
       </View>
       {a.items.map((x, k) => (
-        <ResultItem key={x.item.id} a={a} x={x} n={k + 1} />
+        <ResultItem key={x.item.id} a={a} x={x} n={k + 1} lessonId={where.lessonId} />
       ))}
     </Page>
   );
 }
 
-function ResultItem({ a, x, n }: { a: Attempt; x: AttemptItem; n: number }) {
+function ResultItem({ a, x, n, lessonId }: { a: Attempt; x: AttemptItem; n: number; lessonId?: string }) {
   const colors = useColors();
   const s = x.state;
   const self = isSelfItem(x.item);
@@ -693,12 +700,12 @@ function ResultItem({ a, x, n }: { a: Attempt; x: AttemptItem; n: number }) {
           </Text>
         </View>
         {self ? <Chip label="On paper, not counted" /> : <Chip tone={pill.tone} icon={icon} label={pill.text} />}
-        {a.kind === 'level_check' && s.result !== 'right' && !self && x.item.step != null && (
+        {isLevelCheck(a.kind) && lessonId && s.result !== 'right' && !self && x.item.step != null && (
           <Pressable
             onPress={() => {
               // Out of the full-screen result first, then to the step.
               if (router.canGoBack()) router.back();
-              router.push({ pathname: '/foundation/lessons/[lessonId]/[part]', params: { lessonId: a.place, part: String(x.item.step) } });
+              router.push({ pathname: '/foundation/lessons/[lessonId]/[part]', params: { lessonId, part: String(x.item.step) } });
             }}
             accessibilityRole="link"
             accessibilityLabel={`Back to step ${x.item.step}`}

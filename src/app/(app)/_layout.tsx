@@ -87,6 +87,7 @@ export default function SignedInLayout() {
           <Stack.Screen name="foundation/stops/[unitId]" options={{ ...headerOptions, title: 'Foundation Math' }} />
           <Stack.Screen name="foundation/lessons/[lessonId]/index" options={{ ...headerOptions, title: 'Lesson' }} />
           <Stack.Screen name="foundation/lessons/[lessonId]/[part]" options={{ ...headerOptions, title: 'Lesson' }} />
+          <Stack.Screen name="foundation/extra-stops/[stopId]" options={{ ...headerOptions, title: 'Extra stop' }} />
           <Stack.Screen name="foundation/attempts/[id]" options={{ presentation: 'fullScreenModal', animation: 'slide_from_bottom' }} />
           <Stack.Screen name="onboarding" options={{ presentation: 'fullScreenModal', animation: 'slide_from_bottom' }} />
           <Stack.Screen name="bank/index" options={{ ...headerOptions, title: 'Question bank' }} />
