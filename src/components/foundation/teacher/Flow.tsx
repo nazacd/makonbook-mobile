@@ -44,10 +44,10 @@ import { LessonSheet } from './LessonSheet';
 export const placeName = (p: Pick<FlowPlace, 'kind' | 'lesson' | 'extra_stop'>) => (p.kind === 'extra_stop' ? `extra stop${p.extra_stop != null ? ` ${p.extra_stop}` : ''} after lesson ${p.lesson}` : `lesson ${p.lesson}`);
 const cap = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
 
-/** Where the group is: the place learning, else the next to start, else (all done) the last. */
+/** Where the group is: the server's `at` (the place learning, else the next to start, else the last); worked out the same way for an older API. */
 export function currentPlace(flow: Flow): FlowPlace | null {
-  const byId = (id: string | null) => (id ? (flow.places.find((p) => p.id === id) ?? null) : null);
-  return byId(flow.current) ?? byId(flow.next.start) ?? flow.places.find((p) => p.state !== 'done') ?? flow.places[flow.places.length - 1] ?? null;
+  const byId = (id: string | null | undefined) => (id ? (flow.places.find((p) => p.id === id) ?? null) : null);
+  return byId(flow.at?.id) ?? byId(flow.current) ?? byId(flow.next.start) ?? flow.places.find((p) => p.state !== 'done') ?? flow.places[flow.places.length - 1] ?? null;
 }
 
 const STATE: Record<FlowPlace['state'], { text: string; tone: ChipTone }> = {
@@ -385,6 +385,7 @@ export function FlowLog({ flow }: { flow: Flow }) {
                   By a manager: {a.by_admin}
                 </Text>
               )}
+              {/* An undone jump leaves the review (the API clears needs_review; an older one didn't). */}
               {a.needs_review && !a.undone_at && (
                 <View style={{ flexDirection: 'row' }}>
                   <Chip label={a.reviewed_at ? `Reviewed${a.reviewed_by ? ` by ${a.reviewed_by}` : ''}` : 'Waiting for a manager’s review'} tone={a.reviewed_at ? 'good' : 'watch'} />

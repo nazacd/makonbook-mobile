@@ -50,7 +50,8 @@ export function LessonSheet({ groupId, flow, setup, onClose, onDone }: { groupId
   const colors = useColors();
   const insets = useSafeAreaInsets();
   const lessons = flow.places.filter((p) => p.kind === 'lesson');
-  const nowLesson = flow.places.find((p) => p.id === flow.current)?.lesson_id ?? flow.setup?.suggested ?? lessons[0]?.id ?? null;
+  // Where the group is now: the server's `at` (`setup.suggested` is only the setup's guess).
+  const nowLesson = flow.at?.lesson_id ?? flow.places.find((p) => p.id === flow.current)?.lesson_id ?? lessons[0]?.id ?? null;
   const [picked, setPicked] = useState<string | null>(setup ? (flow.setup?.suggested ?? nowLesson) : nowLesson);
   const [reason, setReason] = useState('');
   const preview = useLessonPreview(groupId, picked);
@@ -161,7 +162,7 @@ function Effects({ p, flow, same }: { p: LessonChange; flow: Flow; same: boolean
   const reopened = p.reopened.map((id) => byId.get(id)).filter((x): x is FlowPlace => !!x && x.id !== p.lesson);
   const lines: string[] = [];
   if (outLessons.length || outStops)
-    lines.push(`${outLessons.length ? lessonRange(outLessons).replace(/^l/, 'L') : ''}${outLessons.length && outStops ? ` and ${outStops} extra ${outStops === 1 ? 'stop' : 'stops'}` : outStops ? `${outStops} extra ${outStops === 1 ? 'stop' : 'stops'}` : ''} will count as taught before the app. Students can still read and practise them, and owe nothing there.`);
+    lines.push(`${outLessons.length ? lessonRange(outLessons).replace(/^l/, 'L') : ''}${outLessons.length && outStops ? ` and ${outStops} extra ${outStops === 1 ? 'stop' : 'stops'}` : outStops ? `${outStops} extra ${outStops === 1 ? 'stop' : 'stops'}` : ''} will count as taught before the app. Students can still read and practise ${outLessons.length + outStops === 1 ? 'it' : 'them'}, and owe nothing there.`);
   if (reopened.length) lines.push(`${listOf(reopened.map(placeShort)).replace(/^\w/, (c) => c.toUpperCase())} ${reopened.length === 1 ? 'goes' : 'go'} back to not started. Students keep the work they did.${p.extra_stops.length ? ' Extra stops keep their exercises.' : ''}`);
   lines.push(`Lesson ${p.number} becomes the lesson the group is learning.`);
   lines.push(`${p.students} ${p.students === 1 ? 'student gets' : 'students get'} a notification: “Your group is at lesson ${p.number}”.`);
