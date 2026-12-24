@@ -14,7 +14,7 @@ import { Summary, summaryJobs } from '@/components/lesson/Parts';
 import { Skeleton } from '@/components/States';
 import { Text } from '@/components/Text';
 import { useColors, useScheme } from '@/design/colors';
-import { useFoundationLesson, useFoundationMap, type LessonDetail } from '@/lib/api/foundation';
+import { lessonsById, useFoundationLesson, useFoundationMap, type LessonDetail } from '@/lib/api/foundation';
 import { isConverted, prewarm, texStats, type TexJob } from '@/lib/tex/engine';
 
 // A part of a Foundation lesson, one a screen (the web's FoundationLesson
@@ -33,6 +33,7 @@ export default function FoundationLessonPart() {
   const colors = useColors();
   const { lessonId, part } = useLocalSearchParams<{ lessonId: string; part: string }>();
   const lesson = useFoundationLesson(lessonId);
+  const map = useFoundationMap();
   const d = lesson.data;
   return (
     <View style={{ flex: 1, backgroundColor: colors.bg }}>
@@ -43,7 +44,7 @@ export default function FoundationLessonPart() {
         </LessonProvider>
       ) : lesson.isError ? (
         <View style={{ padding: 16 }}>
-          <LessonError err={lesson.error} onRetry={() => void lesson.refetch()} />
+          <LessonError err={lesson.error} onRetry={() => void lesson.refetch()} lock={lessonsById(map.data).get(lessonId)?.lock} />
         </View>
       ) : (
         <View style={{ padding: 16, gap: 14 }}>
@@ -89,7 +90,7 @@ function Reader({ d, part }: { d: LessonDetail; part: Part }) {
           </>
         ) : (
           <>
-            <LessonPractice d={d} />
+            <LessonPractice d={d} taughtOutside={!!lessonsById(map.data).get(d.lesson.id)?.taught_outside} />
             <NextLesson d={d} map={map.data} />
           </>
         )}

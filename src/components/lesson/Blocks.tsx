@@ -466,7 +466,7 @@ function TryAnswer({ lessonId, it }: { lessonId: string; it: FoundationItem }) {
   };
   return (
     <View style={{ gap: 10, borderRadius: 12, borderWidth: 1, borderColor: colors.line, backgroundColor: colors.surface, paddingHorizontal: 12, paddingVertical: 12 }}>
-      <AnswerInput parts={fields} form={it.form} value={parts} onChange={setParts} onEnter={() => void check()} name={`Your answer to exercise ${it.number}`} />
+      <AnswerInput parts={fields} form={it.form} choices={it.choices} value={parts} onChange={setParts} onEnter={() => void check()} name={`Your answer to exercise ${it.number}`} />
       <View style={{ flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: 12 }}>
         <Button label="Check" icon={Check} onPress={() => void check()} loading={checking} disabled={!filled(parts)} />
         {!filled(parts) && (

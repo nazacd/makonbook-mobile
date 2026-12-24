@@ -2,12 +2,14 @@
 // the two in step), bottom to top: the start (ground), then each country's
 // places zig-zagging up, a border wall into the next country, and the goal at
 // the very top. Everything is in dp from the top of the canvas, for a canvas
-// `width` wide. A place is a stop (a university, a unit of the course) or a
+// `width` wide. A place is a stop (a university, a unit of the course), a
 // test on the path between two stops (the Foundation course's month tests),
-// which sits in the middle.
+// which sits in the middle, or an extra stop (a group's revision stop after a
+// lesson, spec 42.5): a small node just after its stop, off to the side.
 
 export const STOP_GAP = 190; // between two stops
 export const TEST_GAP = 150; // a test's share of the path
+export const EXTRA_GAP = 112; // an extra stop's share
 export const GROUND = 150; // the start, at the bottom
 export const WALL = 170; // a border into the next country
 export const GOAL = 230; // the goal, at the top
@@ -15,11 +17,12 @@ export const GOAL = 230; // the goal, at the top
 /** Each country's own night colour. */
 export const REGION_COLORS = ['#132a4a', '#24205c', '#3b1838', '#0f3b3d', '#2e2a12', '#1f3420'];
 
-/** What a country holds, in order: its stops, and any test after one of them. */
-export type MapNode<T> = { key: string; kind: 'stop' | 'test'; item: T };
+/** What a country holds, in order: its stops, and any extra stop or test after one of them. */
+export type NodeKind = 'stop' | 'test' | 'extra';
+export type MapNode<T> = { key: string; kind: NodeKind; item: T };
 export type MapCountry<T> = { name: string; code: string | null; locked: boolean; nodes: MapNode<T>[] };
 
-/** A place on the canvas: `index` counts the stops (a test has the index of the stop before it), `seq` every place. */
+/** A place on the canvas: `index` counts the stops (a test or an extra stop has the index of the stop before it), `seq` every place. */
 export type Place<T> = MapNode<T> & { index: number; seq: number; country: number; x: number; y: number };
 export type Region = { country: number; name: string; code: string | null; top: number; bottom: number; locked: boolean };
 
@@ -42,7 +45,7 @@ export function initials(name: string): string {
     .slice(0, 4);
 }
 
-const gap = (n: { kind: 'stop' | 'test' }) => (n.kind === 'test' ? TEST_GAP : STOP_GAP);
+const gap = (n: { kind: NodeKind }) => (n.kind === 'test' ? TEST_GAP : n.kind === 'extra' ? EXTRA_GAP : STOP_GAP);
 
 export function layout<T>(countries: MapCountry<T>[], width: number) {
   // A stop's x zig-zags: centre, right, centre, left… narrower on a phone, so the labels fit. A test sits in the middle.
@@ -64,7 +67,9 @@ export function layout<T>(countries: MapCountry<T>[], width: number) {
     for (const n of c.nodes) {
       if (n.kind === 'stop') stop++;
       const index = Math.max(0, stop);
-      places.push({ ...n, index, seq: places.length, country: ci, x: n.kind === 'test' ? width / 2 : xAt(index), y: y - gap(n) / 2 });
+      // An extra stop leans from its stop towards the middle (from the middle, to the right), so the path bends through it.
+      const x = n.kind === 'test' ? width / 2 : n.kind === 'extra' ? (xAt(index) + (xAt(index) === width / 2 ? xAt(index + 1) : width / 2)) / 2 : xAt(index);
+      places.push({ ...n, index, seq: places.length, country: ci, x, y: y - gap(n) / 2 });
       y -= gap(n);
     }
     bottom = top;

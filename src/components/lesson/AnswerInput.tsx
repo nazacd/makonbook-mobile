@@ -9,7 +9,7 @@ import { fonts } from '@/design/typography';
 import { ApiError } from '@/lib/api/client';
 import { previewAnswer, type AnswerForm, type FoundationItem, type InputKind, type InputPart, type MarkPart, type MarkResult } from '@/lib/api/foundation';
 
-import { Tex } from './Math';
+import { Rich, Tex } from './Math';
 
 // The answer field of the Foundation course (the web's
 // components/lesson/AnswerInput.tsx; the curriculum's docs/marking.md,
@@ -19,8 +19,9 @@ import { Tex } from './Math';
 // "All real numbers" or "Infinitely many" as buttons, a short help line, and
 // a live preview under each field of how the server reads it. The phone
 // never marks: Check goes to the server. A sign is chosen from three buttons,
-// yes or no from two; a `self` part has no field at all (the student compares
-// with the answer and says whether they got it).
+// yes or no from two, a multiple choice (`mcq`) answer from its choices; a
+// `grid_in` is one number; a `self` part has no field at all (the student
+// compares with the answer and says whether they got it).
 //
 // The phone's own keyboard stays up while the maths keys are pressed (they
 // put their text where the caret is and keep the field focused); it has no
@@ -61,7 +62,8 @@ const K = {
   minus: { label: '−', text: '-', name: 'Minus' },
 } satisfies Record<string, Key>;
 
-const KEYS: Record<Exclude<InputKind, 'sign' | 'yesno' | 'self'>, Key[]> = {
+const KEYS: Record<Exclude<InputKind, 'sign' | 'yesno' | 'self' | 'mcq'>, Key[]> = {
+  grid_in: [K.minus, K.frac],
   number: [K.minus, K.frac, K.root, K.pow, K.open, K.close],
   expression: [K.pow, K.root, K.frac, K.open, K.close, K.minus],
   solutions: [K.semi, K.pm, K.root, K.frac, K.pow, K.open, K.close, K.eq],
@@ -92,6 +94,8 @@ const KIND_HELP: Record<InputKind, string> = {
   sign: 'Choose <, > or =.',
   yesno: 'Choose yes or no.',
   self: '',
+  mcq: 'Choose one answer.',
+  grid_in: 'One number, like 12, 3.5 or 7/2.',
 };
 
 const FORM_HELP: Partial<Record<AnswerForm, string>> = {
@@ -121,6 +125,7 @@ export function AnswerInput({
   name = 'Your answer',
   autoFocus = false,
   paper = false,
+  choices,
 }: {
   parts: InputPart[];
   form?: AnswerForm;
@@ -133,20 +138,24 @@ export function AnswerInput({
   autoFocus?: boolean;
   /** On a test screen's paper (its colours, a fixed text size). */
   paper?: boolean;
+  /** A multiple choice exercise's options (its `choices`). */
+  choices?: Choice[];
 }) {
   const set = (i: number, v: string) => onChange(parts.map((_, k) => (k === i ? v : (value[k] ?? ''))));
   return (
     <View style={{ gap: 14 }}>
       {parts.map((p, i) =>
         p.kind === 'self' ? null : (
-          <Field key={i} part={p} first={i === 0} form={form} value={value[i] ?? ''} onChange={(v) => set(i, v)} onEnter={onEnter} disabled={disabled} name={parts.length > 1 ? `${name}, ${p.label ?? `part ${i + 1}`}` : name} showLabel={parts.length > 1} autoFocus={autoFocus && i === 0} paper={paper} />
+          <Field key={i} part={p} choices={choices} first={i === 0} form={form} value={value[i] ?? ''} onChange={(v) => set(i, v)} onEnter={onEnter} disabled={disabled} name={parts.length > 1 ? `${name}, ${p.label ?? `part ${i + 1}`}` : name} showLabel={parts.length > 1} autoFocus={autoFocus && i === 0} paper={paper} />
         ),
       )}
     </View>
   );
 }
 
-function Field({ part, first, form, value, onChange, onEnter, disabled, name, showLabel, autoFocus, paper }: { part: InputPart; first: boolean; form?: AnswerForm; value: string; onChange: (v: string) => void; onEnter?: () => void; disabled: boolean; name: string; showLabel: boolean; autoFocus: boolean; paper: boolean }) {
+type Choice = NonNullable<FoundationItem['choices']>[number];
+
+function Field({ part, choices, first, form, value, onChange, onEnter, disabled, name, showLabel, autoFocus, paper }: { part: InputPart; choices?: Choice[]; first: boolean; form?: AnswerForm; value: string; onChange: (v: string) => void; onEnter?: () => void; disabled: boolean; name: string; showLabel: boolean; autoFocus: boolean; paper: boolean }) {
   const colors = useColors();
   const ref = useRef<TextInput>(null);
   const [focused, setFocused] = useState(false);
@@ -156,6 +165,40 @@ function Field({ part, first, form, value, onChange, onEnter, disabled, name, sh
   const help = helpOf(part.kind, form, first);
   const label = showLabel ? (part.label ?? 'Answer') : null;
   const scale = paper ? { allowFontScaling: false } : {};
+
+  if (part.kind === 'mcq') {
+    // One letter, chosen from the choices (each with its text); a second tap takes it back.
+    return (
+      <View style={{ gap: 6 }}>
+        <View accessibilityRole="radiogroup" accessibilityLabel={name} style={{ gap: 8 }}>
+          {(choices ?? []).map((c) => {
+            const on = value.trim().toUpperCase() === c.letter.toUpperCase();
+            return (
+              <Pressable
+                key={c.letter}
+                disabled={disabled}
+                onPress={() => onChange(on ? '' : c.letter)}
+                accessibilityRole="radio"
+                accessibilityState={{ checked: on, disabled }}
+                style={({ pressed }) => ({ minHeight: 48, flexDirection: 'row', alignItems: 'center', gap: 12, paddingHorizontal: 12, paddingVertical: 8, borderRadius: 12, borderWidth: on ? 2 : 1.5, borderColor: on ? colors.primary : colors.lineStrong, backgroundColor: on ? colors.accentTint : pressed ? colors.surface2 : colors.surface, opacity: disabled ? 0.6 : 1 })}>
+                <View style={{ width: 30, height: 30, borderRadius: 15, alignItems: 'center', justifyContent: 'center', backgroundColor: on ? colors.primary : colors.surface2 }}>
+                  <Text style={{ fontFamily: fonts.bold, fontSize: 15, color: on ? '#ffffff' : colors.ink }} {...scale}>
+                    {c.letter}
+                  </Text>
+                </View>
+                <View style={{ flex: 1 }}>
+                  <Rich text={c.text} color={colors.ink} />
+                </View>
+              </Pressable>
+            );
+          })}
+        </View>
+        <Text variant="footnote" style={{ color: colors.ink3 }} {...scale}>
+          {help}
+        </Text>
+      </View>
+    );
+  }
 
   if (part.kind === 'sign' || part.kind === 'yesno') {
     const options: [string, string][] =

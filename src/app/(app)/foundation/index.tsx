@@ -4,15 +4,15 @@ import { useMemo, useState } from 'react';
 import { View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
-import { checkState, showLock, TestRow, testDetail, testsAfter, unitLock, unitState } from '@/components/foundation/route';
+import { checkState, lockWord, showLock, TestRow, testDetail, testsAfter, unitLock, unitState } from '@/components/foundation/route';
 import { ModalSheet } from '@/components/ModalSheet';
-import { Journey, JourneyPending, MapChip, NIGHT, NodeBadge, StopNode, TestNode } from '@/components/roadmap/JourneyMap';
+import { ExtraNode, Journey, JourneyPending, MapChip, NIGHT, NodeBadge, StopNode, TestNode } from '@/components/roadmap/JourneyMap';
 import { Notice } from '@/components/Notice';
 import { Button } from '@/components/Button';
 import { Text } from '@/components/Text';
 import { useColors } from '@/design/colors';
 import { describeError } from '@/lib/api/errors';
-import { courseStanding, isAbsent, lessonsById, plainText, useFoundationMap, type FoundationMap as Course, type FoundationTest, type FoundationUnit } from '@/lib/api/foundation';
+import { courseStanding, extraStopsOf, isAbsent, lessonsById, plainText, useFoundationMap, type ExtraStopEntry, type FoundationLessonEntry, type FoundationMap as Course, type FoundationTest, type FoundationUnit } from '@/lib/api/foundation';
 import type { MapCountry } from '@/lib/roadmap/journey';
 
 // The Foundation Math course (the API's spec 41; the web's FoundationMap) on
@@ -20,11 +20,13 @@ import type { MapCountry } from '@/lib/roadmap/journey';
 // with their walls and gates, the 12 university stops on the dotted path, and
 // each month's test on the path after its last stop. A stop opens its page
 // (foundation/stops/[unitId]: its lessons and checkpoint); a stop a free
-// account can't enter says so. A lesson is done, open or locked:
-// `previous_lesson` until the lesson before is done or the class reaches it,
-// `enrolled_only` for a free account past its first lessons. Continue goes to
-// the next open lesson. Teachers see the same map without progress (they get
-// nothing more of the course on the phone).
+// account can't enter says so. A lesson is done, open or locked: for a group
+// student `not_started` until the teacher starts it (or marks the place
+// before it done), without a group `previous_lesson` until the lesson before
+// is done, `enrolled_only` for a free account past its first lessons. The
+// group's extra stops (spec 42.5) are small nodes right after their lesson's
+// stop. Continue goes to the next open lesson or extra stop. Teachers see the
+// same map without progress.
 
 export default function FoundationMapScreen() {
   const map = useFoundationMap();
@@ -44,8 +46,8 @@ function NotOpen() {
   );
 }
 
-/** A place on the map: a stop, or a month test after its stop. */
-type Item = { unit: FoundationUnit; test: FoundationTest | null };
+/** A place on the map: a stop, an extra stop after one of its lessons, or a month test after its stop. */
+type Item = { unit: FoundationUnit; test: FoundationTest | null; extra: { stop: ExtraStopEntry; lesson: FoundationLessonEntry } | null };
 
 function CourseJourney({ course }: { course: Course }) {
   const colors = useColors();
@@ -66,10 +68,11 @@ function CourseJourney({ course }: { course: Course }) {
         code: c.code,
         locked: list[0]?.lessons[0]?.lock === 'enrolled_only',
         nodes: list.flatMap((u) => [
-          { key: u.id, kind: 'stop' as const, item: { unit: u, test: null } },
+          { key: u.id, kind: 'stop' as const, item: { unit: u, test: null, extra: null } },
+          ...u.lessons.flatMap((l) => extraStopsOf(l).map((stop) => ({ key: `extra-${stop.id}`, kind: 'extra' as const, item: { unit: u, test: null, extra: { stop, lesson: l } } }))),
           ...testsAfter(course, u).map((t) => {
             placed.add(t.id);
-            return { key: `test-${t.id}`, kind: 'test' as const, item: { unit: u, test: t } };
+            return { key: `test-${t.id}`, kind: 'test' as const, item: { unit: u, test: t, extra: null } };
           }),
         ]),
       };
@@ -77,13 +80,15 @@ function CourseJourney({ course }: { course: Course }) {
     // A test whose lesson isn't on the route goes at the end.
     const last = out[out.length - 1];
     const lastUnit = course.units[course.units.length - 1];
-    if (last && lastUnit) for (const t of course.tests) if (!placed.has(t.id)) last.nodes.push({ key: `test-${t.id}`, kind: 'test', item: { unit: lastUnit, test: t } });
+    if (last && lastUnit) for (const t of course.tests) if (!placed.has(t.id)) last.nodes.push({ key: `test-${t.id}`, kind: 'test', item: { unit: lastUnit, test: t, extra: null } });
     return out;
   }, [course]);
 
-  const currentKey = st.next?.unit.id ?? null;
+  const currentKey = st.next ? (st.next.stop ? `extra-${st.next.stop.id}` : st.next.unit.id) : null;
   const lastDone = [...course.units].reverse().find((u) => unitState(u) === 'done') ?? null;
   const groupLesson = course.group_lesson != null ? [...lessons.values()].find((l) => l.number === course.group_lesson) : undefined;
+  // The class on one of its extra stops says so instead of the lesson.
+  const groupStop = [...lessons.values()].flatMap(extraStopsOf).find((x) => x.group_state === 'learning');
 
   const openStop = (u: FoundationUnit) => {
     const lock = unitLock(u);
@@ -92,9 +97,9 @@ function CourseJourney({ course }: { course: Course }) {
   };
 
   const chips =
-    groupLesson || course.free_lessons != null || teacher ? (
+    groupLesson || groupStop || course.free_lessons != null || teacher ? (
       <>
-        {groupLesson && <MapChip icon={Users} text={`Your class is on lesson ${groupLesson.number}: ${plainText(groupLesson.title)}`} />}
+        {groupStop ? <MapChip icon={Users} text={`Your class is on ${groupStop.title.replace(/^E/, 'e')}`} /> : groupLesson && <MapChip icon={Users} text={`Your class is on lesson ${groupLesson.number}: ${plainText(groupLesson.title)}`} />}
         {course.free_lessons != null && <MapChip icon={LockIcon} text={`Free: first ${course.free_lessons} lessons`} />}
         {teacher && <MapChip icon={Eye} text="Teacher’s view: every lesson is open" />}
       </>
@@ -113,7 +118,17 @@ function CourseJourney({ course }: { course: Course }) {
         complete={st.complete}
         goals={!teacher}
         next={
-          st.next
+          st.next?.stop
+            ? {
+                university: st.next.unit.stop.university,
+                logo: st.next.unit.stop.logo_url,
+                country: st.next.country,
+                title: st.next.stop.title,
+                subtitle: `A revision stop, ${st.next.unit.stop.university}`,
+                label: `Continue: ${st.next.stop.title}`,
+                onPress: () => router.push({ pathname: '/foundation/extra-stops/[stopId]', params: { stopId: st.next!.stop!.id } }),
+              }
+            : st.next
             ? {
                 university: st.next.unit.stop.university,
                 logo: st.next.unit.stop.logo_url,
@@ -126,7 +141,23 @@ function CourseJourney({ course }: { course: Course }) {
             : null
         }
         renderPlace={(p, current) => {
-          const { unit: u, test: t } = p.item;
+          const { unit: u, test: t, extra } = p.item;
+          if (extra) {
+            const x = extra.stop;
+            const detail = x.state === 'done' ? 'Done' : x.state === 'locked' ? (x.lock === 'not_started' ? 'Not started yet' : 'Locked') : x.group_state === 'learning' ? 'Your class is here' : 'Open';
+            return (
+              <ExtraNode
+                x={p.x}
+                y={p.y}
+                title={`Extra stop ${x.number}, lesson ${extra.lesson.number}`}
+                detail={detail}
+                state={x.state}
+                current={current}
+                label={`${x.title}. ${detail}`}
+                onOpen={() => (x.state === 'locked' ? showLock(x.lock, true) : router.push({ pathname: '/foundation/extra-stops/[stopId]', params: { stopId: x.id } }))}
+              />
+            );
+          }
           if (t) {
             const state = checkState(t.progress);
             const after = lessons.get(t.after_lesson)?.number;
@@ -147,7 +178,7 @@ function CourseJourney({ course }: { course: Course }) {
           const state = unitState(u);
           const done = u.lessons.filter((l) => l.state === 'done').length;
           const cp = u.checkpoint.progress;
-          const status = state === 'done' ? 'Done' : state === 'open' ? (teacher ? `${u.lessons.length} lessons` : `${done} of ${u.lessons.length} lessons done`) : unitLock(u) === 'enrolled_only' ? 'For SATMAKON students' : 'Locked';
+          const status = state === 'done' ? 'Done' : state === 'open' ? (teacher ? `${u.lessons.length} lessons` : `${done} of ${u.lessons.length} lessons done`) : lockWord(unitLock(u));
           const checkpoint = cp?.passed ? '. Checkpoint passed' : cp?.best != null ? `. Checkpoint best ${cp.best}%` : '';
           return (
             <StopNode

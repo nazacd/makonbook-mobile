@@ -4,6 +4,7 @@ import { useState } from 'react';
 import { ScrollView, View } from 'react-native';
 
 import { TeacherAssignmentRow } from '@/components/assignments/teacher';
+import { FlowLog, FlowPlaces, GroupFlowCard } from '@/components/foundation/teacher/Flow';
 import { Avatar } from '@/components/Avatar';
 import { Button } from '@/components/Button';
 import { Chip } from '@/components/Chip';
@@ -19,7 +20,7 @@ import { Text } from '@/components/Text';
 import { useColors } from '@/design/colors';
 import { useGroupRoadmap, useTeacherAssignments } from '@/lib/api/assignments';
 import { describeError } from '@/lib/api/errors';
-import { OLD_FOUNDATION_ID, useFoundationGroup, useFoundationMap, type GroupFoundation } from '@/lib/api/foundation';
+import { OLD_FOUNDATION_ID, useFoundationGroup, useFoundationMap, useGroupFlow, type GroupFoundation } from '@/lib/api/foundation';
 import { parkReasonLabel, useGroupParked } from '@/lib/api/learning';
 import { useMe } from '@/lib/api/queries';
 import { useNow } from '@/lib/clock';
@@ -31,19 +32,25 @@ import { formatDate, schoolDate } from '@/lib/schedule';
 // lesson, and the way to its mock-test results and vocabulary. A Foundation
 // group follows the new Foundation Math course while it is on (spec 41.5):
 // its students' lessons done are the course's, and the old Foundation
-// roadmap is left out (the course's own teacher's view is the web's).
+// roadmap is left out. Its lesson flow (spec 42.3) is at the top: where the
+// group is and Start learning, Confirm done, Add extra stop, Undo; the Course
+// tab lists every place and what was done (the rest of the course's teacher's
+// view is the web's).
 
-type Tab = 'students' | 'assignments' | 'roadmap' | 'parked';
+type Tab = 'course' | 'students' | 'assignments' | 'roadmap' | 'parked';
 
 export default function GroupScreen() {
-  const { id } = useLocalSearchParams<{ id: string }>();
+  const { id, tab: asked } = useLocalSearchParams<{ id: string; tab?: string }>();
   const colors = useColors();
   const group = useMe().data?.groups.find((g) => String(g.id) === id);
-  const [tab, setTab] = useState<Tab>('students');
+  const [chosen, setTab] = useState<Tab | null>(null);
   // The course is on, and this is one of its groups (any other answers 409 not_foundation_group).
   const foundationOn = useFoundationMap().isSuccess;
   const foundation = useFoundationGroup(Number(id), foundationOn && !!group);
   const replaced = foundation.isSuccess;
+  // An API from before the lesson flow sends no flow: then there is no flow to show.
+  const flow = replaced ? (foundation.data.flow ?? null) : null;
+  const tab: Tab = chosen ?? (asked === 'course' && flow ? 'course' : 'students');
   const roadmap = useGroupRoadmap(Number(id));
   const oldOnly = replaced && !!roadmap.data && roadmap.data.courses.every((c) => c.id === OLD_FOUNDATION_ID);
   if (!group) {
@@ -65,7 +72,8 @@ export default function GroupScreen() {
           {[group.discipline, group.office, slot && `${slot.begin_time}–${slot.end_time} · ${dayLetters(slot.weekdays)}`].filter(Boolean).join(' · ')}
         </Text>
       </View>
-      <Button label="New assignment" icon={Plus} onPress={() => router.push({ pathname: '/assign/new', params: { group: id } })} />
+      {flow && <GroupFlowCard groupId={group.id} />}
+      <Button label="New assignment" icon={Plus} variant={flow ? 'secondary' : 'primary'} onPress={() => router.push({ pathname: '/assign/new', params: { group: id } })} />
       <View style={{ flexDirection: 'row', gap: 10 }}>
         <Way icon={FileText} label="Mock tests" onPress={() => router.push({ pathname: '/practice/group/[id]', params: { id, name: title } })} />
         <Way icon={BookOpenText} label="Vocabulary" onPress={() => router.push({ pathname: '/vocab/group/[id]', params: { id, name: title } })} />
@@ -75,14 +83,32 @@ export default function GroupScreen() {
         value={tab}
         onChange={setTab}
         options={[
+          ...(flow ? [{ value: 'course' as const, label: 'Course' }] : []),
           { value: 'students' as const, label: 'Students' },
           { value: 'assignments' as const, label: 'Work' },
           ...(oldOnly ? [] : [{ value: 'roadmap' as const, label: 'Roadmap' }]),
           { value: 'parked' as const, label: 'Asked' },
         ]}
       />
-      {tab === 'students' ? <Students groupId={group.id} foundation={replaced ? foundation.data : null} /> : tab === 'assignments' ? <Assignments groupId={group.id} /> : tab === 'roadmap' && !oldOnly ? <Roadmap groupId={group.id} hideOldFoundation={replaced} /> : <Parked groupId={group.id} />}
+      {tab === 'course' && flow ? <CourseFlow groupId={group.id} /> : tab === 'students' ? <Students groupId={group.id} foundation={replaced ? foundation.data : null} /> : tab === 'assignments' ? <Assignments groupId={group.id} /> : tab === 'roadmap' && !oldOnly ? <Roadmap groupId={group.id} hideOldFoundation={replaced} /> : <Parked groupId={group.id} />}
     </ScrollView>
+  );
+}
+
+// The group's course: every place in order and what was done, from the flow (kept fresh by the card's actions).
+function CourseFlow({ groupId }: { groupId: number }) {
+  const colors = useColors();
+  const q = useGroupFlow(groupId);
+  if (q.isPending) return <Skeleton height={240} radius={16} />;
+  if (q.isError) return <Notice tone="error" message={describeError(q.error)} />;
+  return (
+    <View style={{ gap: 14 }}>
+      <FlowPlaces flow={q.data} />
+      <Text variant="headline" accessibilityRole="header" style={{ color: colors.ink }}>
+        What was done
+      </Text>
+      <FlowLog flow={q.data} />
+    </View>
   );
 }
 

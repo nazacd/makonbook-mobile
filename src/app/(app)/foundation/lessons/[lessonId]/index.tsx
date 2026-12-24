@@ -12,7 +12,7 @@ import { Goals, Intro, LessonHead, Section, Vocabulary } from '@/components/less
 import { Skeleton } from '@/components/States';
 import { Text } from '@/components/Text';
 import { useColors } from '@/design/colors';
-import { useFoundationLesson, useFoundationMap, type LessonDetail, type FoundationMap } from '@/lib/api/foundation';
+import { lessonsById, useFoundationLesson, useFoundationMap, type LessonDetail, type FoundationMap } from '@/lib/api/foundation';
 
 // A Foundation lesson's hub (the web's FoundationLesson, its Start part): the
 // lesson's head (its number, title, unit and stop, minutes), whether it is
@@ -35,7 +35,7 @@ export default function FoundationLessonHub() {
         {d ? (
           <Hub d={d} map={map.data} asked={step} />
         ) : lesson.isError ? (
-          <LessonError err={lesson.error} onRetry={() => void lesson.refetch()} />
+          <LessonError err={lesson.error} onRetry={() => void lesson.refetch()} lock={lessonsById(map.data).get(lessonId)?.lock} />
         ) : (
           <>
             <Skeleton height={150} radius={16} />
@@ -71,6 +71,14 @@ function Hub({ d, map, asked }: { d: LessonDetail; map: FoundationMap | undefine
   return (
     <>
       <LessonHead d={d} map={map}>
+        {d.state !== 'done' && lessonsById(map).get(d.lesson.id)?.taught_outside && (
+          <View style={{ flexDirection: 'row', alignItems: 'flex-start', gap: 8, borderRadius: 12, backgroundColor: colors.surface2, paddingHorizontal: 14, paddingVertical: 10 }}>
+            <Icon as={History} size={17} color={colors.ink2} />
+            <Text variant="subhead" style={{ flex: 1, color: colors.ink }}>
+              Your group did this lesson before the app. You can read and practise it, but nothing is owed here.
+            </Text>
+          </View>
+        )}
         {d.state === 'done' && (
           <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8, borderRadius: 12, backgroundColor: colors.goodTint, paddingHorizontal: 14, paddingVertical: 10 }}>
             <Icon as={CheckCircle2} size={17} color={colors.good} />
