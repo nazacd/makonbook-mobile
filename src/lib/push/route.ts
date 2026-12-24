@@ -1,6 +1,7 @@
 import type { Href } from 'expo-router';
 
 import { assignedHref, kindOfSlug } from '@/components/assignments/AssignmentCard';
+import { FOUNDATION_ID } from '@/lib/api/foundation';
 
 // A notification's `link` is a path of the web app ("/homework",
 // "/term-exams/41"), or the phone's own for a parent ("/parent/report"): the
@@ -38,8 +39,11 @@ export function hrefForLink(link: string | null | undefined, role: Role, /** A p
 
   if (head === '') return '/';
   // The Foundation course (spec 41): its due dates link to /foundation; its pages' web paths open the same screens.
-  // Teachers have nothing of the course on the phone (its teacher's view is the website's).
+  // A lesson or an extra stop started, an extra stop added (spec 42.3): /foundation/lessons/<id>, /foundation/extra-stops/<id>.
+  // Teachers get the flow on Today and their groups' pages, not the course's pages (its teacher's view is the website's).
   if (head === 'foundation') return role === 'student' ? foundationHref(second, third, link) : null;
+  // Another course's pages (/courses/<course>/…): only the Foundation course is on the phone so far.
+  if (head === 'courses') return role === 'student' && second === FOUNDATION_ID ? foundationHref(parts[2], parts[3], link) : null;
   // Work from a teacher: the three lists under Learn.
   const kind = role === 'student' ? kindOfSlug(head) : null;
   if (kind) return assignedHref(kind);
@@ -96,7 +100,7 @@ export function hrefForLink(link: string | null | undefined, role: Role, /** A p
   return null;
 }
 
-/** `/foundation`, `/foundation/stops/d-01`, `/foundation/lessons/m-f-01-01?step=practice`, `/foundation/attempts/<id>`. */
+/** `/foundation`, `/foundation/stops/d-01`, `/foundation/lessons/m-f-01-01?step=practice`, `/foundation/extra-stops/<id>`, `/foundation/attempts/<id>`. */
 function foundationHref(second: string | undefined, third: string | undefined, link: string): Href {
   if (!third) return '/foundation';
   switch (second) {
@@ -106,6 +110,8 @@ function foundationHref(second: string | undefined, third: string | undefined, l
       const step = /[?&]step=([^&#]+)/.exec(link)?.[1];
       return step ? { pathname: '/foundation/lessons/[lessonId]/[part]', params: { lessonId: third, part: decodeURIComponent(step) } } : { pathname: '/foundation/lessons/[lessonId]', params: { lessonId: third } };
     }
+    case 'extra-stops':
+      return { pathname: '/foundation/extra-stops/[stopId]', params: { stopId: third } };
     case 'attempts':
       return { pathname: '/foundation/attempts/[id]', params: { id: third } };
   }
