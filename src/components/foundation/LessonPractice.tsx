@@ -1,4 +1,5 @@
-import { BookOpenCheck, CalendarClock, CheckCircle2, ClipboardCheck, Dumbbell, Flame, NotebookPen, Plus, RotateCcw, Sparkles, type LucideIcon } from 'lucide-react-native';
+import { router } from 'expo-router';
+import { BookOpenCheck, CalendarClock, CheckCircle2, ChevronRight, ClipboardCheck, Dumbbell, Flame, NotebookPen, Plus, Repeat, RotateCcw, Sparkles, type LucideIcon } from 'lucide-react-native';
 import { useState } from 'react';
 import { View } from 'react-native';
 
@@ -7,11 +8,12 @@ import { Chip, type ChipTone } from '@/components/Chip';
 import { Icon } from '@/components/Icon';
 import { Section } from '@/components/lesson/Parts';
 import { ProgressBar } from '@/components/Progress';
+import { Tappable } from '@/components/Tappable';
 import { Text } from '@/components/Text';
 import { useColors } from '@/design/colors';
 import { ApiError } from '@/lib/api/client';
 import { describeError } from '@/lib/api/errors';
-import { useStartAttempt, type LessonDetail, type PracticeKind, type PracticeStatus } from '@/lib/api/foundation';
+import { mistakesLeft, useStartAttempt, type HomeworkProgress, type LessonDetail, type PracticeKind, type PracticeStatus } from '@/lib/api/foundation';
 import { dueLong } from '@/lib/assignments/format';
 import { useNow } from '@/lib/clock';
 
@@ -23,7 +25,29 @@ import { openAttempt } from './route';
 // student stands (not started, x of y done, done with the score, the level
 // check's best and whether it is passed) and its due date, and starts or goes
 // on with it (foundation/attempts/[id]). The lesson is done when the level
-// check is passed and the core homework is finished.
+// check is passed and the core homework is finished. What ended wrong in the
+// homework leads to "Revise your mistakes" (…/homework).
+
+/** Under the homework, once something in it ended wrong: the mistakes, and how many are put right (spec 43.1; an older API sends none). */
+function ReviseRow({ lessonId, p }: { lessonId: string; p: HomeworkProgress }) {
+  const colors = useColors();
+  const left = mistakesLeft(p);
+  const text = left > 0 ? `${left} of ${p.mistakes} ${p.mistakes === 1 ? 'mistake' : 'mistakes'} to go` : p.mistakes === 1 ? 'Your mistake is put right' : `${p.mistakes} mistakes, all put right`;
+  return (
+    <Tappable onPress={() => router.push({ pathname: '/foundation/lessons/[lessonId]/homework', params: { lessonId } })} radius={12} surfaceStyle={{ flexDirection: 'row', alignItems: 'center', gap: 10, minHeight: 56, borderRadius: 12, paddingHorizontal: 12, paddingVertical: 8, backgroundColor: left > 0 ? colors.accentTint : colors.goodTint }} accessibilityRole="button" accessibilityLabel={`Revise your mistakes. ${text}`}>
+      <Icon as={left > 0 ? Repeat : CheckCircle2} size={18} color={left > 0 ? colors.accent : colors.good} />
+      <View style={{ flex: 1 }}>
+        <Text variant="subhead" weight="bold" style={{ color: colors.ink }}>
+          Revise your mistakes
+        </Text>
+        <Text variant="footnote" style={{ color: colors.ink2 }}>
+          {text}
+        </Text>
+      </View>
+      <Icon as={ChevronRight} size={16} color={colors.ink3} />
+    </Tappable>
+  );
+}
 
 type Row = { kind: PracticeKind; icon: LucideIcon; title: string; detail: string; n: number };
 
@@ -166,6 +190,7 @@ export function LessonPractice({ d, taughtOutside = false }: { d: LessonDetail; 
                 <Button label={st?.status === 'done' ? (isLevel ? 'Try again' : 'Again') : 'Start'} icon={st?.status === 'done' ? RotateCcw : undefined} variant={st?.status === 'done' ? 'secondary' : 'primary'} onPress={() => begin(r.kind)} loading={pending} disabled={start.isPending && !pending} />
               )}
             </View>
+            {r.kind === 'homework_core' && progress?.homework && progress.homework.mistakes > 0 && <ReviseRow lessonId={d.lesson.id} p={progress.homework} />}
             {startError && startedKind === r.kind && (
               <View accessibilityRole="alert" style={{ borderRadius: 10, backgroundColor: colors.watchTint, paddingHorizontal: 12, paddingVertical: 8 }}>
                 <Text variant="footnote" style={{ color: colors.ink }}>
