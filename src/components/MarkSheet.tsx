@@ -36,6 +36,8 @@ export function MarkSheet({ mark, busy, error, onChoose, onClose }: MarkSheetPro
   const colors = useColors();
   const insets = useSafeAreaInsets();
   const reduceMotion = useReducedMotion();
+  // Absent only because attendance was finished: choosing Absent confirms it.
+  const byClosing = mark?.state === 'absent' && mark.source === 'auto';
   return (
     <Modal
       visible={mark !== null}
@@ -54,7 +56,7 @@ export function MarkSheet({ mark, busy, error, onChoose, onClose }: MarkSheetPro
                 {normalCase(`${mark.first_name} ${mark.last_name}`)}
               </Text>
               <Text variant="footnote" style={{ color: colors.ink3 }}>
-                {MARK_LABEL[mark.state]}
+                {byClosing ? 'Absent, because not marked before finishing. Choose Absent to confirm it.' : MARK_LABEL[mark.state]}
               </Text>
             </View>
           </View>
@@ -65,7 +67,7 @@ export function MarkSheet({ mark, busy, error, onChoose, onClose }: MarkSheetPro
                 <Pressable
                   key={state}
                   disabled={busy}
-                  onPress={() => (current ? onClose() : onChoose(state))}
+                  onPress={() => (current && !byClosing ? onClose() : onChoose(state))}
                   accessibilityRole="radio"
                   accessibilityState={{ checked: current, disabled: busy }}
                   accessibilityLabel={MARK_LABEL[state]}
