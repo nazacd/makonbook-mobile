@@ -1,5 +1,5 @@
 import { router } from 'expo-router';
-import { Check, CheckCircle2, ChevronRight, Circle, CirclePlay, PlayCircle, Repeat2, Route, Undo2 } from 'lucide-react-native';
+import { Check, CheckCircle2, ChevronRight, Circle, CirclePlay, ListOrdered, MapPinned, PlayCircle, Repeat2, Route, Undo2 } from 'lucide-react-native';
 import { useState } from 'react';
 import { Pressable, View } from 'react-native';
 
@@ -12,11 +12,13 @@ import { Text } from '@/components/Text';
 import { useColors } from '@/design/colors';
 import * as haptics from '@/design/haptics';
 import { describeError } from '@/lib/api/errors';
-import { isFlowMoved, isNoFlow, plainText, useFlowAction, useGroupFlow, type ExtraStop, type Flow, type FlowAct, type FlowAction, type FlowPlace } from '@/lib/api/foundation';
+import { isFlowMoved, isNoFlow, isSetUp, plainText, useFlowAction, useGroupFlow, type ExtraStop, type Flow, type FlowAct, type FlowAction, type FlowPlace } from '@/lib/api/foundation';
 import { useNow } from '@/lib/clock';
 import { confirm } from '@/lib/confirm';
 import { normalCase } from '@/lib/groups';
 import { relativeDay, schoolClock } from '@/lib/schedule';
+
+import { LessonSheet } from './LessonSheet';
 
 // A group's lesson flow for its teacher (the API's spec 42.3; the web's
 // teacher Today and group Foundation tab): where the group is in the course
@@ -27,7 +29,10 @@ import { relativeDay, schoolClock } from '@/lib/schedule';
 //   enough); the next one opens early for students who want to go on;
 // - Add extra stop: a revision stop after the place, made by the app from the
 //   group's mistakes; it counts as a delay of the course;
-// - Undo: the last start, done or extra stop, for mistakes.
+// - Undo: the last start, done, extra stop or lesson set, for mistakes;
+// - Change lesson (LessonSheet): set the group's lesson, after a dry run that
+//   shows what it does; the first time it is the setup ("Where is your
+//   group?"), which is then the card's only question.
 // Each request names what the teacher saw, so a double tap or another
 // teacher's action in between changes nothing (the flow is then shown as it
 // is now). Shown on Today (under the lesson) and at the top of the group's
@@ -56,6 +61,7 @@ function markLine(m: FlowPlace['started'], now: number) {
   if (!m) return null;
   const t = Date.parse(m.at);
   const when = `${relativeDay(t, now)} ${schoolClock(t)}`;
+  if (m.outside) return 'taught before the app';
   return m.by_migration ? `${when}, from the old lesson count` : `${when}${m.teacher ? `, ${normalCase(m.teacher.name)}` : ''}`;
 }
 
@@ -65,11 +71,12 @@ function undoMeans(a: FlowAction, flow: Flow) {
   const name = p ? placeName(p) : plainText(a.place_title);
   if (a.action === 'start') return `${cap(name)} goes back to not started. Its students can’t open it until you start it again.`;
   if (a.action === 'done') return `${cap(name)} goes back to learning, and what comes after it closes again until you confirm it done.`;
+  if (a.action === 'set') return `The group goes back to where it was${a.from_title ? `: ${plainText(a.from_title)}` : ''}, and every lesson is as it was before the change. Students keep their work.`;
   return `${cap(name)} is taken out of the course. Students keep the work they did on it.`;
 }
 
 /** What an action in the log was, in a few words: "Started lesson 7". */
-function actionWords(a: FlowAction, flow: Flow) {
+function actionWords(a: FlowAction, flow: Flow): string {
   const p = flow.places.find((x) => x.id === a.place);
   const name = p ? placeName(p) : plainText(a.place_title);
   switch (a.action) {
@@ -79,8 +86,12 @@ function actionWords(a: FlowAction, flow: Flow) {
       return `Confirmed ${name} done`;
     case 'extra_stop':
       return `Added ${name}`;
-    case 'undo':
-      return `Undid: ${plainText(a.place_title)}`;
+    case 'undo': {
+      const undone = a.undoes != null ? flow.log.find((x) => x.id === a.undoes) : undefined;
+      return `Undid: ${undone && undone.action !== 'undo' ? actionWords(undone, flow).replace(/^\w/, (c) => c.toLowerCase()) : plainText(a.place_title)}`;
+    }
+    case 'set':
+      return a.setup ? `Set up at ${name}` : `Moved ${a.jump != null && a.jump < 0 ? 'back' : 'on'} to ${name}${a.jump ? ` (${Math.abs(a.jump)} ${Math.abs(a.jump) === 1 ? 'lesson' : 'lessons'})` : ''}`;
   }
 }
 
@@ -94,6 +105,7 @@ export function GroupFlowCard({ groupId, compact = false }: { groupId: number; c
   const q = useGroupFlow(groupId);
   const act = useFlowAction(groupId);
   const [said, setSaid] = useState<{ text: string; notes: string[] } | null>(null);
+  const [sheet, setSheet] = useState(false);
   if (q.isPending) return compact ? null : <Skeleton height={150} radius={16} />;
   if (q.isError) return isNoFlow(q.error) ? null : compact ? null : <Notice tone="error" message={describeError(q.error)} />;
   const flow = q.data;
@@ -141,13 +153,13 @@ export function GroupFlowCard({ groupId, compact = false }: { groupId: number; c
   const askExtra = () => {
     if (!after) return;
     confirm({
-      title: `Add an extra stop after ${placeName(after)}?`,
-      message: `A revision stop for the whole group, right after ${placeName(after)}: the exercises the group got wrong most often, a fresh set and a new level check. The app makes it now; you start it like a lesson. It counts as a delay of the course.`,
+      title: `Add an extra stop after lesson ${after.lesson}?`,
+      message: `A revision stop for the whole group, after lesson ${after.lesson}${after.kind === 'extra_stop' ? ' and its extra stops' : ''}: the exercises the group got wrong most often, a fresh set and a new level check. The app makes it now; you start it like a lesson. It counts as a delay of the course.`,
       confirm: 'Add extra stop',
       onConfirm: () =>
         run({ act: 'extra_stop', after: after.id }, (r) => ({
-          text: r.extraStop ? `Extra stop ${r.extraStop.number ?? ''} after lesson ${r.extraStop.lesson} added: ${r.extraStop.review.length} to review, ${r.extraStop.fresh.length} new, a level check of ${r.extraStop.level_check.length}. Start it when the class does.` : 'Extra stop added.',
-          notes: r.extraStop?.short.length ? [...r.extraStop.notes, ...(r.extraStop.short.includes('level_check') ? ['Its level check is shorter than the lesson’s, so passing it won’t pass the lesson’s level check.'] : [])] : [],
+          text: r.extraStop ? `Extra stop ${r.extraStop.number ?? ''} after lesson ${r.extraStop.lesson} added: ${r.extraStop.review.length} to review, ${r.extraStop.fresh.length} new, a level check of ${r.extraStop.level_check.length}${r.extraStop.counts_for_lesson === false ? ` (practice only: ${r.extraStop.level_check_needed} are needed to count for the lesson)` : ''}. Start it when the class does.` : 'Extra stop added.',
+          notes: r.extraStop?.short.length ? r.extraStop.notes : [],
         })),
     });
   };
@@ -166,6 +178,35 @@ export function GroupFlowCard({ groupId, compact = false }: { groupId: number; c
   const state = allDone ? { text: 'Course done' } : STATE[here.state];
   const mark = here.state === 'learning' ? markLine(here.started, now) : here.state === 'done' ? markLine(here.done, now) : null;
   const moved = act.error && isFlowMoved(act.error);
+  const setUp = isSetUp(flow);
+  const suggested = flow.places.find((p) => p.id === flow.setup?.suggested);
+  const sheetView = sheet ? <LessonSheet groupId={groupId} flow={flow} setup={!setUp} onClose={() => setSheet(false)} onDone={(text) => setSaid({ text, notes: [] })} /> : null;
+
+  // "Where is your group?": until the teacher sets the group's lesson (or starts or confirms one), that is the only question.
+  if (!setUp)
+    return (
+      <View style={{ borderRadius: 16, borderWidth: 1, borderColor: colors.accent, backgroundColor: colors.surface, padding: compact ? 12 : 14, gap: 12 }}>
+        <View style={{ flexDirection: 'row', alignItems: 'flex-start', gap: 12 }}>
+          <View style={{ width: 36, height: 36, borderRadius: 10, alignItems: 'center', justifyContent: 'center', backgroundColor: colors.accentTint }}>
+            <Icon as={MapPinned} size={18} color={colors.accent} />
+          </View>
+          <View style={{ flex: 1, gap: 4 }}>
+            <Text variant="micro" style={{ color: colors.ink3 }}>
+              Set up the course
+            </Text>
+            <Text variant="headline" accessibilityRole="header" style={{ color: colors.ink }}>
+              Where is your group?
+            </Text>
+            <Text variant="footnote" style={{ color: colors.ink2 }}>
+              Choose the lesson your group is on now{suggested ? ` (we think lesson ${suggested.lesson})` : ''}. The lessons before it count as taught before the app: students owe nothing there.
+            </Text>
+          </View>
+        </View>
+        <Button label="Choose the lesson" icon={MapPinned} onPress={() => setSheet(true)} />
+        {said && <Notice tone="success" message={said.text} />}
+        {sheetView}
+      </View>
+    );
 
   return (
     <View style={{ borderRadius: 16, borderWidth: 1, borderColor: colors.line, backgroundColor: colors.surface, padding: compact ? 12 : 14, gap: 12 }} accessibilityLabel={`Course: ${plainText(here.title)}, ${state.text}`}>
@@ -196,7 +237,7 @@ export function GroupFlowCard({ groupId, compact = false }: { groupId: number; c
           ) : startPlace ? (
             <Button label="Start learning" icon={PlayCircle} onPress={askStart} loading={busy && act.variables?.act === 'start'} disabled={busy} accessibilityHint={`Opens ${placeName(startPlace)} for the group’s students`} />
           ) : null}
-          {after && <Button label="Add extra stop" icon={Repeat2} variant="tonal" onPress={askExtra} loading={busy && act.variables?.act === 'extra_stop'} disabled={busy} accessibilityHint={`A revision stop after ${placeName(after)}, made by the app from the group’s mistakes`} />}
+          {after && <Button label="Add extra stop" icon={Repeat2} variant="tonal" onPress={askExtra} loading={busy && act.variables?.act === 'extra_stop'} disabled={busy} accessibilityHint={`A revision stop after lesson ${after.lesson}, made by the app from the group’s mistakes`} />}
         </View>
       )}
 
@@ -219,8 +260,7 @@ export function GroupFlowCard({ groupId, compact = false }: { groupId: number; c
         <Notice tone={moved ? 'info' : 'error'} title={moved ? 'Nothing was changed' : undefined} message={moved ? 'The group’s course changed in the meantime (another teacher, or a second tap). This is where it is now.' : describeError(act.error)} />
       )}
 
-      {(undo || compact) && (
-        <View style={{ alignItems: 'flex-start' }}>
+      <View style={{ alignItems: 'flex-start' }}>
           {undo && (
             <Pressable onPress={askUndo} disabled={busy} accessibilityRole="button" accessibilityLabel={`Undo: ${actionWords(undo, flow)}`} hitSlop={4} style={({ pressed }) => ({ minHeight: 44, flexDirection: 'row', alignItems: 'center', gap: 6, paddingRight: 4, opacity: busy ? 0.5 : pressed ? 0.6 : 1 })}>
               <Icon as={Undo2} size={16} color={colors.ink2} />
@@ -229,6 +269,12 @@ export function GroupFlowCard({ groupId, compact = false }: { groupId: number; c
               </Text>
             </Pressable>
           )}
+          <Pressable onPress={() => setSheet(true)} disabled={busy} accessibilityRole="button" accessibilityLabel="Change the group’s lesson" hitSlop={4} style={({ pressed }) => ({ minHeight: 44, flexDirection: 'row', alignItems: 'center', gap: 6, paddingRight: 4, opacity: busy ? 0.5 : pressed ? 0.6 : 1 })}>
+            <Icon as={ListOrdered} size={16} color={colors.ink2} />
+            <Text variant="footnote" weight="bold" style={{ color: colors.ink2 }}>
+              Change lesson
+            </Text>
+          </Pressable>
           {compact && (
             <Pressable onPress={() => router.push({ pathname: '/group/[id]', params: { id: String(groupId), tab: 'course' } })} accessibilityRole="link" accessibilityLabel="The group’s course: every lesson and what was done" hitSlop={4} style={({ pressed }) => ({ minHeight: 44, flexDirection: 'row', alignItems: 'center', gap: 2, opacity: pressed ? 0.6 : 1 })}>
               <Text variant="footnote" weight="bold" style={{ color: colors.accent }}>
@@ -237,8 +283,8 @@ export function GroupFlowCard({ groupId, compact = false }: { groupId: number; c
               <Icon as={ChevronRight} size={15} color={colors.accent} />
             </Pressable>
           )}
-        </View>
-      )}
+      </View>
+      {sheetView}
     </View>
   );
 }
@@ -324,6 +370,26 @@ export function FlowLog({ flow }: { flow: Flow }) {
                 {relativeDay(t, now)} {schoolClock(t)}
                 {a.by_migration ? ' · from the old lesson count' : a.teacher ? ` · ${normalCase(a.teacher.name)}` : ''}
               </Text>
+              {a.action === 'set' && a.from_title && !a.setup && (
+                <Text variant="caption" weight="medium" style={{ color: colors.ink3 }}>
+                  From {plainText(a.from_title)}
+                </Text>
+              )}
+              {!!a.reason && (
+                <Text variant="footnote" style={{ color: colors.ink2 }}>
+                  “{a.reason}”
+                </Text>
+              )}
+              {a.by_admin && (
+                <Text variant="caption" weight="medium" style={{ color: colors.ink3 }}>
+                  By a manager: {a.by_admin}
+                </Text>
+              )}
+              {a.needs_review && !a.undone_at && (
+                <View style={{ flexDirection: 'row' }}>
+                  <Chip label={a.reviewed_at ? `Reviewed${a.reviewed_by ? ` by ${a.reviewed_by}` : ''}` : 'Waiting for a manager’s review'} tone={a.reviewed_at ? 'good' : 'watch'} />
+                </View>
+              )}
             </View>
           );
         })}
