@@ -87,6 +87,7 @@ export default function SignedInLayout() {
           <Stack.Screen name="foundation/stops/[unitId]" options={{ ...headerOptions, title: 'Foundation Math' }} />
           <Stack.Screen name="foundation/lessons/[lessonId]/index" options={{ ...headerOptions, title: 'Lesson' }} />
           <Stack.Screen name="foundation/lessons/[lessonId]/[part]" options={{ ...headerOptions, title: 'Lesson' }} />
+          <Stack.Screen name="foundation/lessons/[lessonId]/homework" options={{ ...headerOptions, title: 'Revise your mistakes' }} />
           <Stack.Screen name="foundation/extra-stops/[stopId]" options={{ ...headerOptions, title: 'Extra stop' }} />
           <Stack.Screen name="foundation/attempts/[id]" options={{ presentation: 'fullScreenModal', animation: 'slide_from_bottom' }} />
           <Stack.Screen name="onboarding" options={{ presentation: 'fullScreenModal', animation: 'slide_from_bottom' }} />
@@ -101,6 +102,10 @@ export default function SignedInLayout() {
           <Stack.Screen name="assign/[id]" options={{ ...headerOptions, title: 'Assignment' }} />
           <Stack.Screen name="assign/new" options={{ presentation: 'fullScreenModal', animation: 'slide_from_bottom' }} />
           <Stack.Screen name="group/[id]" options={{ ...headerOptions, title: 'Group' }} />
+          <Stack.Screen name="group-homework/[id]" options={{ ...headerOptions, title: 'Homework' }} />
+          {/* Support teachers: today's homework checks; one fills the screen (its cards go sideways). */}
+          <Stack.Screen name="homework-checks/index" options={{ ...headerOptions, title: 'Homework checks' }} />
+          <Stack.Screen name="homework-checks/[id]" options={{ presentation: 'fullScreenModal', animation: 'slide_from_bottom' }} />
           {/* The Arena: its own frame, look and stack (arena/_layout). */}
           <Stack.Screen name="arena" />
           <Stack.Screen name="competitions/index" options={{ ...headerOptions, title: 'Competitions' }} />
@@ -123,6 +128,7 @@ export default function SignedInLayout() {
           <Stack.Screen name="home-layout" options={tallSheet} />
           <Stack.Screen name="attendance/[id]" options={{ ...headerOptions, title: 'Attendance' }} />
           <Stack.Screen name="my-attendance/[groupId]" options={{ ...headerOptions, title: 'Attendance' }} />
+          <Stack.Screen name="my-homework/[groupId]" options={{ ...headerOptions, title: 'Homework checks' }} />
           <Stack.Screen name="practice/test/[code]" options={{ ...headerOptions, title: 'Practice test' }} />
           <Stack.Screen name="practice/result/[id]" options={{ ...headerOptions, title: 'Result' }} />
           <Stack.Screen name="practice/review/[id]/[slot]" options={{ ...headerOptions, title: 'Question' }} />

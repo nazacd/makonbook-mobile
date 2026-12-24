@@ -9,6 +9,7 @@ import { Card } from '@/components/Card';
 import { Chip } from '@/components/Chip';
 import type { ChipTone } from '@/components/Chip.types';
 import { HomeHeader } from '@/components/home/HomeHeader';
+import { ChecksToday } from '@/components/homework/CheckRow';
 import { useTabBottomPadding, useTabTopPadding } from '@/components/shell/AppTabs';
 import { Icon } from '@/components/Icon';
 import { Notice } from '@/components/Notice';
@@ -23,6 +24,7 @@ import { useOpenSession, useTeacherLessons } from '@/lib/api/attendance';
 import { ApiError } from '@/lib/api/client';
 import { describeError } from '@/lib/api/errors';
 import { useFoundationToday } from '@/lib/api/foundation';
+import { useReloadDay } from '@/lib/api/homework';
 import type { Profile, TeacherLesson } from '@/lib/api/types';
 import { useNow } from '@/lib/clock';
 import { parseClassName, roomNumber, teacherTitle } from '@/lib/groups';
@@ -67,6 +69,7 @@ export function TeacherToday({ profile }: { profile: Profile }) {
   const date = addDays(schoolDate(now), offset);
   const lessons = useTeacherLessons(date, offset === 0);
   const open = useOpenSession();
+  const reloadChecks = useReloadDay();
   const relative = relativeDay(offset);
   // The course's groups with a lesson today (404 while the course is off: none).
   const course = useFoundationToday(offset === 0);
@@ -106,7 +109,10 @@ export function TeacherToday({ profile }: { profile: Profile }) {
       refreshControl={
         <RefreshControl
           refreshing={lessons.isRefetching}
-          onRefresh={() => lessons.refetch()}
+          onRefresh={() => {
+            void lessons.refetch();
+            if (profile.support) reloadChecks();
+          }}
           tintColor={colors.ink2}
           colors={[colors.accent]}
           progressBackgroundColor={colors.surface}
@@ -132,6 +138,9 @@ export function TeacherToday({ profile }: { profile: Profile }) {
           </View>
         </View>
       </View>
+
+      {/* A support teacher's checks of the day come first: they open 15 minutes before a lesson. */}
+      {offset === 0 && profile.support && <ChecksToday />}
 
       {lessons.isPending ? (
         <View className="gap-6">
