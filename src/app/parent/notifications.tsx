@@ -1,5 +1,5 @@
 import { router, Stack, useLocalSearchParams } from 'expo-router';
-import { Bell, Crown, MessageSquareText, ScrollText, Settings2, UserCheck, type LucideIcon } from 'lucide-react-native';
+import { Bell, BookOpenCheck, Crown, MessageSquareText, ScrollText, Settings2, UserCheck, type LucideIcon } from 'lucide-react-native';
 import { useEffect, useRef, useState } from 'react';
 import { Pressable, RefreshControl, ScrollView, View } from 'react-native';
 
@@ -15,11 +15,11 @@ import { useParent } from '@/lib/parent/session';
 import { hrefForLink } from '@/lib/push/route';
 
 // A parent's notifications for one child (the API's spec 39.6): the child was
-// absent or late, a teacher's rating, a term exam's results, the office's
-// answer. In the parent's language. What was unread stays marked while the
+// absent or late, a teacher's rating, a term exam's results, homework not
+// done, the office's answer. In the parent's language. What was unread stays marked while the
 // screen is open; leaving it marks everything read on this phone.
 
-const ICON: Record<string, LucideIcon> = { attendance: UserCheck, rating: Crown, exam: ScrollText, office: MessageSquareText };
+const ICON: Record<string, LucideIcon> = { attendance: UserCheck, rating: Crown, exam: ScrollText, office: MessageSquareText, homework: BookOpenCheck };
 
 export default function ChildNotificationsScreen() {
   const colors = useColors();

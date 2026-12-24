@@ -31,6 +31,8 @@ export function hrefForLink(link: string | null | undefined, role: Role, /** A p
         return { pathname: '/parent/report', params: { child: kid } };
       case 'rating':
         return { pathname: '/parent/rating', params: { child: kid } };
+      case 'homework':
+        return { pathname: '/parent/homework', params: { child: kid } };
       case 'notifications':
         return { pathname: '/parent/notifications', params: { child: kid } };
     }

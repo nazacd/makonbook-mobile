@@ -1,4 +1,4 @@
-import { CalendarCheck, Crown, MessageSquareText, ScrollText, UserCheck, type LucideIcon } from 'lucide-react-native';
+import { BookOpenCheck, CalendarCheck, Crown, MessageSquareText, ScrollText, UserCheck, type LucideIcon } from 'lucide-react-native';
 import { Stack, useLocalSearchParams } from 'expo-router';
 import { ScrollView } from 'react-native';
 
@@ -9,16 +9,17 @@ import { describeParentError, type Strings } from '@/lib/parent/i18n';
 import { useParent } from '@/lib/parent/session';
 
 // What this phone is told about one child (the API's spec 39.6): absent or
-// late, a rating, a term exam's results, the office's answer. In the parent's
+// late, homework not done, a rating, a term exam's results, the office's answer. In the parent's
 // language. The choice is this phone's: the other parent has their own.
 
-const ICON: Record<string, LucideIcon> = { attendance: UserCheck, rating: Crown, exams: ScrollText, office: MessageSquareText };
+const ICON: Record<string, LucideIcon> = { attendance: UserCheck, rating: Crown, exams: ScrollText, office: MessageSquareText, homework: BookOpenCheck };
 
 function words(t: Strings): SettingsWords {
   const names: Record<string, { label: string; about: string }> = {
     attendance: { label: t.catAttendance, about: t.catAttendanceAbout },
     rating: { label: t.catRating, about: t.catRatingAbout },
     exams: { label: t.catExams, about: t.catExamsAbout },
+    homework: { label: t.catHomework, about: t.catHomeworkAbout },
     office: { label: t.catOffice, about: t.catOfficeAbout },
   };
   return {
