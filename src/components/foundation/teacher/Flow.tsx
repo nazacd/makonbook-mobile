@@ -147,7 +147,7 @@ export function GroupFlowCard({ groupId, compact = false }: { groupId: number; c
       onConfirm: () =>
         run({ act: 'extra_stop', after: after.id }, (r) => ({
           text: r.extraStop ? `Extra stop ${r.extraStop.number ?? ''} after lesson ${r.extraStop.lesson} added: ${r.extraStop.review.length} to review, ${r.extraStop.fresh.length} new, a level check of ${r.extraStop.level_check.length}. Start it when the class does.` : 'Extra stop added.',
-          notes: r.extraStop?.short.length ? r.extraStop.notes : [],
+          notes: r.extraStop?.short.length ? [...r.extraStop.notes, ...(r.extraStop.short.includes('level_check') ? ['Its level check is shorter than the lesson’s, so passing it won’t pass the lesson’s level check.'] : [])] : [],
         })),
     });
   };
@@ -277,11 +277,15 @@ export function FlowPlaces({ flow }: { flow: Flow }) {
               <Text variant="subhead" weight={p.state === 'learning' ? 'bold' : undefined} numberOfLines={2} style={{ color: p.state === 'not_yet' ? colors.ink2 : colors.ink }}>
                 {plainText(p.title)}
               </Text>
-              {m && (
+              {m ? (
                 <Text variant="caption" weight="medium" style={{ color: colors.ink3 }}>
                   {m}
                 </Text>
-              )}
+              ) : p.skipped ? (
+                <Text variant="caption" weight="medium" style={{ color: colors.ink3 }}>
+                  Added to the course later: open to students, no need to start it
+                </Text>
+              ) : null}
             </View>
             {p.state === 'learning' && <Chip label="Learning" tone="primary" />}
           </View>

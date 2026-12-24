@@ -73,7 +73,7 @@ function Stop({ s }: { s: StudentExtraStop }) {
   const rows: Row[] = [
     { kind: 'stop_review', icon: RotateCcw, title: 'Review', detail: `${s.review} ${s.review === 1 ? 'exercise' : 'exercises'} your group got wrong most often. Each answer shows once you finish it.`, n: s.review },
     { kind: 'stop_fresh', icon: Sparkles, title: 'Fresh set', detail: `${s.fresh} new ${s.fresh === 1 ? 'exercise' : 'exercises'} of the same kinds, at your own pace.`, n: s.fresh },
-    { kind: 'stop_level_check', icon: ClipboardCheck, title: 'New level check', detail: `${s.level_check} new ${s.level_check === 1 ? 'question' : 'questions'}, ${s.pass_percent}% to pass. Passing it passes lesson ${s.lesson}’s level check too.`, n: s.level_check },
+    { kind: 'stop_level_check', icon: ClipboardCheck, title: 'New level check', detail: `${s.level_check} new ${s.level_check === 1 ? 'question' : 'questions'}, ${s.pass_percent}% to pass. A try has new questions each time.`, n: s.level_check },
   ];
   const startError = start.error ? (start.error instanceof ApiError && start.error.code === 'no_items' ? 'This part has no exercises.' : describeError(start.error)) : null;
   const here = s.group_state === 'learning';
@@ -203,7 +203,7 @@ function Stop({ s }: { s: StudentExtraStop }) {
         </View>
       </Card>
       <Text variant="footnote" style={{ color: colors.ink3 }}>
-        The review and the fresh set are checked one by one: two tries for each exercise. The new level check is marked when you hand it in; a new try has the same exercises.
+        The review and the fresh set are checked one by one: two tries for each exercise. The new level check is marked when you hand it in. Passing it also passes lesson {s.lesson}’s level check when it has as many questions as the lesson’s and they are all new to you.
       </Text>
     </>
   );

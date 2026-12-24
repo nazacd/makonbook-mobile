@@ -617,7 +617,7 @@ function Results({ a, where }: { a: Attempt; where: Where }) {
   const start = useStartAttempt();
   const r = a.result;
   const level = isLevelCheck(a.kind);
-  // An extra stop's new level check is taken again as it is (the same exercises); "more practice" is the lesson's own.
+  // An extra stop's new level check is taken again (its exercises swapped, as a lesson's); "more practice" is the lesson's own.
   const stop = a.kind === 'stop_level_check';
   const passed = r?.passed ?? false;
   const wrong = a.items.filter((x) => !isSelfItem(x.item) && x.state.result !== 'right');
@@ -673,7 +673,7 @@ function Results({ a, where }: { a: Attempt; where: Where }) {
         )}
         {level && !passed && wrong.length > 0 && (
           <Text variant="footnote" style={{ color: colors.ink2 }}>
-            {stop ? 'Each wrong answer below links to the step that teaches it. A new try has the same exercises.' : 'Each wrong answer below links to the step that teaches it. A new try of the level check has new exercises of the same kind.'}
+            {stop ? 'Each wrong answer below links to the step that teaches it. A new try has new exercises of the same kind.' : 'Each wrong answer below links to the step that teaches it. A new try of the level check has new exercises of the same kind.'}
           </Text>
         )}
       </View>
