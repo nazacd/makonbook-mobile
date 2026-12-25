@@ -233,7 +233,7 @@ export function MakoPanel({ target, onClose, onRemix }: { target: TutorTarget; o
               {lines.map((m) => (
                 <View key={m.id} style={{ gap: 4 }}>
                   <Bubble m={m} />
-                  {m.role === 'mako' && <ReportAnswer answer={{ message_id: m.id }} reported={(m as { reported?: boolean }).reported} />}
+                  {m.role === 'mako' && <ReportAnswer answer={{ message_id: m.id }} reported={m.reported} />}
                 </View>
               ))}
               {busy && !!draft && <Bubble m={{ id: 0, role: 'mako', body: draft, created_at: '' }} />}
