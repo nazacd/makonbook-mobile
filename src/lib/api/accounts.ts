@@ -36,8 +36,7 @@ export function useAppConfig() {
 
 /** Where the privacy policy is: the server's word, or the page the stores have too. */
 export function usePrivacyUrl(): string {
-  const config = useAppConfig().data as { privacy_url?: string } | undefined;
-  return config?.privacy_url || PRIVACY_URL;
+  return useAppConfig().data?.privacy_url || PRIVACY_URL;
 }
 
 /** Signed up on the web without a phone number yet: everything is locked until it's proven. */
@@ -59,7 +58,7 @@ export async function checkEmailCode(email: string, code: string): Promise<Email
 }
 
 export async function signUp(body: { email_ticket: string; first_name: string; last_name: string; password: string; /** The answer given before there is an account (lib/api/consent): after "no" the name waits for a person. */ ai_permission?: boolean }) {
-  return api.post<LoginResponse>('/v1/auth/signup', { ...body, device_id: await getDeviceId() });
+  return api.POST('/v1/auth/signup', { body: { ...body, device_id: await getDeviceId() } });
 }
 
 // --- Google ---
@@ -109,12 +108,14 @@ export type AppleCredential = { identityToken: string; /** Lets the server end A
 
 /** Signs in with Apple's identity token: the account that has this Apple account or its email, else a new one. */
 export async function appleSignIn(credential: AppleCredential) {
-  return api.post<LoginResponse>('/v1/auth/apple', {
-    identity_token: credential.identityToken,
-    authorization_code: credential.authorizationCode ?? undefined,
-    first_name: credential.firstName ?? undefined,
-    last_name: credential.lastName ?? undefined,
-    device_id: await getDeviceId(),
+  return api.POST('/v1/auth/apple', {
+    body: {
+      identity_token: credential.identityToken,
+      authorization_code: credential.authorizationCode ?? undefined,
+      first_name: credential.firstName ?? undefined,
+      last_name: credential.lastName ?? undefined,
+      device_id: await getDeviceId(),
+    },
   });
 }
 

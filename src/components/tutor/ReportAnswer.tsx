@@ -83,7 +83,7 @@ export function ReportAnswer({ answer, what = 'answer', reported = false }: { an
             </View>
             <TextField label="Tell us more (optional)" value={note} onChangeText={setNote} multiline maxLength={500} />
             <Text variant="footnote" style={{ color: colors.ink2 }}>
-              {what === 'question' ? 'The school’s team reads this question.' : `The school’s team reads the question and this ${what}.`} Nobody reads the rest of your conversation.
+              {what === 'question' ? 'The school’s team reads this question.' : what === 'hint' ? 'The school’s team reads the question and this hint.' : 'The school’s team reads the question, what you asked just before and this answer.'} Nobody reads the rest of your conversation.
             </Text>
             {report.isError && <Notice tone="error" message={describeError(report.error)} />}
           </ScrollView>

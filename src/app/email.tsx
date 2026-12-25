@@ -74,7 +74,7 @@ function NewAccount({ ticket, onExpired }: { ticket: string; onExpired: () => vo
   const canSubmit = first.trim() !== '' && last.trim() !== '' && longEnough && !busy;
 
   // The name is checked by an AI, unless they say no: asked before it goes anywhere (a server that takes the answer names the privacy page).
-  const asks = !!(useAppConfig().data as { privacy_url?: string } | undefined)?.privacy_url;
+  const asks = !!useAppConfig().data?.privacy_url;
   const [answer, setAnswer] = useState<boolean | null>(null);
   const [asking, setAsking] = useState(false);
 

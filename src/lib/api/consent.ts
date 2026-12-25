@@ -11,27 +11,19 @@ import type { Profile } from './types';
 // the profile, `/v1/me`), so they are given once for every phone. An older
 // server sends neither: then nothing is asked and everything is as before.
 
-type Asked = {
-  ai_permission?: { allowed: boolean | null; answered_at: string | null };
-  chat_rules?: { version: number | null; accepted_at: string | null };
-  names_waiting?: { username: string | null; first_name: string | null; last_name: string | null };
-};
-
-const asked = (me: Profile | undefined) => (me ?? {}) as Asked;
-
 /** true, false, null (not asked yet), or undefined: the server doesn't ask. */
 export type AiAnswer = boolean | null | undefined;
-export const aiAnswer = (me: Profile | undefined): AiAnswer => asked(me).ai_permission?.allowed;
+export const aiAnswer = (me: Profile | undefined): AiAnswer => me?.ai_permission?.allowed;
 
 /** The rules' number: raise it when their words change so that people must read them again (components/consent/words). */
 export const CHAT_RULES_VERSION = 1;
 export const rulesAccepted = (me: Profile | undefined): boolean => {
-  const rules = asked(me).chat_rules;
+  const rules = me?.chat_rules;
   return !rules || (rules.version ?? 0) >= CHAT_RULES_VERSION;
 };
 
 /** Names that wait for a person to look at them, because no AI may: until then the old ones show. */
-export const namesWaiting = (me: Profile | undefined) => asked(me).names_waiting ?? { username: null, first_name: null, last_name: null };
+export const namesWaiting = (me: Profile | undefined) => me?.names_waiting ?? { username: null, first_name: null, last_name: null };
 
 export function useAiAnswer(): AiAnswer {
   return aiAnswer(useMe().data);
@@ -41,7 +33,7 @@ export function useAiAnswer(): AiAnswer {
 export function useAnswerAi() {
   const queryClient = useQueryClient();
   return useMutation({
-    mutationFn: (allowed: boolean) => api.put<Profile>('/v1/me/ai-permission', { allowed }),
+    mutationFn: (allowed: boolean) => api.PUT('/v1/me/ai-permission', { body: { allowed } }),
     onSuccess: (me) => {
       queryClient.setQueryData(meQueryKey, me);
       for (const queryKey of [['tutor'], ['foundation']]) void queryClient.invalidateQueries({ queryKey });
@@ -52,14 +44,14 @@ export function useAnswerAi() {
 export function useAcceptRules() {
   const queryClient = useQueryClient();
   return useMutation({
-    mutationFn: () => api.put<Profile>('/v1/me/chat-rules', { version: CHAT_RULES_VERSION }),
+    mutationFn: () => api.PUT('/v1/me/chat-rules', { body: { version: CHAT_RULES_VERSION } }),
     onSuccess: (me) => queryClient.setQueryData(meQueryKey, me),
   });
 }
 
 /** Where to write to the school, when the server names an address. */
 export function useContactEmail(): string | null {
-  return (useAppConfig().data as { contact_email?: string } | undefined)?.contact_email || null;
+  return useAppConfig().data?.contact_email || null;
 }
 
 // --- Reporting what Mako wrote ---
@@ -69,5 +61,5 @@ export type MakoAnswer = { message_id: number } | { thread_id: string } | { ques
 export type ReportReason = 'wrong' | 'unclear' | 'offensive' | 'other';
 
 export function useReportAnswer() {
-  return useMutation({ mutationFn: ({ answer, reason, note }: { answer: MakoAnswer; reason: ReportReason; note: string }) => api.post<{ reported: boolean }>('/v1/me/tutor/reports', { ...answer, reason, note }) });
+  return useMutation({ mutationFn: ({ answer, reason, note }: { answer: MakoAnswer; reason: ReportReason; note: string }) => api.POST('/v1/me/tutor/reports', { body: { ...answer, reason, note } }) });
 }

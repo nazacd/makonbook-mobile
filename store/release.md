@@ -23,10 +23,11 @@ paste are in `store/listing.md`.
    `docker compose up -d`. Version 1.1.0 is not affected by it.
 3. The API with the store changes must be on the server: until then the app asks
    nothing about AI, and has no reports of Mako's answers and no chat rules
-   before the first message. Its settings (names and steps are in the API's
-   `deploy/DEPLOY.md`): a contact address for the chat rules, the privacy
-   policy's address, and Apple's key for ending Sign in with Apple when an
-   account is deleted.
+   before the first message. Its settings (steps in the API's `deploy/DEPLOY.md`):
+   `CONTACT_EMAIL` for the chat rules, `PRIVACY_URL` (empty: the page in
+   `store/listing.md`), and `APPLE_TEAM_ID`, `APPLE_KEY_ID` and
+   `APPLE_PRIVATE_KEY` for ending Sign in with Apple when an account is
+   deleted.
 4. Check: `curl https://api.makonbook.uz/v1/app/config` says `true` for both and has `privacy_url`.
 5. The demo accounts work with the demo password (sign in once with each).
 
