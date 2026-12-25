@@ -1,3 +1,4 @@
+import { router } from 'expo-router';
 import { Tabs, type BottomTabBarProps } from 'expo-router/tabs';
 import { House, LayoutGrid } from 'lucide-react-native';
 import { useEffect, useState } from 'react';
@@ -81,7 +82,7 @@ function TabBar({ state, navigation, insets, tabs }: BottomTabBarProps & { tabs:
   const side = (list: TabDef[]) => (
     <View style={{ flex: 1, flexDirection: 'row' }}>
       {list.map((tab) => (
-        <TabItem key={tab.name} tab={tab} selected={open === tab.name} onPress={() => navigation.navigate(tab.name)} />
+        <TabItem key={tab.name} tab={tab} selected={open === tab.name} onPress={() => (tab.href ? router.push(tab.href) : navigation.navigate(tab.name))} />
       ))}
     </View>
   );
@@ -107,8 +108,8 @@ function TabItem({ tab, selected, onPress }: { tab: TabDef; selected: boolean; o
       pressedScale={0.94}
       style={{ flex: 1 }}
       surfaceStyle={{ height: BAR_HEIGHT, alignItems: 'center', justifyContent: 'center', gap: 3 }}
-      accessibilityRole="tab"
-      accessibilityState={{ selected }}
+      accessibilityRole={tab.href ? 'button' : 'tab'}
+      accessibilityState={tab.href ? undefined : { selected }}
       accessibilityLabel={tab.label}>
       {/* The open tab: a pill of the accent's tint behind its icon. */}
       <View style={{ width: 52, height: 30, borderRadius: 15, alignItems: 'center', justifyContent: 'center', backgroundColor: selected ? colors.accentTint : 'transparent' }}>

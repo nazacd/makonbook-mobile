@@ -5,10 +5,12 @@ import { View } from 'react-native';
 import { Card } from '@/components/Card';
 import { Chip } from '@/components/Chip';
 import { Icon } from '@/components/Icon';
+import { ErrorState, Skeleton } from '@/components/States';
 import { Text } from '@/components/Text';
 import { useColors, type Hue } from '@/design/colors';
 import { fonts } from '@/design/typography';
-import { useCheckState, useHomeworkDay, useResumeChecks } from '@/lib/api/homework';
+import { describeError } from '@/lib/api/errors';
+import { isNotThere, useCheckState, useHomeworkDay, useResumeChecks } from '@/lib/api/homework';
 import { useNow } from '@/lib/clock';
 import { parseClassName } from '@/lib/groups';
 import { canMark, marksOf, tellOf, type HomeworkCheckSummary } from '@/lib/homework/marks';
@@ -80,14 +82,15 @@ export function CheckRow({ c }: { c: HomeworkCheckSummary }) {
 /**
  * The support teacher's checks on Today, above their own lessons: the first
  * minutes of a lesson leave no time to look for them. Nothing without checks,
- * and nothing with an API that has none.
+ * and nothing with an API that has none. `always`: for whom they are the
+ * day's work, so it also says that there are none, or that they didn't load.
  */
-export function ChecksToday() {
+export function ChecksToday({ always = false }: { always?: boolean }) {
   const colors = useColors();
   const day = useHomeworkDay();
   const checks = day.data?.checks ?? [];
   useResumeChecks(true);
-  if (checks.length === 0) return null;
+  if (checks.length === 0 && (!always || isNotThere(day.error))) return null;
   return (
     <View style={{ gap: 10 }}>
       <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
@@ -99,6 +102,17 @@ export function ChecksToday() {
       {checks.map((c) => (
         <CheckRow key={c.id} c={c} />
       ))}
+      {checks.length > 0 ? null : day.isPending ? (
+        <Skeleton height={104} radius={16} />
+      ) : day.data ? (
+        <Card padding={14}>
+          <Text variant="subhead" style={{ color: colors.ink2 }}>
+            No checks today. When a teacher you support has a lesson, its check shows up here.
+          </Text>
+        </Card>
+      ) : (
+        <ErrorState title="Couldn’t load the checks" message={describeError(day.error)} onRetry={() => void day.refetch()} retrying={day.isFetching} />
+      )}
     </View>
   );
 }

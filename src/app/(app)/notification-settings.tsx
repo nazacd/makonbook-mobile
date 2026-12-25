@@ -4,6 +4,7 @@ import { NotificationSettingsList, type SettingsWords } from '@/components/push/
 import { useColors } from '@/design/colors';
 import { describeError } from '@/lib/api/errors';
 import { useNotificationSettings, useSaveNotificationSettings } from '@/lib/api/push';
+import { hasArena, useMe } from '@/lib/api/queries';
 import { categoryOf } from '@/lib/push/categories';
 
 // Notifications (from Me, and the gear on the notifications sheet): what the
@@ -23,12 +24,13 @@ const WORDS: SettingsWords = {
 
 export default function NotificationSettingsScreen() {
   const colors = useColors();
+  const arena = hasArena(useMe().data);
   const settings = useNotificationSettings();
   const save = useSaveNotificationSettings();
   return (
     <ScrollView style={{ flex: 1, backgroundColor: colors.bg }} contentInsetAdjustmentBehavior="automatic" contentContainerStyle={{ paddingHorizontal: 16, paddingTop: 12, paddingBottom: 48 }}>
       <NotificationSettingsList
-        settings={settings.data}
+        settings={settings.data && { ...settings.data, categories: settings.data.categories.filter((c) => arena || !c.id.startsWith('arena')) }}
         failed={settings.isError ? describeError(settings.error) : null}
         retry={() => void settings.refetch()}
         retrying={settings.isFetching}

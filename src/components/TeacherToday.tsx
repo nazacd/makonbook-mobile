@@ -14,6 +14,7 @@ import { useTabBottomPadding, useTabTopPadding } from '@/components/shell/AppTab
 import { Icon } from '@/components/Icon';
 import { Notice } from '@/components/Notice';
 import { EmptyState, ErrorState, Skeleton } from '@/components/States';
+import { SupportToday } from '@/components/support/teacher/Today';
 import { Text } from '@/components/Text';
 import { PushOffer } from '@/components/push/PushOffer';
 import { GroupFlowCard } from '@/components/foundation/teacher/Flow';
@@ -25,6 +26,8 @@ import { ApiError } from '@/lib/api/client';
 import { describeError } from '@/lib/api/errors';
 import { useFoundationToday } from '@/lib/api/foundation';
 import { useReloadDay } from '@/lib/api/homework';
+import { useReloadPlanner } from '@/lib/api/support';
+import { supportOnly } from '@/lib/api/queries';
 import type { Profile, TeacherLesson } from '@/lib/api/types';
 import { useNow } from '@/lib/clock';
 import { parseClassName, roomNumber, teacherTitle } from '@/lib/groups';
@@ -32,6 +35,7 @@ import { addDays, formatDate, schoolClock, schoolDate } from '@/lib/schedule';
 
 /** The offer to switch notifications on, in a teacher's words. */
 const TEACHER_PUSH = { title: 'Turn on notifications', body: 'Know at once about ratings still due, re-check requests and support requests.', allow: 'Turn on', notNow: 'Not now' };
+const SUPPORT_PUSH = { ...TEACHER_PUSH, body: 'Know at once when a student asks you for a support lesson.' };
 
 
 // The server keeps lesson days from 7 days back to 14 ahead.
@@ -64,12 +68,15 @@ function relativeDay(offset: number): string | null {
 export function TeacherToday({ profile }: { profile: Profile }) {
   const colors = useColors();
   const now = useNow();
+  // An account the office made for a support teacher: HolliHop has no lessons of theirs, the checks and the support lessons are the day.
+  const own = supportOnly(profile);
   const [offset, setOffset] = useState(0);
   const [startError, setStartError] = useState<{ groupId: number; message: string } | null>(null);
   const date = addDays(schoolDate(now), offset);
   const lessons = useTeacherLessons(date, offset === 0);
   const open = useOpenSession();
   const reloadChecks = useReloadDay();
+  const reloadPlanner = useReloadPlanner();
   const relative = relativeDay(offset);
   // The course's groups with a lesson today (404 while the course is off: none).
   const course = useFoundationToday(offset === 0);
@@ -112,6 +119,7 @@ export function TeacherToday({ profile }: { profile: Profile }) {
           onRefresh={() => {
             void lessons.refetch();
             if (profile.support) reloadChecks();
+            if (own) reloadPlanner();
           }}
           tintColor={colors.ink2}
           colors={[colors.accent]}
@@ -119,7 +127,7 @@ export function TeacherToday({ profile }: { profile: Profile }) {
         />
       }>
       <HomeHeader profile={profile} screen="Today" />
-      <PushOffer words={TEACHER_PUSH} />
+      <PushOffer words={own ? SUPPORT_PUSH : TEACHER_PUSH} />
 
       <ConnectionLine />
 
@@ -131,18 +139,21 @@ export function TeacherToday({ profile }: { profile: Profile }) {
           <Text variant="subhead" style={{ color: colors.ink2, flexShrink: 1 }}>
             {relative ? formatDate(date) : ''}
           </Text>
-          <View className="flex-row items-center gap-1">
-            <DayButton icon={ChevronLeft} hint="Previous day" disabled={offset <= MIN_OFFSET} onPress={() => setOffset(offset - 1)} />
-            {offset !== 0 && <DayButton label="Today" hint="Back to today" onPress={() => setOffset(0)} />}
-            <DayButton icon={ChevronRight} hint="Next day" disabled={offset >= MAX_OFFSET} onPress={() => setOffset(offset + 1)} />
-          </View>
+          {!own && (
+            <View className="flex-row items-center gap-1">
+              <DayButton icon={ChevronLeft} hint="Previous day" disabled={offset <= MIN_OFFSET} onPress={() => setOffset(offset - 1)} />
+              {offset !== 0 && <DayButton label="Today" hint="Back to today" onPress={() => setOffset(0)} />}
+              <DayButton icon={ChevronRight} hint="Next day" disabled={offset >= MAX_OFFSET} onPress={() => setOffset(offset + 1)} />
+            </View>
+          )}
         </View>
       </View>
 
       {/* A support teacher's checks of the day come first: they open 15 minutes before a lesson. */}
-      {offset === 0 && profile.support && <ChecksToday />}
+      {offset === 0 && (profile.support || own) && <ChecksToday always={own} />}
+      {own && <SupportToday />}
 
-      {lessons.isPending ? (
+      {own ? null : lessons.isPending ? (
         <View className="gap-6">
           {[0, 1, 2].map((i) => (
             <View key={i} className="flex-row gap-4">

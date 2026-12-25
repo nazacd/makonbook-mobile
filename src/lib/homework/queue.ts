@@ -20,6 +20,13 @@ import { withResult, type HomeworkCheck, type HomeworkMarkResult, type Op } from
 // connection (names and photos: deleted with the session).
 //
 // It lives outside React: sending goes on when the screen is left.
+//
+// Everything is kept under the person's id, and that can change while they are
+// signed in: a support teacher's account the office made is joined with their
+// HolliHop card (the API's spec 36.6). `setPerson` then moves what this very
+// session wrote to the new id, on the phone and in here, and sending goes on.
+// Someone else signing in is another session, with a mark of its own: nothing
+// is ever moved to them.
 
 /** Something that didn't end as the teacher meant it, said once on the check's screen. */
 export type Note = { id: number; kind: 'closed' | 'left' | 'not_taken_back' | 'refused'; clients: number[] };
@@ -37,7 +44,7 @@ export type CheckState = {
   notes: Note[];
 };
 
-type Entry = { person: string; id: string; state: CheckState; ready: Promise<void>; running: boolean; wake: (() => void) | null; /** Answers to changes so far: a check read before one of them is out of date. */ rev: number; saving: Promise<void> };
+type Entry = { person: string; id: string; /** The session it belongs to (`setSession`). */ session: string | null; /** Its person before the id changed: `move` brings that one's keys along. */ was: string | null; state: CheckState; ready: Promise<void>; running: boolean; wake: (() => void) | null; /** Answers to changes so far: a check read before one of them is out of date. */ rev: number; saving: Promise<void> };
 
 const EMPTY: CheckState = { check: null, ops: [], waiting: null, gone: false, lost: 0, notes: [] };
 const root = (person: string) => `@makonbook/homework/${person}/`;
@@ -52,6 +59,21 @@ let noteId = 0;
 /** Counts sign-outs: an entry made before one has nothing to say after it. */
 let era = 0;
 
+/** A random mark of this sign-in, kept beside its token: what tells the same person under a new id from somebody else. */
+let session: string | null = null;
+/** Who `/v1/me` last said is signed in, in this session. */
+let current: string | null = null;
+/** Ids this session had before, and what each became: a screen may still say the old one for a moment. */
+const became = new Map<string, string>();
+/** What an earlier run of the app left under an old id is being moved; nothing is read from the phone before it is done. */
+let moving: Promise<void> = Promise.resolve();
+
+const nowOf = (person: string) => {
+  let p = person;
+  while (became.has(p)) p = became.get(p)!;
+  return p;
+};
+
 const tell = () => listeners.forEach((l) => l());
 
 export function subscribe(listener: () => void) {
@@ -59,50 +81,127 @@ export function subscribe(listener: () => void) {
   return () => void listeners.delete(listener);
 }
 
-export const stateOf = (person: string, id: string): CheckState => entries.get(`${person}|${id}`)?.state ?? EMPTY;
+export const stateOf = (person: string, id: string): CheckState => entries.get(`${nowOf(person)}|${id}`)?.state ?? EMPTY;
 
 const patch = (e: Entry, p: Partial<CheckState>) => {
   e.state = { ...e.state, ...p };
   tell();
 };
 
-type SavedOps = { day: string; ops: Op[] };
+type SavedOps = { day: string; ops: Op[]; session?: string | null };
+
+async function write(e: Entry, what: 'ops' | 'check') {
+  if (what === 'check') {
+    if (e.state.check) await AsyncStorage.setItem(checkKey(e.person, e.id), JSON.stringify(e.state.check));
+  } else if (e.state.ops.length > 0) await AsyncStorage.setItem(opsKey(e.person, e.id), JSON.stringify({ day: schoolDate(Date.now()), ops: e.state.ops, session: e.session } satisfies SavedOps));
+  else await AsyncStorage.removeItem(opsKey(e.person, e.id));
+}
 
 /** Writes one after another, so the last state is the one that stays. */
 function save(e: Entry, what: 'ops' | 'check') {
   const at = era;
-  e.saving = e.saving
-    .then(async () => {
-      if (at !== era) return;
-      if (what === 'check') {
-        if (e.state.check) await AsyncStorage.setItem(checkKey(e.person, e.id), JSON.stringify(e.state.check));
-      } else if (e.state.ops.length > 0) await AsyncStorage.setItem(opsKey(e.person, e.id), JSON.stringify({ day: schoolDate(Date.now()), ops: e.state.ops } satisfies SavedOps));
-      else await AsyncStorage.removeItem(opsKey(e.person, e.id));
-    })
-    .catch(() => {});
+  e.saving = e.saving.then(() => (at === era ? write(e, what) : undefined)).catch(() => {});
 }
 
-function entry(person: string, id: string): Entry {
+function entry(of: string, id: string): Entry {
+  const person = nowOf(of);
+  const mine = person === current ? session : null;
   const k = `${person}|${id}`;
   const old = entries.get(k);
-  if (old) return old;
-  const e: Entry = { person, id, state: EMPTY, ready: Promise.resolve(), running: false, wake: null, rev: 0, saving: Promise.resolve() };
+  if (old) {
+    // The same person, signed in again.
+    if (mine) old.session = mine;
+    return old;
+  }
+  const e: Entry = { person, id, session: mine, was: null, state: EMPTY, ready: Promise.resolve(), running: false, wake: null, rev: 0, saving: Promise.resolve() };
   entries.set(k, e);
-  e.ready = AsyncStorage.multiGet([opsKey(person, id), checkKey(person, id)])
+  e.ready = moving
+    .then(() => AsyncStorage.multiGet([opsKey(person, id), checkKey(person, id)]))
     .then(([ops, check]) => {
       const savedOps = ops?.[1] ? (JSON.parse(ops[1]) as SavedOps) : null;
       const savedCheck = check?.[1] ? (JSON.parse(check[1]) as HomeworkCheck) : null;
       // What was saved comes before anything done since the app opened.
       patch(e, { ops: [...(savedOps?.day === schoolDate(Date.now()) ? savedOps.ops : []), ...e.state.ops], check: e.state.check ?? savedCheck });
+      // Written before they signed out and in again: this session's from now on.
+      if (savedOps && savedOps.session !== e.session) save(e, 'ops');
     })
     .catch(() => {});
   return e;
 }
 
+/** A sign-in begins (its mark), or ends (null). Set in the same breath as its token. */
+export function setSession(mark: string | null) {
+  if (mark === session) return;
+  session = mark;
+  current = null;
+  became.clear();
+}
+
+/**
+ * Who is signed in, as the server says it. Under one session it is always the
+ * same person, so a new id is theirs too: what waits here goes with them.
+ * True when the id changed.
+ */
+export function setPerson(person: string): boolean {
+  if (!session || person === current) return false;
+  const from = current;
+  current = person;
+  if (!person.startsWith('teacher-')) return false;
+  const changed = !!from?.startsWith('teacher-');
+  if (from && changed) {
+    became.delete(person);
+    became.set(from, person);
+    for (const e of [...entries.values()]) if (e.person === from && e.session === session) move(e, person);
+    tell();
+  }
+  const mark = session;
+  moving = moving.then(() => adoptLeft(person, mark)).catch(() => {});
+  return changed;
+}
+
+/** A check open in the app goes to its person's new id; its runner goes on, and what it writes goes to the new keys. */
+function move(e: Entry, to: string) {
+  const at = era;
+  const from = e.person;
+  entries.delete(`${from}|${e.id}`);
+  e.person = to;
+  e.was = from;
+  entries.set(`${to}|${e.id}`, e);
+  e.saving = Promise.all([e.saving, e.ready])
+    .then(async () => {
+      if (at !== era) return;
+      // The new ones first: closed in between, the marks are there twice, never lost.
+      await write(e, 'ops');
+      await write(e, 'check');
+      await AsyncStorage.multiRemove([opsKey(from, e.id), checkKey(from, e.id)]);
+    })
+    .catch(() => {});
+}
+
+/** The app was closed before the id changed, or while it did: what this session left under another id. */
+async function adoptLeft(person: string, mark: string) {
+  const at = era;
+  const keys = await AsyncStorage.getAllKeys();
+  for (const k of keys) {
+    const [, owner, id] = /^@makonbook\/homework\/(teacher-[^/]+)\/ops\/(.+)$/.exec(k) ?? [];
+    if (!owner || !id || owner === person || entries.get(`${person}|${id}`)?.was === owner) continue;
+    const saved = JSON.parse((await AsyncStorage.getItem(k)) ?? 'null') as SavedOps | null;
+    if (at !== era) return;
+    if (saved?.session !== mark) continue;
+    const there = JSON.parse((await AsyncStorage.getItem(opsKey(person, id))) ?? 'null') as SavedOps | null;
+    const check = await AsyncStorage.getItem(checkKey(owner, id));
+    if (at !== era) return;
+    // Already there: the app was closed before the old ones were removed.
+    if (there?.session !== mark) await AsyncStorage.setItem(opsKey(person, id), JSON.stringify({ ...saved, ops: [...(there?.day === saved.day ? there.ops : []), ...saved.ops] } satisfies SavedOps));
+    if (check) await AsyncStorage.setItem(checkKey(person, id), check);
+    await AsyncStorage.multiRemove([k, checkKey(owner, id)]);
+  }
+}
+
 const note = (e: Entry, kind: Note['kind'], clients: number[]) => patch(e, { notes: [...e.state.notes, { id: ++noteId, kind, clients: [...new Set(clients)] }] });
 
 export function dismissNotes(person: string, id: string) {
-  const e = entries.get(`${person}|${id}`);
+  const e = entries.get(`${nowOf(person)}|${id}`);
   if (e && e.state.notes.length > 0) patch(e, { notes: [] });
 }
 
@@ -191,7 +290,9 @@ export function kick() {
 }
 
 /** At the start: every check with marks left unsent (the app was closed before they went), today's sent and older days' dropped. */
-export async function resume(person: string): Promise<void> {
+export async function resume(of: string): Promise<void> {
+  await moving;
+  const person = nowOf(of);
   const prefix = `${root(person)}ops/`;
   const keys = await AsyncStorage.getAllKeys().catch(() => [] as readonly string[]);
   const today = schoolDate(Date.now());
@@ -208,6 +309,7 @@ export async function resume(person: string): Promise<void> {
 /** Signed out: the names go from the phone, and nothing more is sent; marks not sent yet wait for the same person. */
 export async function forgetChecks(): Promise<void> {
   era++;
+  setSession(null);
   const waiting = [...entries.values()];
   entries.clear();
   for (const e of waiting) e.wake?.();

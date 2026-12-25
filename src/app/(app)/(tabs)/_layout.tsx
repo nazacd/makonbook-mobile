@@ -5,9 +5,9 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { FloatingAction } from '@/components/FloatingAction';
 import { AppTabs, BAR_HEIGHT, HomeButton } from '@/components/shell/AppTabs';
-import { STUDENT_TABS, TEACHER_TABS } from '@/components/shell/tabs';
+import { STUDENT_TABS, SUPPORT_TABS, TEACHER_TABS } from '@/components/shell/tabs';
 import { useColors } from '@/design/colors';
-import { useMe } from '@/lib/api/queries';
+import { supportOnly, useMe } from '@/lib/api/queries';
 
 // The tabs, by who is signed in, in the app's own bar: Home is the round
 // button in the middle, the other tabs on either side of it. Pressed on Home
@@ -28,7 +28,7 @@ export default function TabsLayout() {
   const sections = () => router.push('/sections');
   return (
     <View style={{ flex: 1 }}>
-      <AppTabs tabs={teacher ? TEACHER_TABS : STUDENT_TABS} />
+      <AppTabs tabs={!teacher ? STUDENT_TABS : supportOnly(me) ? SUPPORT_TABS : TEACHER_TABS} />
       {/* The tabs' screens have no navigation bar: without this, what scrolls up shows through the status bar's clock and icons. */}
       <View pointerEvents="none" style={{ position: 'absolute', top: 0, left: 0, right: 0, height: insets.top, backgroundColor: colors.bg }} />
       <HomeButton onHome={onHome} homeLabel={teacher ? 'Today' : 'Home'} onPress={() => (onHome ? sections() : router.navigate('/'))} onLongPress={sections} />

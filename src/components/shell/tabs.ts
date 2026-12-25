@@ -1,4 +1,4 @@
-import { BookOpenText, ClipboardList, FileText, Map, Menu, UserRound, UsersRound } from 'lucide-react-native';
+import { BookOpenText, ClipboardList, FileText, LifeBuoy, Map, Menu, NotebookPen, UserRound, UsersRound } from 'lucide-react-native';
 
 import type { TabDef } from './AppTabs.types';
 
@@ -16,5 +16,12 @@ export const STUDENT_TABS: TabDef[] = [
 export const TEACHER_TABS: TabDef[] = [
   { name: 'assign', label: 'Assign', icon: ClipboardList },
   { name: 'groups', label: 'Groups', icon: UsersRound },
+  { name: 'profile', label: 'More', icon: Menu },
+];
+
+/** A support teacher whose account the office made has nothing to assign and no group to open: their own two pages take those places. */
+export const SUPPORT_TABS: TabDef[] = [
+  { name: 'homework-checks', label: 'Checks', icon: NotebookPen, href: '/homework-checks' },
+  { name: 'support', label: 'Support', icon: LifeBuoy, href: '/support' },
   { name: 'profile', label: 'More', icon: Menu },
 ];

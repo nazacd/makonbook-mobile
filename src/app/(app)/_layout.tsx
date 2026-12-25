@@ -12,7 +12,7 @@ import { useFormSheetOptions, useHeaderOptions, useSheetOptions } from '@/design
 import { canDeleteAccount, needsPhone } from '@/lib/api/accounts';
 import { useRetryOnReconnect } from '@/lib/api/connection';
 import { describeError } from '@/lib/api/errors';
-import { useMe, useRefreshOnNavigation } from '@/lib/api/queries';
+import { hasArena, useMe, useRefreshOnNavigation } from '@/lib/api/queries';
 import { useAuth } from '@/lib/auth/session';
 
 // A full-screen modal route gets a safe-area provider of its own (on iOS, where it needs one: ModalSafeArea).
@@ -106,8 +106,10 @@ export default function SignedInLayout() {
           {/* Support teachers: today's homework checks; one fills the screen (its cards go sideways). */}
           <Stack.Screen name="homework-checks/index" options={{ ...headerOptions, title: 'Homework checks' }} />
           <Stack.Screen name="homework-checks/[id]" options={{ presentation: 'fullScreenModal', animation: 'slide_from_bottom' }} />
-          {/* The Arena: its own frame, look and stack (arena/_layout). */}
-          <Stack.Screen name="arena" />
+          {/* The Arena: its own frame, look and stack (arena/_layout). Not there for whom it isn't open: a link to it lands on Today. */}
+          <Stack.Protected guard={hasArena(me.data)}>
+            <Stack.Screen name="arena" />
+          </Stack.Protected>
           <Stack.Screen name="competitions/index" options={{ ...headerOptions, title: 'Competitions' }} />
           <Stack.Screen name="competitions/[id]" options={{ ...headerOptions, title: 'Competition' }} />
           <Stack.Screen name="universities/index" options={{ ...headerOptions, title: 'Universities' }} />

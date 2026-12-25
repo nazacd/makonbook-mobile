@@ -46,7 +46,7 @@ export default function ChildNotificationsScreen() {
   );
 
   const open = (n: ParentNotification) => {
-    const href = kid ? hrefForLink(n.link, 'parent', kid.client_id) : null;
+    const href = kid ? hrefForLink(n.link, 'parent', { child: kid.client_id }) : null;
     // Its own list is where we are already.
     if (href && !(typeof href === 'object' && href.pathname === '/parent/notifications')) router.push(href);
   };
@@ -100,7 +100,7 @@ export default function ChildNotificationsScreen() {
         </View>
       ) : (
         items.map((n) => {
-          const opens = !!kid && !!hrefForLink(n.link, 'parent', kid.client_id) && !n.link?.startsWith('/parent/notifications');
+          const opens = !!kid && !!hrefForLink(n.link, 'parent', { child: kid.client_id }) && !n.link?.startsWith('/parent/notifications');
           const when = dateTimeIn(lang, n.created_at);
           const row = (
             <View style={{ flexDirection: 'row', gap: 12, paddingHorizontal: 12, paddingVertical: 12, borderRadius: 14, backgroundColor: n.read ? 'transparent' : withAlpha(colors.accent, 0.08) }}>

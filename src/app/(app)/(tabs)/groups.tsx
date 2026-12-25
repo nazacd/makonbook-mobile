@@ -1,4 +1,4 @@
-import { router } from 'expo-router';
+import { Redirect, router } from 'expo-router';
 import { ChevronRight } from 'lucide-react-native';
 import { useState } from 'react';
 import { ScrollView, View } from 'react-native';
@@ -15,13 +15,18 @@ import { Text } from '@/components/Text';
 import { TeacherWords } from '@/components/vocab/TeacherWords';
 import { useColors } from '@/design/colors';
 import { useTeacherAssignments } from '@/lib/api/assignments';
-import { useMe } from '@/lib/api/queries';
+import { supportOnly, useMe } from '@/lib/api/queries';
 import { dayLetters, parseClassName } from '@/lib/groups';
 
 // Groups (teachers; the web's "/groups"): each group opens its hub (students,
 // assignments, roadmap progress, and on to its mock tests and vocabulary).
 // The two overviews across every group, mock tests and words, are a tap away.
 export default function GroupsTab() {
+  // Not for a support teacher without groups: a link to it lands on Today.
+  return supportOnly(useMe().data) ? <Redirect href="/" /> : <Groups />;
+}
+
+function Groups() {
   const colors = useColors();
   const insets = useSafeAreaInsets();
   const groups = useMe().data?.groups ?? [];
