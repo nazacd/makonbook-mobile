@@ -8,6 +8,7 @@ export const students = (n: number) => `${n} ${n === 1 ? 'student' : 'students'}
 /** What happened to a rating that didn't end as the teacher meant. */
 export function noteWords(n: Note, name: string): string {
   if (n.kind === 'older') return `${name}: another teacher rated after you, so their rating stays.`;
+  if (n.kind === 'aside') return `${name}: this rating didn’t save yet. It is kept on this phone and tried again; if it stays so, tell the office.`;
   switch (n.code) {
     case 'rating_closed':
       return `${name}: the week had closed before your rating reached us.`;

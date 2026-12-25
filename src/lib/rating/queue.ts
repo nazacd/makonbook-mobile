@@ -13,6 +13,10 @@ import type { WeekRating, WeekSaved } from './types';
 // is safe, and the server compares the times), so a change made offline
 // replaces the one before it.
 //
+// A server that answers 500 again and again must not hold up the class: then
+// the students go one by one, and the one it can't take is set aside, still
+// kept, tried again later, and the teacher is told once.
+//
 // Kept under the person, like the homework marks (lib/homework/queue): ids,
 // scores and comments, no names. Signing out stops the sending; what waits
 // goes when the same person signs in again, and never under anybody else.
@@ -21,18 +25,22 @@ import type { WeekRating, WeekSaved } from './types';
 
 export type WeekScores = Record<Criterion, number>;
 /** `missing`: the student counted as missing until this one. `at`: when the card was passed, by this phone's clock. */
-export type Waiting = { group: number; week: string; client: number; scores: WeekScores; comment: string | null; at: string; missing: boolean };
+export type Waiting = { group: number; week: string; client: number; scores: WeekScores; comment: string | null; at: string; missing: boolean; /** Set aside: the server couldn't take this one. */ aside?: boolean; /** The teacher was told so. */ told?: boolean };
 /** What didn't end as the teacher meant, to be said once. */
-export type Note = { id: number; group: number; week: string; client: number; kind: 'older' | 'refused'; code: string | null };
+export type Note = { id: number; group: number; week: string; client: number; kind: 'older' | 'refused' | 'aside'; code: string | null };
 export type RatingQueue = { waiting: Waiting[]; stuck: 'offline' | 'server' | null; notes: Note[] };
 
 const EMPTY: RatingQueue = { waiting: [], stuck: null, notes: [] };
 const storageKey = (person: string) => `@makonbook/rating/${person}/queue`;
 const BACKOFF = [1, 2, 4, 8, 12];
+/** How often one request may be answered 500 before its students go one by one, or its one student is set aside. */
+const FAILS = 3;
+/** What was set aside is tried again this much later, and whenever the app comes back to the front. */
+const ASIDE_MS = 5 * 60_000;
 /** The server takes 100 students at once. */
 const MOST = 100;
 
-type Entry = { person: string; state: RatingQueue; ready: Promise<void>; running: boolean; wake: (() => void) | null; saving: Promise<void> };
+type Entry = { person: string; state: RatingQueue; ready: Promise<void>; running: boolean; wake: (() => void) | null; /** Tries again what was set aside. */ later: ReturnType<typeof setTimeout> | null; saving: Promise<void> };
 const entries = new Map<string, Entry>();
 const listeners = new Set<() => void>();
 const answered = new Set<(person: string, group: number, answer: WeekSaved) => void>();
@@ -70,7 +78,7 @@ function save(e: Entry) {
 function entry(person: string): Entry {
   const old = entries.get(person);
   if (old) return old;
-  const e: Entry = { person, state: EMPTY, ready: Promise.resolve(), running: false, wake: null, saving: Promise.resolve() };
+  const e: Entry = { person, state: EMPTY, ready: Promise.resolve(), running: false, wake: null, later: null, saving: Promise.resolve() };
   entries.set(person, e);
   e.ready = AsyncStorage.getItem(storageKey(person))
     .then((raw) => {
@@ -82,18 +90,32 @@ function entry(person: string): Entry {
   return e;
 }
 
+/** What was set aside gets another chance. */
+function again(e: Entry) {
+  if (e.later) clearTimeout(e.later);
+  e.later = null;
+  if (e.state.waiting.some((w) => w.aside)) patch(e, { waiting: e.state.waiting.map((w) => (w.aside ? { ...w, aside: false } : w)) });
+}
+
+/** Text without what a keyboard never types and a server may choke on: control characters, half an emoji at the cut. */
+const clean = (text: string) => [...text].filter((ch) => ch === '\n' || !(ch < ' ' || (ch >= '\u007f' && ch <= '\u009f') || (ch >= '\ud800' && ch <= '\udfff' && ch.length === 1))).join('').trim();
+
 /** Reads what an earlier run left unsent, and sends it. */
 export async function resume(person: string): Promise<void> {
   const e = entry(person);
   await e.ready;
+  if (!e.running) again(e);
   void run(e);
 }
 
-/** A card was passed: this student's rating of the week. */
+let last = 0;
+/** A card was passed: this student's rating of the week. It takes the place of one still waiting, which is never sent after it. */
 export function give(person: string, rating: Omit<Waiting, 'at'>) {
   const e = entry(person);
   const before = e.state.waiting.find((w) => same(w, rating));
-  patch(e, { waiting: [...e.state.waiting.filter((w) => w !== before), { ...rating, missing: rating.missing || !!before?.missing, at: new Date().toISOString() }] });
+  // Its own moment, always after the one before: that is what makes each rating a request of its own.
+  last = Math.max(Date.now(), last + 1);
+  patch(e, { waiting: [...e.state.waiting.filter((w) => w !== before), { ...rating, comment: rating.comment == null ? null : clean(rating.comment), missing: rating.missing || !!before?.missing, at: new Date(last).toISOString() }] });
   void e.ready.then(() => {
     save(e);
     void run(e);
@@ -109,7 +131,10 @@ export function dismissNotes(person: string) {
 export function kick() {
   for (const e of entries.values()) {
     if (e.wake) e.wake();
-    else if (e.state.waiting.length > 0) void run(e);
+    else if (e.state.waiting.length > 0) {
+      again(e);
+      void run(e);
+    }
   }
 }
 
@@ -118,7 +143,10 @@ export function stopRatings() {
   era++;
   const old = [...entries.values()];
   entries.clear();
-  for (const e of old) e.wake?.();
+  for (const e of old) {
+    e.wake?.();
+    if (e.later) clearTimeout(e.later);
+  }
   listeners.forEach((l) => l());
 }
 
@@ -129,16 +157,22 @@ async function run(e: Entry) {
   const at = era;
   const mine = sameSession();
   let tries = 0;
+  /** 500s in a row for the same request, and whether its students go one by one now. */
+  let fails = 0;
+  let single = false;
   const settle = (done: Waiting[], notes: Omit<Note, 'id'>[]) => {
     // One given again while it was being sent stays: it is newer.
     patch(e, { waiting: e.state.waiting.filter((w) => !done.includes(w)), stuck: null, notes: [...e.state.notes, ...notes.map((n) => ({ ...n, id: ++noteId }))] });
     save(e);
     tries = 0;
+    fails = 0;
   };
+  // One that was set aside before goes last, and by itself: it must not hold up the rest again.
+  const ready = () => e.state.waiting.filter((w) => !w.aside).sort((a, b) => Number(!!a.told) - Number(!!b.told));
   try {
-    while (at === era && mine() && e.state.waiting.length > 0) {
-      const first = e.state.waiting[0]!;
-      const batch = e.state.waiting.filter((w) => w.group === first.group && w.week === first.week).slice(0, MOST);
+    while (at === era && mine() && ready().length > 0) {
+      const first = ready()[0]!;
+      const batch = single || first.told ? [first] : ready().filter((w) => !w.told && w.group === first.group && w.week === first.week).slice(0, MOST);
       const about = (w: Waiting) => ({ group: w.group, week: w.week, client: w.client });
       try {
         const answer = await api.put<WeekSaved>(`/v1/teacher/groups/${first.group}/week-ratings/${first.week}`, {
@@ -163,6 +197,19 @@ async function run(e: Entry) {
           settle(batch, batch.map((w) => ({ ...about(w), kind: 'refused' as const, code: err.code })));
           continue;
         }
+        // The server's own fault with what is in the request (not "busy" or "away", which pass): not for ever.
+        if (err instanceof ApiError && err.status === 500 && ++fails >= FAILS) {
+          fails = 0;
+          tries = 0;
+          if (batch.length > 1) {
+            single = true;
+            continue;
+          }
+          const tell = !first.told;
+          patch(e, { waiting: e.state.waiting.map((w) => (w === first ? { ...w, aside: true, told: true } : w)), notes: tell ? [...e.state.notes, { ...about(first), id: ++noteId, kind: 'aside', code: null }] : e.state.notes });
+          save(e);
+          continue;
+        }
         patch(e, { stuck: err instanceof ApiError && (err.code === 'network' || err.code === 'timeout') ? 'offline' : 'server' });
         const seconds = Math.min(30, Math.max(BACKOFF[Math.min(tries++, BACKOFF.length - 1)]!, err instanceof ApiError ? (err.retryAfter ?? 0) : 0));
         await new Promise<void>((done) => {
@@ -177,7 +224,18 @@ async function run(e: Entry) {
     }
   } finally {
     e.running = false;
-    if (at === era && mine() && e.state.waiting.length > 0) void run(e);
+    if (at === era && mine() && e.state.waiting.length > 0) {
+      if (ready().length > 0) void run(e);
+      else {
+        patch(e, { stuck: 'server' });
+        e.later ??= setTimeout(() => {
+          e.later = null;
+          if (at !== era) return;
+          again(e);
+          void run(e);
+        }, ASIDE_MS);
+      }
+    }
   }
 }
 
