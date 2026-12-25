@@ -17,6 +17,7 @@ import { SUBJECT_LABEL, useCloseSession, useSetMissed, type SupportPlanner, type
 import { useNow } from '@/lib/clock';
 import { addDays, formatDate, relativeDay, schoolClock, schoolDate } from '@/lib/schedule';
 
+import { BookedBy, bookingsOf, cancelWords, MoveSheet, NeedNewTime } from './Booked';
 import { weekdayOf } from './parts';
 import { ChangeSheet, ReasonSheet } from './sheets';
 
@@ -103,6 +104,8 @@ export function Lessons({ p, week, onWeek, onPlan }: { p: SupportPlanner; /** Th
 
   return (
     <View style={{ gap: 14 }}>
+      {/* What a teacher booked and something happened to since comes first. */}
+      <NeedNewTime sessions={p.sessions} />
       <Heading right={waiting > 0 ? `${waiting} ${waiting === 1 ? 'student' : 'students'}` : undefined}>Waiting for a time</Heading>
       {p.waiting.length === 0 ? (
         <Card>
@@ -229,6 +232,7 @@ function PlannedSession({ s, now }: { s: SupportSession; now: number }) {
   const over = now >= Date.parse(s.ends_at);
   const [changing, setChanging] = useState(false);
   const [cancelling, setCancelling] = useState(false);
+  const [moving, setMoving] = useState(false);
   const [removing, setRemoving] = useState<SupportSessionStudent | null>(null);
   const close = useCloseSession();
   const booked = s.students.filter((x) => x.status !== 'cancelled');
@@ -271,6 +275,7 @@ function PlannedSession({ s, now }: { s: SupportSession; now: number }) {
           </Text>
         </View>
       )}
+      <BookedBy s={s} />
       {booked.length > 0 ? (
         <View style={{ marginTop: 12, borderRadius: 12, borderWidth: 1, borderColor: colors.line }}>
           {booked.map((st, i) => (
@@ -292,11 +297,20 @@ function PlannedSession({ s, now }: { s: SupportSession; now: number }) {
           </Text>
         </View>
       ) : (
-        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8, marginTop: 12 }}>
-          <View style={{ flex: 1 }}>
-            <Button label="Change" variant="secondary" onPress={() => setChanging(true)} />
+        <View style={{ gap: 4, marginTop: 12 }}>
+          <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
+            {/* Moving came with the bookings: an older API can't. */}
+            {bookingsOf(s) && (
+              <View style={{ flex: 1 }}>
+                <Button label="Move" variant="secondary" onPress={() => setMoving(true)} />
+              </View>
+            )}
+            <View style={{ flex: 1 }}>
+              <Button label="Change" variant="secondary" onPress={() => setChanging(true)} />
+            </View>
+            {!bookingsOf(s) && <Button label="Cancel the session" variant="destructive" onPress={() => setCancelling(true)} />}
           </View>
-          <Button label="Cancel the session" variant="destructive" onPress={() => setCancelling(true)} />
+          {bookingsOf(s) && <Button label="Cancel the session" variant="destructive" onPress={() => setCancelling(true)} />}
         </View>
       )}
       {close.isError && (
@@ -304,9 +318,10 @@ function PlannedSession({ s, now }: { s: SupportSession; now: number }) {
           {describeError(close.error)}
         </Text>
       )}
+      {moving && <MoveSheet s={s} onClose={() => setMoving(false)} />}
       {changing && <ChangeSheet s={s} onClose={() => setChanging(false)} />}
       {cancelling && (
-        <ReasonSheet title="Cancel this session?" subtitle={`${s.topic.name}, ${sittingWhen(s.starts_at, s.ends_at)}. ${booked.length ? 'Its students are told and wait for a new time.' : ''}`} action="Cancel the session" id={s.id} kind="session" onClose={() => setCancelling(false)} />
+        <ReasonSheet title="Cancel this session?" subtitle={cancelWords(s)} action="Cancel the session" id={s.id} kind="session" needed={(bookingsOf(s)?.length ?? 0) > 0} onClose={() => setCancelling(false)} />
       )}
       {removing && (
         <ReasonSheet
@@ -350,6 +365,11 @@ function PastSession({ s, now }: { s: SupportSession; now: number }) {
       {s.status === 'cancelled' && !!s.cancel_reason && (
         <Text variant="footnote" style={{ color: colors.ink3, marginTop: 6 }}>
           Why: {s.cancel_reason}
+        </Text>
+      )}
+      {(bookingsOf(s)?.length ?? 0) > 0 && (
+        <Text variant="footnote" style={{ color: colors.ink2, marginTop: 4 }}>
+          Booked by {bookingsOf(s)!.map((x) => x.teacher.name).join(' and ')}
         </Text>
       )}
       {s.students.length > 0 && (

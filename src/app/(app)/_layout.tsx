@@ -76,6 +76,9 @@ export default function SignedInLayout() {
           <Stack.Screen name="assigned/[kind]" options={{ ...headerOptions, title: 'Homework' }} />
           <Stack.Screen name="rating" options={{ ...headerOptions, title: 'Rating' }} />
           <Stack.Screen name="support/index" options={{ ...headerOptions, title: 'Support lessons' }} />
+          <Stack.Screen name="support-bookings/index" options={{ ...headerOptions, title: 'Booked support' }} />
+          <Stack.Screen name="support-bookings/new" options={{ ...headerOptions, title: 'Book support' }} />
+          <Stack.Screen name="support-bookings/[id]" options={{ ...headerOptions, title: 'Support lesson' }} />
           <Stack.Screen name="term-exams/index" options={{ ...headerOptions, title: 'Mid-term & final' }} />
           <Stack.Screen name="term-exams/[seat]" options={{ ...headerOptions, title: 'Exam' }} />
           {/* The journey is its own night, edge to edge; its stops and lessons are ordinary pages. */}

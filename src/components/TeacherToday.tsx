@@ -9,6 +9,7 @@ import { Card } from '@/components/Card';
 import { Chip } from '@/components/Chip';
 import type { ChipTone } from '@/components/Chip.types';
 import { HomeHeader } from '@/components/home/HomeHeader';
+import { BookingToday } from '@/components/bookings/BookingToday';
 import { ChecksToday } from '@/components/homework/CheckRow';
 import { useTabBottomPadding, useTabTopPadding } from '@/components/shell/AppTabs';
 import { Icon } from '@/components/Icon';
@@ -125,7 +126,7 @@ export function TeacherToday({ profile }: { profile: Profile }) {
           onRefresh={() => {
             void lessons.refetch();
             if (profile.support) reloadChecks();
-            if (own) reloadPlanner();
+            if (own || profile.support) reloadPlanner();
             reloadWeek();
             reloadHomework();
           }}
@@ -159,7 +160,8 @@ export function TeacherToday({ profile }: { profile: Profile }) {
 
       {/* A support teacher's checks of the day come first: they open 15 minutes before a lesson. */}
       {offset === 0 && (profile.support || own) && <ChecksToday always={own} />}
-      {own && <SupportToday />}
+      {own ? <SupportToday /> : offset === 0 && profile.support && <SupportToday quiet />}
+      {offset === 0 && !own && <BookingToday />}
       {offset === 0 && !own && <WeekToday />}
       {offset === 0 && !own && <HomeworkToday />}
 

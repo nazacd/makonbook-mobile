@@ -1,4 +1,4 @@
-import { router, useLocalSearchParams } from 'expo-router';
+import { Redirect, router, useLocalSearchParams } from 'expo-router';
 import { FileText, FolderOpen, Send } from 'lucide-react-native';
 import { useEffect, useState } from 'react';
 import { ScrollView, View } from 'react-native';
@@ -34,7 +34,7 @@ export default function ImportScreen() {
   const insets = useSafeAreaInsets();
   const draft = useDraft();
   const uploads = useUploads();
-  const { q } = useHomework();
+  const { q, off } = useHomework();
   const { pick, busy } = usePdfPick({ stay: true });
   const [sent, setSent] = useState<string | null>(null);
   const mine = uploads.find((u) => u.key === sent);
@@ -47,6 +47,7 @@ export default function ImportScreen() {
     drop(sent);
   }, [arrived, sent]);
 
+  if (off) return <Redirect href="/assign" />;
   return (
     <ScrollView style={{ flex: 1, backgroundColor: colors.bg }} contentInsetAdjustmentBehavior="automatic" keyboardShouldPersistTaps="handled" contentContainerStyle={{ flexGrow: 1, padding: 16, paddingBottom: insets.bottom + 20, gap: 14 }}>
       {draft ? (

@@ -64,6 +64,10 @@ export function hrefForLink(link: string | null | undefined, role: Role, { child
   }
   if (role === 'teacher' && head === 'assignments') return second ? { pathname: '/assign/[id]', params: { id: second } } : '/assign';
   switch (head) {
+    case 'support-bookings':
+      // A teacher's bookings of support lessons for their students.
+      if (role !== 'teacher') return null;
+      return second ? { pathname: '/support-bookings/[id]', params: { id: second } } : '/support-bookings';
     case 'support':
       // Students ask and book; a support teacher plans (the same screen, by who is signed in).
       return '/support';

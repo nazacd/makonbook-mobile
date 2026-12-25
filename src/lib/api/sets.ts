@@ -4,7 +4,7 @@ import { useSyncExternalStore } from 'react';
 import type { CheckAnswer, CheckStep, GiveHomework, GiveInput, GiveResult, HomeworkGroup, PageImage, PdfSet, QuestionEdit, QuestionSaved, SetQuestions } from '@/lib/sets/types';
 import { draftNow, subscribeUploads, uploadsNow } from '@/lib/sets/upload';
 
-import { ApiError, request } from './client';
+import { ApiError, request, requestOrNone } from './client';
 import { supportOnly, useMe } from './queries';
 
 // Teachers' own homework: the groups and what they were given, the sets read
@@ -32,12 +32,11 @@ export function useHomework({ group, set }: { group?: number; set?: string } = {
     staleTime: 30_000,
     // The "give" sheet asks again with its set: until then the groups are there as they were.
     placeholderData: () => (set ? (qc.getQueryData<GiveHomework>([...root, 'groups', group ?? null, null]) ?? qc.getQueryData<GiveHomework>([...root, 'groups', null, null])) : undefined),
-    retry: (n, e) => !isNotHere(e) && n < 2,
     // A PDF being read, or a lesson that ends: without a press.
     refetchInterval: (x) => (x.state.data?.sets.some((s) => s.state === 'reading') ? 10_000 : 5 * 60_000),
-    queryFn: () => request<GiveHomework>('GET', `${base}${query ? `?${query}` : ''}`),
+    queryFn: () => requestOrNone<GiveHomework>(`${base}${query ? `?${query}` : ''}`),
   });
-  return { q, on: teacher && q.isSuccess, off: !teacher || (q.isError && !q.data && isNotHere(q.error)) };
+  return { q, on: teacher && !!q.data, off: !teacher || q.data === null };
 }
 
 const reload = (qc: QueryClient) => void qc.invalidateQueries({ queryKey: root });

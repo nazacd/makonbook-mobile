@@ -25,7 +25,7 @@ Your plan. If you answer the questions about your SAT plan, we keep the answers:
 
 Your study. We keep your answers in practice tests, lessons, homework, level checks and competitions, with the time you spent; questions you saved, with your notes; vocabulary ratings, word games and decks you make; pages you reached in the Library; and points, achievements and your place on boards. We use this to show your results, plan what comes next and keep it the same on every phone you use.
 
-School records. For students of the school we keep attendance (when you scan your teacher’s code, the app sends the code and the install identifier below), homework checks, lesson ratings, exam results, and requests for support lessons with your note and your rating of them.
+School records. For students of the school we keep attendance (when you scan your teacher’s code, the app sends the code and the install identifier below), homework checks, lesson ratings, exam results, and support lessons: those you ask for, with your note, those your teacher books for you, with a note only the support teacher reads, and your rating of them.
 
 The Arena. We keep your matches, ratings, friends, people you blocked, messages, cups you made and reports you sent.
 

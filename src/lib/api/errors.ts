@@ -175,6 +175,10 @@ export function describeError(error: unknown): string {
       return 'This is for the teachers the office made support teachers.';
     case 'rating_closed':
       return 'This lesson’s time to be rated is over.';
+    case 'no_support_teacher':
+      return 'You don’t have a support teacher yet. Please ask the office.';
+    case 'support_not_available':
+      return 'This support teacher can’t be booked right now. Please ask the office.';
     case 'support_clash':
       return 'You have another session at that time.';
     case 'support_closed':

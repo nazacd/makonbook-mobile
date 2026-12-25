@@ -1,3 +1,4 @@
+import { router } from 'expo-router';
 import { CalendarPlus, Check, LifeBuoy } from 'lucide-react-native';
 import { useState } from 'react';
 import { Pressable, RefreshControl, ScrollView, View } from 'react-native';
@@ -6,6 +7,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Button } from '@/components/Button';
 import { ConnectionLine } from '@/components/ConnectionLine';
 import { Icon } from '@/components/Icon';
+import { ListRow } from '@/components/ListRow';
 import { Notice } from '@/components/Notice';
 import { SegmentedControl } from '@/components/SegmentedControl';
 import { EmptyState, ErrorState, Skeleton } from '@/components/States';
@@ -13,6 +15,7 @@ import { Text } from '@/components/Text';
 import { useColors } from '@/design/colors';
 import { ApiError } from '@/lib/api/client';
 import { describeError } from '@/lib/api/errors';
+import { useBookings } from '@/lib/api/bookings';
 import { usePlanner, type SupportTopic } from '@/lib/api/support';
 import { useNow } from '@/lib/clock';
 
@@ -40,6 +43,7 @@ export function SupportPlanner() {
   const [week, setWeek] = useState(0);
   const [planning, setPlanning] = useState<SupportTopic | 'any' | null>(null);
   const [planned, setPlanned] = useState<{ joined: number; clashed: number } | null>(null);
+  const own = useBookings();
   const p = q.data;
   const waiting = p ? p.waiting.reduce((n, w) => n + w.requests.length, 0) : 0;
   return (
@@ -95,6 +99,8 @@ export function SupportPlanner() {
                 { value: 'card', label: 'Your card' },
               ]}
             />
+            {/* A support teacher with groups of their own books for them too, with whoever the office gave them. */}
+            {tab === 'lessons' && own.on && !!own.q.data?.support_teacher && <ListRow icon={LifeBuoy} label="Lessons you booked" subtitle={`With ${own.q.data.support_teacher.name}`} onPress={() => router.push('/support-bookings')} />}
             {tab === 'lessons' ? <Lessons p={p} week={week} onWeek={setWeek} onPlan={setPlanning} /> : <YourCard p={p} />}
           </>
         )}

@@ -31,7 +31,7 @@ function Problem({ error }: { error: unknown }) {
 }
 
 /** Asks why, then cancels a session or closes a request (turned down, or taken out of a session). */
-export function ReasonSheet({ title, subtitle, action, id, kind, onClose }: { title: string; subtitle: string; action: string; id: string; kind: 'session' | 'request'; onClose: () => void }) {
+export function ReasonSheet({ title, subtitle, action, id, kind, needed = false, onClose }: { title: string; subtitle: string; action: string; id: string; kind: 'session' | 'request'; /** A teacher booked it: they have to know why. */ needed?: boolean; onClose: () => void }) {
   const cancelSession = useCancelSession();
   const turnDown = useTurnDown();
   const m = kind === 'session' ? cancelSession : turnDown;
@@ -45,7 +45,7 @@ export function ReasonSheet({ title, subtitle, action, id, kind, onClose }: { ti
         <>
           <Button label="Back" variant="plain" onPress={onClose} />
           <View style={{ flex: 1 }}>
-            <Button label={action} loading={m.isPending} onPress={() => m.mutate({ id, reason: reason.trim() }, { onSuccess: onClose, onError: () => haptics.error() })} />
+            <Button label={action} loading={m.isPending} disabled={needed && !reason.trim()} onPress={() => m.mutate({ id, reason: reason.trim() }, { onSuccess: onClose, onError: () => haptics.error() })} />
           </View>
         </>
       }>

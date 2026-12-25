@@ -209,6 +209,12 @@ A launch pad first, reading second (after the SATASHKENT app's; the user's decis
 - **A proposal never looks like a choice**: a suggested score is tinted with a dashed edge and its reason in a few words on the right; a chosen one is filled. Last week's score stands small beside the name of the row.
 - What is missing is amber until Next is pressed on it, then its row turns red and says "Choose a score". Rated is a number, not a colour.
 
+## Booking a support lesson
+
+- **What fits is already chosen**, and one line over the button reads it back: who, what about, when. Everything else on the page is only there to change it.
+- A clash is said by name and lesson, in the quiet ink, with the way out beside it; the time stays in sight, dashed. No red: nobody did anything wrong.
+- What happened to a booking (a lesson moved, the support teacher can't) is amber with one main button, "Choose a new time". For the support teacher the same, "Move".
+
 ## Teachers' own homework
 
 - **It is done standing in a corridor**: one thing a screen, the main button at the bottom and saying exactly what it does ("Give to Foundation Math", "Right: B"), a line over it that sums everything up. What has a good default is folded away.
