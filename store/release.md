@@ -1,0 +1,128 @@
+# Releasing 1.2.0
+
+The last versions in the stores are Android 1.1.0 (31 October) and iOS 1.1.0
+(1 November). This one adds native modules (notifications, Apple sign-in,
+photos, sound), so it needs new builds of both apps.
+
+**[owner]** marks what only the owner can do: it needs the owner's Expo,
+Firebase, Google Play or Apple account, the server, or a decision. The texts to
+paste are in `store/listing.md`.
+
+## 1. The server [owner]
+
+`https://api.makonbook.uz/v1/app/config` said on 25 December 2026:
+`"apple": false`, `"push": false`.
+
+1. In the API's `.env`: `APPLE_CLIENT_ID=uz.makonbook.app`, then
+   `docker compose up -d`. Without it iPhones show Google and Telegram but not
+   Apple, which Apple refuses (4.8).
+2. When the new version is on a test phone: `PUSH_PROVIDER=expo`, again
+   `docker compose up -d`. Version 1.1.0 is not affected by it.
+3. Check: `curl https://api.makonbook.uz/v1/app/config` says `true` for both.
+4. The demo accounts work with the demo password (sign in once with each).
+
+## 2. Firebase, for Android notifications [owner]
+
+1. https://console.firebase.google.com → the project (or a new one) → Add app →
+   Android, package `com.nazacd.makonbookmobile` → download
+   `google-services.json`. Do not commit it: the repository is public (git
+   ignores it).
+2. Give it to EAS, from the project folder:
+
+   ```
+   eas login
+   eas env:set production --name GOOGLE_SERVICES_JSON --type file --value ./google-services.json --visibility secret
+   eas env:list production
+   ```
+
+   The list must show `GOOGLE_SERVICES_JSON` and `EXPO_PUBLIC_DESMOS_API_KEY`
+   (without the second the calculator says "not configured").
+   `app.config.js` puts the file into the build. Without the variable the build
+   works as before, with no notifications on Android.
+3. The key Expo sends with: Firebase → Settings → Service accounts → Generate
+   new private key. Then `eas credentials` → Android → production → Google
+   Service Account → Manage your Google Service Account Key for Push
+   Notifications (FCM V1) → upload it. Never commit this file: it is a secret.
+4. If the API key in `google-services.json` is restricted in Google Cloud, allow
+   the Firebase Installations and FCM Registration APIs, and use the SHA-1 of
+   Play's app signing key (Play Console → App integrity), not the upload key.
+
+## 3. Build [owner's Expo account]
+
+From `main`, with a clean checkout:
+
+```
+npm ci
+npm run typecheck && npm run lint
+eas build --platform android --profile production
+eas build --platform ios --profile production
+```
+
+- The version (1.2.0) comes from `app.json`; EAS counts the build numbers.
+- iOS asks for the Apple account the first time. Say yes to setting up Push
+  Notifications, and let EAS renew the provisioning profile: the app now has
+  Sign in with Apple and notifications.
+- Leave the build image alone (the default is the one for this Expo version).
+
+## 4. Try it on real phones, before submitting
+
+Android from the alpha track, iOS from TestFlight (step 5 puts both there):
+
+- sign in with a password, Google and Telegram, and on iPhone with Apple; make
+  a new account and delete it;
+- allow notifications, then on the server
+  `docker compose exec api makonbook push test student <client id>`: it arrives,
+  and a tap opens the right screen;
+- scan an attendance code; take a mock test offline; the calculator opens;
+- an Arena duel and a chat message; report and block; a question to Mako;
+- choose a profile photo; a homework check; the parent's screens.
+
+## 5. Submit
+
+```
+eas submit --platform android --profile production --latest
+eas submit --platform ios --profile production --latest
+```
+
+Android goes to **Closed testing – Alpha** (`eas.json`), iOS to TestFlight.
+Android needs the Play service account key and iOS an App Store Connect key;
+if EAS does not have them it asks for them **[owner]**.
+
+## 6. The store forms [owner]
+
+First put the new privacy policy online (`store/listing.md`, "Privacy policy").
+
+**Play Console**
+
+| Form | Answer |
+|---|---|
+| Store listing, screenshots, release notes | `store/listing.md`, "Texts" and "Graphics" |
+| Privacy policy | the same address, new text |
+| App access | the two demo accounts and their notes |
+| Data safety | the table; accounts **can** be created now; deletion link = the privacy policy |
+| Content rating | fill in again: users **can** interact |
+| Target audience | 13 and over |
+| Ads, Advertising ID | No |
+
+When the testers are content: Testing → Closed testing → the release →
+**Promote release → Production**. If production is not open for the app yet:
+Dashboard → Apply for production.
+
+**App Store Connect**
+
+| Form | Answer |
+|---|---|
+| New version 1.2.0: texts, screenshots, What's New | `store/listing.md` |
+| Build | the one from TestFlight |
+| App Privacy | the table: collected and linked, no tracking |
+| Age rating | answer again: chat and user content are new |
+| App Review Information | demo student, and the notes (teacher, chat, deletion, phone number) |
+| Export compliance | asked only if the build does not say it: exempt encryption |
+| Release | "Manually release this version" is the safe choice |
+
+## 7. After it is live [owner]
+
+- `min_app_version` on the server only when older apps must stop working. On
+  iPhone the update screen has no button yet: `APP_STORE_ID` in
+  `src/lib/config.ts` is empty (the id is in `eas.json`, `ascAppId`).
+- Watch the Arena's reports in the admin panel daily.

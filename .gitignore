@@ -52,3 +52,9 @@ example
 # EAS local signing credentials (keystore passwords): never commit
 credentials.json
 credentials/
+
+# Firebase: the app's file (an EAS file variable, store/release.md) and service account keys
+google-services.json
+GoogleService-Info.plist
+*service-account*.json
+*firebase-adminsdk*.json
