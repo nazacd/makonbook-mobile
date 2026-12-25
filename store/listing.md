@@ -121,7 +121,7 @@ password.
 Student, any other information:
 
 ```
-The first time, tap Skip, choose "I study at SAT MAKON", then "Sign in", and use the username and password. The round button in the middle is Home; on Home it opens every section (the Arena, Library, Competitions...). Mock tests are under Practice. Mako, the AI tutor: Practice, Question bank, start a set, open a question, tap Mako. Me shows the parent code. Parents: sign out, tap "Ota-onalar uchun" and enter that code. The Level Check needs no account.
+The first time, tap Skip, choose "I study at SAT MAKON", then "Sign in", and use the username and password. The round button in the middle is Home; on Home it opens every section (the Arena, Library, Competitions...). Mock tests are under Practice. Mako, the AI tutor: Practice, Question bank, start a set, tap Ask Mako under a question. The first time the app asks whether your text may be sent to the AI company; "Report this answer" is under each answer. Me shows the parent code. Parents: sign out, tap "Ota-onalar uchun" and enter that code. The Level Check needs no account.
 ```
 
 Teacher, any other information:
@@ -133,7 +133,9 @@ Today lists the lessons of a demo group that is open at any hour. Start attendan
 For Apple's notes add:
 
 ```
-Chat between people: open Home, the round button, Arena, Chat. Hold a message (or tap its "more" button) to report it or block its writer; a player's page has Report and Block too. Messages are checked automatically before others see them, and reports go to our office.
+Chat between people: open Home, the round button, Arena, Chat. Before the first message the app shows the chat rules and asks whether messages may be checked by an AI. Hold a message (or tap its "more" button) to report it or block its writer; a player's page has Report and Block too. Messages are checked automatically before others see them, and reports go to our office.
+
+AI: before any text goes to an AI (Anthropic), the app asks once and says what is sent. "No, thanks" switches those parts off; the answer can be changed in Me, "My text and AI". The privacy policy is linked on the first screens and in Me.
 
 Deleting an account: accounts people make in the app have "Delete account" at the end of Me. To see it without a phone number: Create an account with an email address; the next screen asks for a phone number and has "Delete this account". The demo accounts belong to the school and do not show it.
 
@@ -159,7 +161,7 @@ None is processed ephemerally.
 
 | Category → type | What it is | Required? | Purposes |
 |---|---|---|---|
-| Personal info → Name | name on the account | Required | App functionality, Account management |
+| Personal info → Name | name on the account; checked by the AI only with permission | Required | App functionality, Account management |
 | Personal info → Email address | email sign-up, Google | Optional | App functionality, Account management |
 | Personal info → User IDs | username, account id, linked Google or Telegram account | Required | App functionality, Account management |
 | Personal info → Phone number | sign-in; free accounts must add one | Required | App functionality, Account management |
@@ -183,7 +185,7 @@ Fill in the questionnaire again: the answers of 1.0 are no longer true.
 |---|---|
 | Category | Reference, news or educational |
 | Can users interact or exchange content? | **Yes**: public chat, chat with friends, usernames and photos in the Arena, shared vocabulary decks |
-| Is the content moderated, can users report and block? | Yes: an automatic check, reports to the office, blocking |
+| Is the content moderated, can users report and block? | Yes: rules shown first, an automatic check, reports to the office, blocking |
 | Does it share users' location with others? | No |
 | Digital purchases, gambling, violence, sex, drugs, bad language | No |
 
@@ -195,7 +197,7 @@ Fill in the questionnaire again: the answers of 1.0 are no longer true.
 | Target audience | 13–15, 16–17, 18 and over; no under-13 group |
 | Advertising ID | No |
 | Government, Financial, Health, News | No |
-| AI-generated content, if asked | Yes, text: Mako. |
+| AI-generated content, if asked | Yes, text: Mako. People can report each answer in the app ("Report this answer") |
 | Permissions | Camera (QR code), notifications. No form is needed for these |
 
 ## App Store: App Privacy

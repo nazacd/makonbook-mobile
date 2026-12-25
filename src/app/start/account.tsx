@@ -9,6 +9,7 @@ import { Button } from '@/components/Button';
 import { Notice } from '@/components/Notice';
 import { MakoSays } from '@/components/onboarding/MakoSays';
 import { DraftSummary } from '@/components/onboarding/Questions';
+import { PrivacyLink } from '@/components/PrivacyLink';
 import { Text } from '@/components/Text';
 import { useColors } from '@/design/colors';
 import { useAppConfig } from '@/lib/api/accounts';
@@ -48,6 +49,7 @@ export default function StartAccount() {
         <Text variant="footnote" style={{ color: colors.ink3, textAlign: 'center' }}>
           Your answers stay on this phone until you have an account.
         </Text>
+        <PrivacyLink />
       </ScrollView>
     </View>
   );

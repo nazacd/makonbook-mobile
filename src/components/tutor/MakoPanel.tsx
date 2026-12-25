@@ -15,6 +15,8 @@ import { ApiError } from '@/lib/api/client';
 import { describeError } from '@/lib/api/errors';
 import { fetchThread, openHints, sendTutor, useTutorOpen, useTutorRefresh, type TutorMessage, type TutorSendInput } from '@/lib/api/tutor';
 
+import { ReportAnswer } from './ReportAnswer';
+
 // Mako the tutor's sheet (the API's spec 34; the web's MakoPanel): hints from
 // gentle to strong, the buttons that answer from what Mako keeps (free),
 // Solve together one step at a time, and typed questions within the day's
@@ -224,11 +226,15 @@ export function MakoPanel({ target, onClose, onRemix }: { target: TutorTarget; o
                     </Text>
                   </View>
                   <RichContent text={h} images={{}} fontSize={15} />
+                  <ReportAnswer what="hint" answer={{ question_id: target.questionId, hint: n + 1 }} />
                 </View>
               ))}
               {lines.length === 0 && shownHints.length === 0 && <Bubble m={{ id: -1, role: 'mako', body: full ? 'Hi! Want me to explain this one, go through it step by step with you, or try a remix?' : 'Hi! Stuck? I can give you a hint, or we can work it out together, one small step at a time.', created_at: '' }} />}
               {lines.map((m) => (
-                <Bubble key={m.id} m={m} />
+                <View key={m.id} style={{ gap: 4 }}>
+                  <Bubble m={m} />
+                  {m.role === 'mako' && <ReportAnswer answer={{ message_id: m.id }} reported={(m as { reported?: boolean }).reported} />}
+                </View>
               ))}
               {busy && !!draft && <Bubble m={{ id: 0, role: 'mako', body: draft, created_at: '' }} />}
               {busy && !draft && (

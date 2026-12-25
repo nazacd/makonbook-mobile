@@ -6,6 +6,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Button } from '@/components/Button';
 import { Icon } from '@/components/Icon';
 import { Notice } from '@/components/Notice';
+import { PrivacyLink } from '@/components/PrivacyLink';
 import { Text } from '@/components/Text';
 import { useColors } from '@/design/colors';
 import * as haptics from '@/design/haptics';
@@ -83,6 +84,7 @@ export function CodeForm({ onDone }: { onDone?: (kid: SavedChild) => void }) {
           </Text>
         </View>
         {problem && <Notice tone="error" message={problem} />}
+        <PrivacyLink label={t.privacy} />
       </ScrollView>
       <View style={{ paddingHorizontal: 20, paddingTop: 12, paddingBottom: (keyboard ? 0 : insets.bottom) + 12, borderTopWidth: 1, borderTopColor: colors.line }}>
         <Button label={t.enter} onPress={() => submit(code)} loading={busy} disabled={code.length !== LENGTH && !busy} />

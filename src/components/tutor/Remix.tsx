@@ -17,6 +17,8 @@ import { describeError } from '@/lib/api/errors';
 import { checkRemix, requestRemix, useTutorRefresh, type RemixLevel, type TutorRemix } from '@/lib/api/tutor';
 import { formatDate, schoolDate } from '@/lib/schedule';
 
+import { ReportAnswer } from './ReportAnswer';
+
 // A remix (the API's spec 34.1; the web's tutor/Remix): a new question on the
 // same skill, shown under the question it came from. The student sets how
 // hard it is against the question, answers it, has it checked, and reads its
@@ -283,6 +285,7 @@ export function RemixInline({ ctl, onAsk }: { ctl: RemixControl; onAsk: () => vo
           </View>
         </View>
       )}
+      {ctl.remix && <ReportAnswer key={ctl.remix.id} what="question" answer={{ remix_id: ctl.remix.id }} />}
       {ctl.checkError != null && (
         <Text variant="caption" style={{ color: colors.bad }}>
           {describeError(ctl.checkError)}

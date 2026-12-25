@@ -97,6 +97,8 @@ export function describeError(error: unknown): string {
       return 'This check isn’t open yet. It opens 15 minutes before the lesson.';
     case 'check_closed':
       return 'This check is over, so it can’t be changed now.';
+    case 'ai_not_allowed':
+      return 'You chose not to send your text to an AI, so this is off. You can change that in Me.';
     case 'tutor_limit':
       return 'You’ve asked Mako a lot today. He’ll be back tomorrow.';
     case 'tutor_busy':

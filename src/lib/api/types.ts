@@ -20,6 +20,7 @@ export type AppConfig = Schemas['AppConfig'];
 export type ServerErrorCode =
   | components['schemas']['Error']['error']['code']
   | 'invalid_room_item'
+  | 'ai_not_allowed'
   | 'room_item_locked'
   // Term exams, the teachers' rating, support lessons (the API's specs 29, 35, 36).
   | 'appeal_answered' | 'appeal_closed' | 'exam_not_over' | 'exam_not_published' | 'exam_published' | 'invalid_exam'

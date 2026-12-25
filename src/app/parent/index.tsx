@@ -1,5 +1,5 @@
 import { router } from 'expo-router';
-import { ArrowRight, Bell, BellRing, CalendarClock, CalendarX, Clock, Crown, DoorOpen, LogOut, MessageSquareText, Moon, Plus, Smartphone, Sun, User, UserPlus, type LucideIcon } from 'lucide-react-native';
+import { ArrowRight, Bell, BellRing, CalendarClock, CalendarX, Clock, Crown, DoorOpen, LogOut, MessageSquareText, Moon, Plus, ShieldCheck, Smartphone, Sun, User, UserPlus, type LucideIcon } from 'lucide-react-native';
 import { useState } from 'react';
 import { Pressable, RefreshControl, ScrollView, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -26,6 +26,7 @@ import * as haptics from '@/design/haptics';
 import { fonts } from '@/design/typography';
 import type { Group, GroupAttendance } from '@/lib/api/types';
 import { useAppearance } from '@/lib/appearance';
+import { openPage } from '@/lib/browser';
 import { useNow } from '@/lib/clock';
 import { confirm } from '@/lib/confirm';
 import { normalCase, parseClassName, roomNumber } from '@/lib/groups';
@@ -34,7 +35,7 @@ import { dayIn, describeParentError, weekdaysIn, type Lang, type Strings } from 
 import { useUnseenAnswers } from '@/lib/parent/seen';
 import { useParent, type SavedChild } from '@/lib/parent/session';
 import { nextClass, type Occurrence } from '@/lib/schedule';
-import { useAppConfig } from '@/lib/api/accounts';
+import { useAppConfig, usePrivacyUrl } from '@/lib/api/accounts';
 
 // A parent's home: the child, their next class, their classes as cards (who
 // teaches, when, where, and attendance as a figure that opens every lesson),
@@ -56,6 +57,7 @@ export default function ParentHome() {
   const now = useNow();
   const [pulling, setPulling] = useState(false);
   const appearance = useAppearance();
+  const privacy = usePrivacyUrl();
 
   if (!kid) return null; // the guard leaves this screen once no child is left
 
@@ -184,6 +186,7 @@ export default function ParentHome() {
               ]}
             />
           </View>
+          <ListRow icon={ShieldCheck} label={t.privacy} separator onPress={() => void openPage(privacy)} />
           <ListRow
             icon={LogOut}
             label={kids.length > 1 ? `${t.remove}: ${normalCase(kid.first_name)}` : t.remove}

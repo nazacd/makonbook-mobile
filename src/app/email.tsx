@@ -3,12 +3,14 @@ import { ScrollView, View, type TextInput } from 'react-native';
 
 import { CodeSteps } from '@/components/auth/CodeSteps';
 import { Button } from '@/components/Button';
+import { AiPermissionSheet } from '@/components/consent/AiPermission';
 import { Notice } from '@/components/Notice';
+import { PrivacyLink } from '@/components/PrivacyLink';
 import { Text } from '@/components/Text';
 import { TextField } from '@/components/TextField';
 import { useColors } from '@/design/colors';
 import * as haptics from '@/design/haptics';
-import { checkEmailCode, sendEmailCode, signUp } from '@/lib/api/accounts';
+import { checkEmailCode, sendEmailCode, signUp, useAppConfig } from '@/lib/api/accounts';
 import { ApiError } from '@/lib/api/client';
 import { describeError } from '@/lib/api/errors';
 import { useAuth } from '@/lib/auth/session';
@@ -50,6 +52,7 @@ export default function EmailScreen() {
           />
         </>
       )}
+      <PrivacyLink />
     </ScrollView>
   );
 }
@@ -70,13 +73,23 @@ function NewAccount({ ticket, onExpired }: { ticket: string; onExpired: () => vo
   const longEnough = password.length >= MIN_LENGTH;
   const canSubmit = first.trim() !== '' && last.trim() !== '' && longEnough && !busy;
 
-  async function submit() {
+  // The name is checked by an AI, unless they say no: asked before it goes anywhere (a server that takes the answer names the privacy page).
+  const asks = !!(useAppConfig().data as { privacy_url?: string } | undefined)?.privacy_url;
+  const [answer, setAnswer] = useState<boolean | null>(null);
+  const [asking, setAsking] = useState(false);
+
+  function submit() {
     if (!canSubmit) return;
+    if (asks && answer === null) setAsking(true);
+    else void create(answer ?? undefined);
+  }
+
+  async function create(ai?: boolean) {
     setBusy(true);
     setProblem(null);
     setPasswordError(null);
     try {
-      await adopt(await signUp({ email_ticket: ticket, first_name: first.trim(), last_name: last.trim(), password }));
+      await adopt(await signUp({ email_ticket: ticket, first_name: first.trim(), last_name: last.trim(), password, ai_permission: ai }));
       haptics.success();
       // The route guard in the root layout moves to the app on its own.
     } catch (e) {
@@ -136,6 +149,17 @@ function NewAccount({ ticket, onExpired }: { ticket: string; onExpired: () => vo
       />
       {problem && <Notice tone="error" message={problem} />}
       <Button label="Create account" onPress={submit} loading={busy} disabled={!canSubmit && !busy} />
+      {asking && (
+        <AiPermissionSheet
+          onClose={() => setAsking(false)}
+          onAnswer={() => {}}
+          answer={(allowed) => {
+            setAnswer(allowed);
+            setAsking(false);
+            void create(allowed);
+          }}
+        />
+      )}
     </View>
   );
 }

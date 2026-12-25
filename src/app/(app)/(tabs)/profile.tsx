@@ -1,5 +1,6 @@
 import { router } from 'expo-router';
-import { Armchair, AtSign, BellRing, CalendarDays, Camera, KeyRound, LogOut, Mail, Medal, Moon, Palette, Phone, Share2, ShieldAlert, SlidersHorizontal, Smartphone, Sun, Target, Trash2, UserRound, Users, Volume2, VolumeX } from 'lucide-react-native';
+import { Armchair, AtSign, BellRing, Bot, CalendarDays, Camera, KeyRound, LogOut, Mail, Medal, Moon, Palette, Phone, Share2, ShieldAlert, ShieldCheck, SlidersHorizontal, Smartphone, Sun, Target, Trash2, UserRound, Users, Volume2, VolumeX } from 'lucide-react-native';
+import { useState } from 'react';
 import { Pressable, ScrollView, Share, View } from 'react-native';
 
 import { Avatar } from '@/components/Avatar';
@@ -7,6 +8,8 @@ import { Card } from '@/components/Card';
 import { CardLabel } from '@/components/CardLabel';
 import { Chip } from '@/components/Chip';
 import { Icon } from '@/components/Icon';
+import { AiPermissionSheet } from '@/components/consent/AiPermission';
+import { answerWord } from '@/components/consent/words';
 import { ListRow } from '@/components/ListRow';
 import { Section } from '@/components/Section';
 import { SegmentedControl } from '@/components/SegmentedControl';
@@ -15,8 +18,9 @@ import { Text } from '@/components/Text';
 import { Toggle } from '@/components/Toggle';
 import { useColors } from '@/design/colors';
 import { fonts } from '@/design/typography';
-import { canDeleteAccount, formatUzPhone, useAppConfig } from '@/lib/api/accounts';
+import { canDeleteAccount, formatUzPhone, useAppConfig, usePrivacyUrl } from '@/lib/api/accounts';
 import { apiUrl } from '@/lib/api/client';
+import { aiAnswer } from '@/lib/api/consent';
 import { useGamification } from '@/lib/api/gamification';
 import { useGoals } from '@/lib/api/learning';
 import { appVersion, supportOnly, useMe, useParentCode } from '@/lib/api/queries';
@@ -24,6 +28,7 @@ import type { Profile } from '@/lib/api/types';
 import { useDecksToCheck } from '@/lib/api/vocabSocial';
 import { useAppearance } from '@/lib/appearance';
 import { useAuth } from '@/lib/auth/session';
+import { openPage } from '@/lib/browser';
 import { useNow } from '@/lib/clock';
 import { normalCase, parseClassName } from '@/lib/groups';
 import { formatDate, schoolDate } from '@/lib/schedule';
@@ -60,6 +65,9 @@ function ProfileScreen({ profile }: { profile: Profile }) {
   const { signOut } = useAuth();
   const appearance = useAppearance();
   const student = profile.kind === 'student';
+  const privacy = usePrivacyUrl();
+  const ai = aiAnswer(profile);
+  const [asking, setAsking] = useState(false);
   const parentCode = useParentCode(student);
   const goals = useGoals(student);
   const game = useGamification(student);
@@ -167,7 +175,9 @@ function ProfileScreen({ profile }: { profile: Profile }) {
 
       <View style={{ gap: 10 }}>
         <Section>
-          <ListRow icon={LogOut} label="Sign out" destructive onPress={signOut} />
+          {ai !== undefined && <ListRow icon={Bot} label="My text and AI" value={answerWord(ai)} onPress={() => setAsking(true)} />}
+          <ListRow icon={ShieldCheck} label="Privacy policy" separator={ai !== undefined} onPress={() => void openPage(privacy)} />
+          <ListRow icon={LogOut} label="Sign out" destructive separator onPress={signOut} />
           {/* An account made here can be deleted here; the school's own are the office's. */}
           {canDeleteAccount(profile) && <ListRow icon={Trash2} label="Delete account" destructive separator onPress={() => router.push('/delete-account')} />}
         </Section>
@@ -175,6 +185,7 @@ function ProfileScreen({ profile }: { profile: Profile }) {
           SATMAKON {appVersion}
         </Text>
       </View>
+      {asking && <AiPermissionSheet onAnswer={() => setAsking(false)} onClose={() => setAsking(false)} />}
     </ScrollView>
   );
 }

@@ -62,6 +62,7 @@ const uz = {
   answer: 'Javob',
 
   settings: 'Sozlamalar',
+  privacy: 'Maxfiylik siyosati',
   language: 'Til',
   remove: 'Chiqish',
   removeTitle: (name: string) => `${name} olib tashlansinmi?`,
@@ -186,6 +187,7 @@ const ru: Strings = {
   answer: 'Ответ',
 
   settings: 'Настройки',
+  privacy: 'Политика конфиденциальности',
   language: 'Язык',
   remove: 'Выйти',
   removeTitle: (name: string) => `Убрать ${name}?`,

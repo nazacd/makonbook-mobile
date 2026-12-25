@@ -1,4 +1,3 @@
-import * as Linking from 'expo-linking';
 import { router, useLocalSearchParams } from 'expo-router';
 import { useEffect, useState } from 'react';
 import { ScrollView, View } from 'react-native';
@@ -7,6 +6,7 @@ import { CodeSteps } from '@/components/auth/CodeSteps';
 import { TelegramMark } from '@/components/brand/ProviderMark';
 import { Button } from '@/components/Button';
 import { Notice } from '@/components/Notice';
+import { PrivacyLink } from '@/components/PrivacyLink';
 import { Text } from '@/components/Text';
 import { useColors } from '@/design/colors';
 import * as haptics from '@/design/haptics';
@@ -14,11 +14,12 @@ import { sendVerifyCode, telegramStartUrl, useAppConfig, verifyPhone, verifyPhon
 import { ApiError } from '@/lib/api/client';
 import { describeError } from '@/lib/api/errors';
 import { useAuth } from '@/lib/auth/session';
+import { openSignIn } from '@/lib/browser';
 
 // An account made without a phone number (by email, or with Google) sees
 // nothing until the number is proven: this is its only screen. By SMS where
 // the server sends text messages, or with Telegram, which confirms the number
-// in its own app and comes back here at makonbookmobile://phone?ticket=….
+// in its own app and comes back here (makonbookmobile://phone?ticket=…).
 // (or ?error=… when Telegram didn't confirm it).
 // A number that already has an account moves the person into that account:
 // the answer is that account's session. Someone who would rather not give a
@@ -56,7 +57,11 @@ export default function PhoneScreen() {
     setTried(true);
     setLeaving(true);
     try {
-      await Linking.openURL(await telegramStartUrl('verify'));
+      const back = await openSignIn(await telegramStartUrl('verify'));
+      if (back) {
+        setTried(false);
+        router.setParams({ ticket: back.ticket, error: back.error });
+      }
     } catch (e) {
       haptics.error();
       setProblem(e instanceof ApiError ? describeError(e) : 'Couldn’t open Telegram. Try again.');
@@ -94,6 +99,7 @@ export default function PhoneScreen() {
       )}
       <View style={{ alignItems: 'center', paddingTop: 8 }}>
         <Button label="Delete this account" variant="destructive" onPress={() => router.push('/delete-account')} />
+        <PrivacyLink />
       </View>
     </ScrollView>
   );

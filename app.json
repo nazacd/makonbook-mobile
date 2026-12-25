@@ -53,7 +53,19 @@
         }
       ],
       "expo-asset",
-      "expo-secure-store",
+      [
+        "expo-secure-store",
+        {
+          "faceIDPermission": false
+        }
+      ],
+      [
+        "expo-image-picker",
+        {
+          "photosPermission": "SATMAKON opens your photos so you can choose a picture for your profile. Only the one you choose is sent.",
+          "microphonePermission": false
+        }
+      ],
       [
         "expo-camera",
         {
