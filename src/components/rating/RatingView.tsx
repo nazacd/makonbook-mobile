@@ -76,9 +76,9 @@ export function RatingView({ d, words: w, onMonth }: { d: MyRating; words: Ratin
   const colors = useColors();
   const [all, setAll] = useState(false);
   const m = d.mine;
-  // From an API with weekly ratings: a grade 0 to 5 a group and week, and since when.
-  const { weeks = [] } = d as { weeks?: RatedWeek[] };
-  const from = (d.rules as { weekly_from?: string | null }).weekly_from;
+  // An API from before weekly ratings sends neither: a grade 0 to 5 a group and week, and since when.
+  const weeks: RatedWeek[] = d.weeks ?? [];
+  const from = d.rules.weekly_from;
   const weekly = !!from && d.month >= from.slice(0, 7);
   const ring = 2 * Math.PI * 52;
   const labels = Object.fromEntries(CRITERIA.map((c) => [c, w.criteria[c].label])) as Record<Criterion, string>;
@@ -313,10 +313,7 @@ export function RatingView({ d, words: w, onMonth }: { d: MyRating; words: Ratin
 }
 
 /** A lesson's day, or the week a weekly rating is about. */
-const dayOf = (e: RatingEntry, w: RatingWords) => {
-  const { week, until } = e as { week?: string | null; until?: string | null };
-  return week && until ? w.week(week, until) : w.day(e.date);
-};
+const dayOf = (e: RatingEntry, w: RatingWords) => (e.week && e.until ? w.week(e.week, e.until) : w.day(e.date));
 
 /** A group's week: the grade out of 5; opened, the five and the comment. */
 function WeekRow({ e, words: w, first }: { e: RatedWeek; words: RatingWords; first: boolean }) {

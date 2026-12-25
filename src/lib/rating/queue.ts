@@ -175,10 +175,10 @@ async function run(e: Entry) {
       const batch = single || first.told ? [first] : ready().filter((w) => !w.told && w.group === first.group && w.week === first.week).slice(0, MOST);
       const about = (w: Waiting) => ({ group: w.group, week: w.week, client: w.client });
       try {
-        const answer = await api.put<WeekSaved>(`/v1/teacher/groups/${first.group}/week-ratings/${first.week}`, {
+        const answer = await api.PUT('/v1/teacher/groups/{id}/week-ratings/{week}', {
+          params: { path: { id: first.group, week: first.week } },
           // Both times always: the same request again is known by them, and never goes over a newer rating.
-          sent_at: new Date().toISOString(),
-          ratings: batch.map((w) => ({ client_id: w.client, ...w.scores, ...(w.comment == null ? {} : { comment: w.comment }), saved_at: w.at })),
+          body: { sent_at: new Date().toISOString(), ratings: batch.map((w) => ({ client_id: w.client, ...w.scores, ...(w.comment == null ? {} : { comment: w.comment }), saved_at: w.at })) },
         });
         if (at !== era) return;
         const by = new Map(answer.results.map((r) => [r.client_id, r]));

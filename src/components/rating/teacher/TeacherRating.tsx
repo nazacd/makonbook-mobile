@@ -110,15 +110,11 @@ function Heading({ children }: { children: string }) {
 /** When a lesson's ratings are due, in words. */
 const deadline = (rules: RatingRules) => (rules.edit_days === 0 ? 'on the lesson’s own day, before midnight' : `within ${rules.edit_days} ${rules.edit_days === 1 ? 'day' : 'days'} of the lesson`);
 
-type Weekly = { week?: string | null; until?: string | null };
 /** "Week of 4 to 10 Jan" for a week's fine; null for a lesson's. */
-const weekOfItem = (i: MissedRating) => {
-  const { week, until } = i as Weekly;
-  return week && until ? `Week of ${weekWords(week, until)}` : null;
-};
+const weekOfItem = ({ week, until }: MissedRating) => (week && until ? `Week of ${weekWords(week, until)}` : null);
 /** Whether the month is rated by the week: from the Monday the office chose. */
 const weekly = (d: { month: string; rules: RatingRules }) => {
-  const from = (d.rules as { weekly_from?: string | null }).weekly_from;
+  const from = d.rules.weekly_from;
   return !!from && d.month >= from.slice(0, 7);
 };
 
@@ -184,7 +180,7 @@ function MissedTab() {
       ) : (
         <View style={{ gap: 14, opacity: q.isPlaceholderData ? 0.5 : 1 }}>
           <Text variant="footnote" style={{ color: colors.ink2 }}>
-            {weekly(d) ? 'In the groups the office switched on, each student is rated once a week, by Sunday, 23:59.' : `In the groups the office switched on, the first ${d.rules.required_per_week} lessons of each week must be rated ${deadline(d.rules)}.`} Each student left without a rating is a fine of {uzs(d.rules.fine_uzs)}; teachers who share a {weekly(d) ? 'group' : 'lesson'} share its fines. The office can waive one.
+            {weekly(d) ? 'In the groups the office switched on, each student is rated once a week, by Sunday, 23:59.' : `In the groups the office switched on, the first ${d.rules.required_per_week} lessons of each week must be rated ${deadline(d.rules)}.`} Each student left without a rating is a fine of {uzs(d.rules.fine_uzs)}. {weekly(d) ? 'Only the main teacher pays for a missed week: the one with the most of the group’s lessons that week.' : 'Teachers who share a lesson share its fines.'} The office can waive one.
           </Text>
           {d.items.length === 0 ? (
             <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12, borderRadius: 12, backgroundColor: colors.goodTint, paddingHorizontal: 14, paddingVertical: 12 }}>
