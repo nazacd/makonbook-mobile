@@ -27,7 +27,7 @@ export type WeekScores = Record<Criterion, number>;
 /** `missing`: the student counted as missing until this one. `at`: when the card was passed, by this phone's clock. */
 export type Waiting = { group: number; week: string; client: number; scores: WeekScores; comment: string | null; at: string; missing: boolean; /** Set aside: the server couldn't take this one. */ aside?: boolean; /** The teacher was told so. */ told?: boolean };
 /** What didn't end as the teacher meant, to be said once. */
-export type Note = { id: number; group: number; week: string; client: number; kind: 'older' | 'refused' | 'aside'; code: string | null };
+export type Note = { id: number; group: number; week: string; client: number; kind: 'older' | 'taken_back' | 'refused' | 'aside'; code: string | null };
 export type RatingQueue = { waiting: Waiting[]; stuck: 'offline' | 'server' | null; notes: Note[] };
 
 const EMPTY: RatingQueue = { waiting: [], stuck: null, notes: [] };
@@ -176,6 +176,7 @@ async function run(e: Entry) {
       const about = (w: Waiting) => ({ group: w.group, week: w.week, client: w.client });
       try {
         const answer = await api.put<WeekSaved>(`/v1/teacher/groups/${first.group}/week-ratings/${first.week}`, {
+          // Both times always: the same request again is known by them, and never goes over a newer rating.
           sent_at: new Date().toISOString(),
           ratings: batch.map((w) => ({ client_id: w.client, ...w.scores, ...(w.comment == null ? {} : { comment: w.comment }), saved_at: w.at })),
         });
@@ -187,7 +188,7 @@ async function run(e: Entry) {
           batch,
           batch.flatMap((w): Omit<Note, 'id'>[] => {
             const r = by.get(w.client);
-            return r?.status === 'older' || r?.status === 'refused' ? [{ ...about(w), kind: r.status, code: r.code }] : [];
+            return r?.status === 'older' || r?.status === 'refused' ? [{ ...about(w), kind: r.status === 'older' && !r.rating ? 'taken_back' : r.status, code: r.code }] : [];
           }),
         );
       } catch (err) {

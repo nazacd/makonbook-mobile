@@ -6,8 +6,11 @@ import type { Criterion, RatingRules } from '@/lib/api/rating';
 
 export type WeekState = 'open' | 'not_open' | 'closed' | 'no_lessons';
 
+/** Why a week isn't counted in a group: nothing is due then, and nobody is fined. */
+export type NotCounted = 'week_off' | 'days_unknown' | 'worker_down' | 'teachers_unknown';
+
 export type OpenWeek = { week: string; until: string; closes_on: string; closes_at: string; missing: number };
-export type WeekGroup = { id: number; name: string; office: string; required: boolean; state: WeekState; lessons: string[]; opens_on: string | null; students: number; rated: number; due: number; missing: number };
+export type WeekGroup = { id: number; name: string; office: string; required: boolean; state: WeekState; not_counted?: NotCounted | null; lessons: string[]; opens_on: string | null; students: number; rated: number; due: number; missing: number };
 
 /** GET /v1/teacher/rating/week: all the teacher's groups in a week. */
 export type TeacherWeek = {
@@ -33,7 +36,8 @@ export type TeacherWeek = {
 
 export type Suggestion = { score: number; code: string; reason: string; facts: Record<string, number> };
 export type WeekRating = Record<Criterion, number> & { grade: number; comment: string; teacher_name: string; given_at: string; updated_at: string };
-export type NotDue = 'not_required' | 'no_lessons' | 'joined_late' | 'absent';
+/** A newer server may say more: any other word is only "needn't be rated". */
+export type NotDue = 'not_required' | 'not_counted' | 'no_lessons' | 'joined_late' | 'absent';
 
 export type WeekStudent = {
   client_id: number;
@@ -60,6 +64,7 @@ export type WeekSheet = {
   week: string;
   until: string;
   state: WeekState;
+  not_counted?: NotCounted | null;
   opens_on: string | null;
   closes_on: string;
   closes_at: string;
@@ -71,6 +76,7 @@ export type WeekSheet = {
   students: WeekStudent[];
 };
 
+/** `older` with no rating: what was newer was a rating taken back since. */
 export type WeekResult = { client_id: number; status: 'saved' | 'older' | 'refused'; code: string | null; message: string | null; rating: WeekRating | null };
 export type WeekSaved = { week: string; state: WeekState; students: number; rated: number; due: number; missing: number; results: WeekResult[] };
 

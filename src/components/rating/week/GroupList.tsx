@@ -10,7 +10,7 @@ import { useColors } from '@/design/colors';
 import { fonts } from '@/design/typography';
 import { apiUrl } from '@/lib/api/client';
 import { points } from '@/lib/api/rating';
-import { WHY_NOT_DUE, type Rated } from '@/lib/rating/week';
+import { mayRate, whyNotDue, type Rated } from '@/lib/rating/week';
 
 import { fullName } from './words';
 
@@ -18,7 +18,7 @@ import { fullName } from './words';
 export function GroupList({ list, open, top, onStudent }: { list: Rated[]; open: boolean; top?: React.ReactNode; onStudent: (client: number) => void }) {
   const colors = useColors();
   const insets = useSafeAreaInsets();
-  const waits = (s: Rated) => !s.rated && (s.due || s.not_due === 'not_required');
+  const waits = (s: Rated) => !s.rated && (s.due || mayRate(s));
   const groups = [
     { title: open ? 'Still to rate' : 'Not rated', of: list.filter(waits) },
     { title: 'Rated', of: list.filter((s) => s.rated) },
@@ -49,8 +49,8 @@ export function GroupList({ list, open, top, onStudent }: { list: Rated[]; open:
 function Row({ s, first, open, onPress }: { s: Rated; first: boolean; open: boolean; onPress: () => void }) {
   const colors = useColors();
   const name = fullName(s);
-  const idle = !s.due && s.not_due !== 'not_required' && !s.rated;
-  const under = s.unsent ? 'Kept on this phone, to send' : s.rated ? (s.scores ? s.comment || null : 'From this week’s lessons') : idle && s.not_due ? WHY_NOT_DUE[s.not_due] : null;
+  const idle = !s.due && !mayRate(s) && !s.rated;
+  const under = s.unsent ? 'Kept on this phone, to send' : s.rated ? (s.scores ? s.comment || null : 'From this week’s lessons') : idle ? whyNotDue(s) : null;
   return (
     <Pressable
       onPress={onPress}

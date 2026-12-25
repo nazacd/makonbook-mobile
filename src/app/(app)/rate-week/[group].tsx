@@ -22,7 +22,7 @@ import { useKickOn, useRatingQueue, useTeacherWeek, useWeekSheet } from '@/lib/a
 import { usePerson } from '@/lib/practice/hooks';
 import { give, type RatingQueue, type WeekScores } from '@/lib/rating/queue';
 import type { WeekSheet } from '@/lib/rating/types';
-import { cellsOf, firstEmpty, groupsLeft, keepDraft, keptDraft, studentsOf, untilWords, weekWords, type GroupDraft, type Rated } from '@/lib/rating/week';
+import { cellsOf, firstEmpty, groupsLeft, keepDraft, keptDraft, mayRate, notCountedWords, studentsOf, untilWords, weekWords, type GroupDraft, type Rated } from '@/lib/rating/week';
 
 // A group's weekly rating, full screen (the API's spec 29): the teacher goes
 // through the students still to rate, a card each (components/rating/week),
@@ -90,7 +90,7 @@ function TopButton({ icon, label, onPress }: { icon: typeof X; label: string; on
 }
 
 /** A student the cards go to: must be rated, or could be in a group where nobody must. */
-const toRate = (s: Rated) => !s.rated && (s.due || s.not_due === 'not_required');
+const toRate = (s: Rated) => !s.rated && (s.due || mayRate(s));
 
 function Group({ sheet, queue }: { sheet: WeekSheet; queue: RatingQueue }) {
   const colors = useColors();
@@ -126,8 +126,10 @@ function Group({ sheet, queue }: { sheet: WeekSheet; queue: RatingQueue }) {
   // The next one still to rate after this one, then those before it.
   const from = list.findIndex((x) => x.client_id === at);
   const next = [...list.slice(from + 1), ...list.slice(0, Math.max(0, from))].find(toRate);
-  const total = sheet.required ? list.filter((x) => x.due).length : list.length;
-  const done = list.filter((x) => x.rated && (x.due || !sheet.required)).length;
+  // Nobody must be rated: all of them can be.
+  const must = sheet.required && !sheet.not_counted;
+  const total = must ? list.filter((x) => x.due).length : list.length;
+  const done = list.filter((x) => x.rated && (x.due || !must)).length;
 
   const pass = () => {
     if (!s || !cells) return;
@@ -175,6 +177,11 @@ function Group({ sheet, queue }: { sheet: WeekSheet; queue: RatingQueue }) {
         </Text>
         <Sending n={waiting} stuck={queue.stuck} />
       </View>
+      {sheet.not_counted && open && (
+        <Text variant="footnote" style={{ color: colors.ink2 }}>
+          {notCountedWords(sheet.not_counted)}. You can still rate.
+        </Text>
+      )}
       <ProgressBar value={total ? done / total : 1} fill={left.length === 0 ? 'fillGood' : 'primary'} />
     </View>
   );

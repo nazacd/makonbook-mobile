@@ -17,7 +17,7 @@ import * as haptics from '@/design/haptics';
 import { project, springs } from '@/design/motion';
 import { apiUrl } from '@/lib/api/client';
 import { CRITERIA, points, type Criterion } from '@/lib/api/rating';
-import { cellsOf, reasonOf, WHY_NOT_DUE, type GroupDraft, type Rated } from '@/lib/rating/week';
+import { cellsOf, reasonOf, whyNotDue, type GroupDraft, type Rated } from '@/lib/rating/week';
 
 import { ScoreRow } from './Scores';
 import { fullName } from './words';
@@ -101,9 +101,9 @@ export function StudentCard({ s, draft, asking, last, canBack, onScore, onCommen
                   <Text variant={tight ? 'title3' : 'title2'} numberOfLines={tight ? 1 : 2} accessibilityRole="header" style={{ color: colors.title }}>
                     {name}
                   </Text>
-                  {(s.not_due && s.not_due !== 'not_required') || (!s.scores && s.lesson_ratings.length > 0) ? (
+                  {whyNotDue(s) || (!s.scores && s.lesson_ratings.length > 0) ? (
                     <Text variant="footnote" style={{ color: colors.ink2 }}>
-                      {s.not_due && s.not_due !== 'not_required' ? WHY_NOT_DUE[s.not_due] : `Lessons rated this week: ${s.lesson_ratings.map((l) => points(l.grade)).join(', ')}`}
+                      {whyNotDue(s) ?? `Lessons rated this week: ${s.lesson_ratings.map((l) => points(l.grade)).join(', ')}`}
                     </Text>
                   ) : null}
                 </View>
