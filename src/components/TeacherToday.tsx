@@ -15,6 +15,7 @@ import { Icon } from '@/components/Icon';
 import { Notice } from '@/components/Notice';
 import { EmptyState, ErrorState, Skeleton } from '@/components/States';
 import { WeekToday } from '@/components/rating/week/WeekToday';
+import { HomeworkToday } from '@/components/sets/HomeworkToday';
 import { SupportToday } from '@/components/support/teacher/Today';
 import { Text } from '@/components/Text';
 import { PushOffer } from '@/components/push/PushOffer';
@@ -27,6 +28,7 @@ import { ApiError } from '@/lib/api/client';
 import { describeError } from '@/lib/api/errors';
 import { useFoundationToday } from '@/lib/api/foundation';
 import { useReloadDay } from '@/lib/api/homework';
+import { useReloadHomework } from '@/lib/api/sets';
 import { useReloadWeek } from '@/lib/api/week';
 import { useReloadPlanner } from '@/lib/api/support';
 import { supportOnly } from '@/lib/api/queries';
@@ -80,6 +82,7 @@ export function TeacherToday({ profile }: { profile: Profile }) {
   const reloadChecks = useReloadDay();
   const reloadPlanner = useReloadPlanner();
   const reloadWeek = useReloadWeek();
+  const reloadHomework = useReloadHomework();
   const relative = relativeDay(offset);
   // The course's groups with a lesson today (404 while the course is off: none).
   const course = useFoundationToday(offset === 0);
@@ -124,6 +127,7 @@ export function TeacherToday({ profile }: { profile: Profile }) {
             if (profile.support) reloadChecks();
             if (own) reloadPlanner();
             reloadWeek();
+            reloadHomework();
           }}
           tintColor={colors.ink2}
           colors={[colors.accent]}
@@ -157,6 +161,7 @@ export function TeacherToday({ profile }: { profile: Profile }) {
       {offset === 0 && (profile.support || own) && <ChecksToday always={own} />}
       {own && <SupportToday />}
       {offset === 0 && !own && <WeekToday />}
+      {offset === 0 && !own && <HomeworkToday />}
 
       {own ? null : lessons.isPending ? (
         <View className="gap-6">

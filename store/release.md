@@ -2,7 +2,8 @@
 
 The last builds sent to the stores are Android 1.1.0 (31 October) and iOS 1.1.0
 (1 November). This one adds native modules (notifications, Apple sign-in,
-photos, sound, the sign-in sheet), so it needs new builds of both apps.
+photos, sound, the sign-in sheet, choosing a file, and on Android receiving a
+shared one), so it needs new builds of both apps.
 
 Nothing is submitted until the owner says so: the release waits for the rest of the
 teaching workflow.
@@ -21,7 +22,9 @@ paste are in `store/listing.md`.
    Apple, which Apple refuses (4.8).
 2. When the new version is on a test phone: `PUSH_PROVIDER=expo`, again
    `docker compose up -d`. Version 1.1.0 is not affected by it.
-3. The API with the store changes must be on the server: until then the app asks
+3. For homework from teachers' PDFs: the API's import must be on, with its limits.
+   Off, or an older API: the app hides it.
+4. The API with the store changes must be on the server: until then the app asks
    nothing about AI, and has no reports of Mako's answers and no chat rules
    before the first message. Its settings (steps in the API's `deploy/DEPLOY.md`):
    `CONTACT_EMAIL` for the chat rules, `PRIVACY_URL` (empty: the page in
@@ -90,6 +93,11 @@ Android from the alpha track, iOS from TestFlight (step 5 puts both there):
   switch him on; report one of his answers;
 - an Arena duel and a chat message: first the rules; report and block;
 - the privacy policy from Me, Welcome and the parents' settings;
+- as a teacher: import a PDF with the file picker; then from Telegram, on
+  Android both by tapping the PDF ("Open with") and by sharing it, on iPhone
+  with share → SATMAKON ("Open in" or "Copy to"), each with the app closed and
+  with it open; switch the internet off while it is being sent, close the app,
+  open it again: it goes on. As a student: the PDF must only get a kind "no";
 - choose a profile photo; a homework check; the parent's screens.
 
 ## 5. Submit

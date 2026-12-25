@@ -7,7 +7,6 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { Button } from '@/components/Button';
 import { CalculatorWidget } from '@/components/CalculatorWidget';
-import { GridInInput } from '@/components/GridInInput';
 import { Icon } from '@/components/Icon';
 import { Notice } from '@/components/Notice';
 import { RichContent } from '@/components/practice/RichContent';
@@ -23,6 +22,7 @@ import { createKeeper } from '@/lib/assessment/keeper';
 import { useMarks } from '@/lib/assessment/marks';
 import { dueShort } from '@/lib/assignments/format';
 import { useNow } from '@/lib/clock';
+import { partsOfOwn } from '@/lib/sets/types';
 import { confirm } from '@/lib/confirm';
 import { usePerson } from '@/lib/practice/hooks';
 import type { PackageImage } from '@/lib/practice/types';
@@ -30,6 +30,7 @@ import type { PackageImage } from '@/lib/practice/types';
 import { BarButton, BarIcon, QuestionListSheet, QuestionStrip, TestBottomBar, TestTopBar } from './chrome';
 import { Choice } from './Choice';
 import { RunClock } from './RunClock';
+import { TypedAnswer } from './TypedAnswer';
 
 // An open set, full screen: a level check, a homework set, a practice set
 // from the question bank or a competition attempt (the web's AssessmentRun).
@@ -74,6 +75,7 @@ export function Run({ a, skew }: { a: Assessment; /** How far this phone's clock
   const [paused, setPaused] = useState(false);
   const [keeper] = useState(() => createKeeper(a.id, a.times));
   const q = a.questions[i]!;
+  const own = partsOfOwn(q);
   const total = a.questions.length;
   const answered = a.questions.filter((x) => answers[x.id] != null && answers[x.id] !== '').length;
   const math = a.subject === 'mixed' ? MATH_DOMAINS.includes(q.domain) : a.subject === 'math';
@@ -265,7 +267,7 @@ export function Run({ a, skew }: { a: Assessment; /** How far this phone's clock
                         {review.answer || '—'}
                       </Text>
                     ) : (
-                      <GridInInput value={answers[q.id] ?? ''} onChange={(v) => answer(v === '' ? null : v)} />
+                      <TypedAnswer kind={own.answer_kind} own={own.own} value={answers[q.id] ?? ''} onChange={(v) => answer(v === '' ? null : v)} />
                     )}
                   </View>
                 )}

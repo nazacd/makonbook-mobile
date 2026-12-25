@@ -25,6 +25,7 @@ import { OLD_FOUNDATION_ID, useFoundationGroup, useFoundationMap, useGroupFlow, 
 import { useGroupChecks } from '@/lib/api/homework';
 import { parkReasonLabel, useGroupParked } from '@/lib/api/learning';
 import { useMe } from '@/lib/api/queries';
+import { useHomework } from '@/lib/api/sets';
 import { useNow } from '@/lib/clock';
 import { dayLetters, normalCase } from '@/lib/groups';
 import { formatDate, schoolDate } from '@/lib/schedule';
@@ -56,6 +57,7 @@ export default function GroupScreen() {
   const roadmap = useGroupRoadmap(Number(id));
   // Checks by a support teacher, or homework done in the app: neither with an API from before them.
   const checks = useGroupChecks(Number(id), !!group);
+  const own = useHomework();
   const homework = (checks.data?.checks.length ?? 0) > 0 || (replaced && hasHomework(foundation.data));
   const oldOnly = replaced && !!roadmap.data && roadmap.data.courses.every((c) => c.id === OLD_FOUNDATION_ID);
   if (!group) {
@@ -78,7 +80,9 @@ export default function GroupScreen() {
         </Text>
       </View>
       {flow && <GroupFlowCard groupId={group.id} />}
-      <Button label="New assignment" icon={Plus} variant={flow ? 'secondary' : 'primary'} onPress={() => router.push({ pathname: '/assign/new', params: { group: id } })} />
+      {/* Homework first, where it can be given: the saved sets, a PDF, and the ways there were. */}
+      {own.on && <Button label="Give homework" icon={NotebookPen} variant={flow ? 'secondary' : 'primary'} onPress={() => router.push({ pathname: '/homework/give', params: { group: id } })} />}
+      <Button label="New assignment" icon={Plus} variant={flow || own.on ? 'secondary' : 'primary'} onPress={() => router.push({ pathname: '/assign/new', params: { group: id } })} />
       <View style={{ flexDirection: 'row', gap: 10 }}>
         <Way icon={FileText} label="Mock tests" onPress={() => router.push({ pathname: '/practice/group/[id]', params: { id, name: title } })} />
         <Way icon={BookOpenText} label="Vocabulary" onPress={() => router.push({ pathname: '/vocab/group/[id]', params: { id, name: title } })} />

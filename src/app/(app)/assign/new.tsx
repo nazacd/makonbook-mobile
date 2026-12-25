@@ -65,7 +65,7 @@ function defaultDue(today: string): string {
 }
 
 export default function NewAssignment() {
-  const params = useLocalSearchParams<{ group?: string; kind?: AssignmentKind }>();
+  const params = useLocalSearchParams<{ group?: string; kind?: AssignmentKind; source?: Source }>();
   const colors = useColors();
   const insets = useSafeAreaInsets();
   const groups = useMe().data?.groups ?? [];
@@ -82,7 +82,7 @@ export default function NewAssignment() {
   const [groupId, setGroupId] = useState<number | null>(() => Number(params.group) || (groups.length === 1 ? groups[0]!.id : null));
   const group = groups.find((g) => g.id === groupId);
   const [kind, setKind] = useState<AssignmentKind>(params.kind ?? 'homework');
-  const [source, setSource] = useState<Source>('curriculum');
+  const [source, setSource] = useState<Source>(params.source ?? 'curriculum');
   const [pickedCourse, setCourse] = useState<string | null>(null);
   const [lessonId, setLessonId] = useState<string | null>(null);
   const [setIndex, setSetIndex] = useState(0);

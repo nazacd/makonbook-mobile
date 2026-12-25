@@ -11,6 +11,7 @@ import { useColors } from '@/design/colors';
 import { aiAnswer, useAnswerAi } from '@/lib/api/consent';
 import { describeError } from '@/lib/api/errors';
 import { useMe } from '@/lib/api/queries';
+import { useHomework } from '@/lib/api/sets';
 
 import { AI_INTRO, AI_NO, AI_NOT_SENT, AI_TITLE, AI_YES, aiIfNo, aiSends, answerWord } from './words';
 
@@ -24,6 +25,8 @@ export function AiPermissionSheet({ onAnswer, onClose, answer }: { onAnswer: (al
   const colors = useColors();
   const insets = useSafeAreaInsets();
   const me = useMe(!answer).data;
+  // Not asked before there is an account.
+  const imports = useHomework().on;
   const save = useAnswerAi();
   const now = aiAnswer(me);
   const choose = (allowed: boolean) => {
@@ -40,7 +43,7 @@ export function AiPermissionSheet({ onAnswer, onClose, answer }: { onAnswer: (al
           {AI_INTRO}
         </Text>
         <View style={{ gap: 8 }}>
-          {aiSends(me).map((line) => (
+          {aiSends(me, imports).map((line) => (
             <View key={line} style={{ flexDirection: 'row', gap: 10 }}>
               <View style={{ width: 6, height: 6, borderRadius: 3, marginTop: 8, backgroundColor: colors.accent }} />
               <Text variant="callout" style={{ flex: 1, color: colors.ink }}>
@@ -53,7 +56,7 @@ export function AiPermissionSheet({ onAnswer, onClose, answer }: { onAnswer: (al
           {AI_NOT_SENT}
         </Text>
         <Text variant="callout" style={{ color: colors.ink2 }}>
-          {answer ? 'If you say no, a person at the school looks at your name first. You can choose again at any time in Me.' : aiIfNo(me)}
+          {answer ? 'If you say no, a person at the school looks at your name first. You can choose again at any time in Me.' : aiIfNo(me, imports)}
         </Text>
         {now != null && (
           <Text variant="subhead" weight="bold" style={{ color: colors.ink }}>

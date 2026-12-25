@@ -28,7 +28,7 @@ import { hrefForLink } from '@/lib/push/route';
 //   - keeps the app icon's number at the unread count.
 
 /** Where a banner over the screen would cost someone: a timed test, a duel. There it goes to the shade quietly. */
-const BUSY = ['/practice/run', '/assessment', '/placement', '/training/drill', '/vocab/study', '/vocab/play', '/arena/duel', '/start/level', '/homework-checks/', '/rate-week/'];
+const BUSY = ['/practice/run', '/assessment', '/placement', '/training/drill', '/vocab/study', '/vocab/play', '/arena/duel', '/start/level', '/homework-checks/', '/rate-week/', '/homework/check/'];
 
 /** Read by the foreground handler, which the package calls outside React. */
 let path = '/';

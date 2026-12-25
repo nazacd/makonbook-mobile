@@ -30,6 +30,8 @@ export type ServerErrorCode =
   | 'not_accepting' | 'not_cup_creator' | 'not_friends' | 'not_judged' | 'not_your_match' | 'question_closed' | 'slow_down' | 'too_many_cups' | 'wrong_password'
   | 'name_not_allowed' | 'phone_required'
   // The courses' lesson flow (spec 42.3): refused teacher actions, the retired one-tap position, another course's group.
+  // Teachers' own homework (the contract's codes until its branch is in api/openapi.yaml).
+  | 'invalid_homework' | 'invalid_assignment' | 'import_off' | 'import_day_limit' | 'import_month_limit' | 'parts_missing' | 'same_file' | 'set_used' | 'set_state' | 'set_not_ready' | 'no_lesson' | 'marker_unavailable'
   | 'place_not_ready' | 'place_not_learning' | 'extra_stop_not_here' | 'nothing_to_undo' | 'flow_changed' | 'position_retired' | 'not_course_group';
 
 /** Server codes, plus what can go wrong before a response arrives. */

@@ -16,10 +16,12 @@ export const AI_NOT_SENT = 'We don’t send your phone number or your email addr
 export const AI_YES = 'Yes, you can send it';
 export const AI_NO = 'No, thanks';
 
-/** What is sent for this person: only what they have. */
-export function aiSends(me: Profile | undefined): string[] {
+/** What is sent for this person: only what they have. `imports`: PDFs can be imported here. */
+export function aiSends(me: Profile | undefined, imports = false): string[] {
   const enrolled = me?.kind === 'student' && me.status !== 'registered';
   return [
+    // A teacher's own homework: only where a PDF can be imported.
+    ...(imports ? ['The PDFs you import as homework: their pages, to read the questions and find the answers.'] : []),
     ...(enrolled ? ['What you ask Mako, with the exercise and your answer. That is how he writes his answers.'] : []),
     ...(hasArena(me) ? ['Your messages in the Arena, with a few messages before them. They are checked before others read them.'] : []),
     'Names you choose, for yourself or a cup, and word decks you share. They are checked too.',
@@ -30,8 +32,8 @@ export function aiSends(me: Profile | undefined): string[] {
 }
 
 /** What "no" means, said before they choose. */
-export function aiIfNo(me: Profile | undefined): string {
-  const off = [...(me?.kind === 'student' && me.status !== 'registered' ? ['Mako is off'] : []), ...(hasArena(me) ? ['you can read the chats but not write in them'] : []), 'a person at the school looks at the names and decks first'];
+export function aiIfNo(me: Profile | undefined, imports = false): string {
+  const off = [...(imports ? ['you can’t import a PDF'] : []), ...(me?.kind === 'student' && me.status !== 'registered' ? ['Mako is off'] : []), ...(hasArena(me) ? ['you can read the chats but not write in them'] : []), 'a person at the school looks at the names and decks first'];
   const list = off.length > 1 ? `${off.slice(0, -1).join(', ')}, and ${off.at(-1)}` : off[0]!;
   return `If you say no, ${list}. Your homework and results don’t change. You can choose again at any time in ${me?.kind === 'teacher' ? 'More' : 'Me'}.`;
 }

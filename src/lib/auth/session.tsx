@@ -10,6 +10,7 @@ import { forgetChecks, setPerson, setSession } from '@/lib/homework/queue';
 import { stopRatings } from '@/lib/rating/queue';
 import { dropDrafts } from '@/lib/rating/week';
 import { forgetWeeks } from '@/lib/api/week';
+import { forgetUploads } from '@/lib/sets/upload';
 import { getDeviceId, newMark } from './device';
 import { erasePerson } from './erase';
 import { endSession, flushLogouts } from './logouts';
@@ -101,7 +102,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     queryClient.clear();
     stopRatings();
     dropDrafts();
-    await Promise.all([deleteSaved(), forgetChecks(), forgetWeeks()]);
+    await Promise.all([deleteSaved(), forgetChecks(), forgetWeeks(), forgetUploads()]);
     setStatus('signedOut');
   }
 

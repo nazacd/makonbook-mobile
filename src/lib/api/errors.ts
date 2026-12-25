@@ -7,6 +7,9 @@ function minutes(seconds: number | undefined): string {
   return h === 1 ? '1 hour' : `${h} hours`;
 }
 
+/** The server's own words, as a sentence. */
+const sentence = (text: string) => (text ? text.charAt(0).toUpperCase() + text.slice(1) + (/[.!?]$/.test(text) ? '' : '.') : 'Something went wrong. Please try again.');
+
 // Words for errors any screen can hit, the same as the web app's api/errors.ts
 // where the two overlap. Screens handle the codes that belong to one of their
 // fields (wrong_password next to the password field, and so on) themselves and
@@ -127,6 +130,27 @@ export function describeError(error: unknown): string {
       return 'A deck needs more words before it can be shared.';
     case 'room_item_locked':
       return 'That item isn’t unlocked yet.';
+
+    // Teachers' own homework from a PDF
+    case 'invalid_homework':
+    case 'invalid_assignment':
+      return sentence(error.message);
+    case 'import_off':
+      return 'PDFs can’t be read right now. Your saved sets still work.';
+    case 'import_day_limit':
+      return 'You have sent the most PDFs for one day. Try again tomorrow. Your saved sets still work.';
+    case 'import_month_limit':
+      return 'The school has used up this month’s PDFs. Your saved sets still work.';
+    case 'set_used':
+      return 'This set was given to a group, so it can’t be deleted. You can archive it.';
+    case 'set_state':
+      return 'This set is being read right now. Try again when it is ready.';
+    case 'set_not_ready':
+      return 'Some questions still need a look before you can give it.';
+    case 'no_lesson':
+      return 'The group had no lesson on that day.';
+    case 'marker_unavailable':
+      return 'We can’t check typed maths right now. Your answers are saved. Try again in a minute.';
 
     // Term exams, support lessons, the teachers' rating and the Arena's chat: the web's wording.
     case 'appeal_answered':

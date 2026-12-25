@@ -171,11 +171,12 @@ None is processed ephemerally.
 | App activity → App interactions | the days an account was used | Required | Analytics |
 | App activity → Other user-generated content | answers, vocabulary ratings, decks, saved questions with notes, reports | Optional | App functionality |
 | App activity → Other actions | attendance check-ins, matches | Optional | App functionality |
+| Files and docs → Files and docs | a teacher's PDF with exercises, sent to be read as homework | Optional | App functionality |
 | Device or other IDs → Device or other IDs | random install id, push token | Required | App functionality; Fraud prevention, security, and compliance |
 
-Not collected: location, financial info, health, videos, audio, files,
-calendar, contacts, crash logs and diagnostics (there is no such SDK), web
-browsing, advertising ID.
+Not collected: location, financial info, health, videos, audio, calendar,
+contacts, crash logs and diagnostics (there is no such SDK), web browsing,
+advertising ID.
 
 ### Content rating
 
@@ -197,7 +198,7 @@ Fill in the questionnaire again: the answers of 1.0 are no longer true.
 | Target audience | 13–15, 16–17, 18 and over; no under-13 group |
 | Advertising ID | No |
 | Government, Financial, Health, News | No |
-| AI-generated content, if asked | Yes, text: Mako. People can report each answer in the app ("Report this answer") |
+| AI-generated content, if asked | Yes, text: Mako. People can report each answer in the app ("Report this answer"). Teachers check every question read from their PDF before students get it |
 | Permissions | Camera (QR code), notifications. No form is needed for these |
 
 ## App Store: App Privacy
@@ -210,7 +211,7 @@ Every type below is **linked to the user** and **not used for tracking**.
 | Contact Info → Name, Email Address, Phone Number | the account | App Functionality |
 | User Content → Photos or Videos | the profile picture | App Functionality |
 | User Content → Customer Support | parents' messages to the office | App Functionality |
-| User Content → Other User Content | Arena messages, questions to Mako, answers, decks, notes, reports | App Functionality |
+| User Content → Other User Content | Arena messages, questions to Mako, answers, decks, notes, reports, teachers' PDFs with exercises | App Functionality |
 | Identifiers → User ID, Device ID | account id and username; random install id and push token | App Functionality |
 | Usage Data → Product Interaction | the days an account was used | Analytics |
 | Other Data | study plan, attendance, ratings and results | App Functionality, Product Personalization |

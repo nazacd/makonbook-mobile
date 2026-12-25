@@ -56,6 +56,12 @@ export function hrefForLink(link: string | null | undefined, role: Role, { child
   // Work from a teacher: the three lists under Learn.
   const kind = role === 'student' ? kindOfSlug(head) : null;
   if (kind) return assignedHref(kind);
+  // Teachers' own homework: a set that was read (its check opens at once if questions wait), the reminder's group.
+  if (role === 'teacher' && head === 'homework') {
+    const set = /[?&]set=([\w-]+)/.exec(link)?.[1];
+    const group = /[?&]group=(\d+)/.exec(link)?.[1];
+    return set ? { pathname: '/homework/set/[id]', params: { id: set, start: '1' } } : { pathname: '/homework/give', params: group ? { group } : {} };
+  }
   if (role === 'teacher' && head === 'assignments') return second ? { pathname: '/assign/[id]', params: { id: second } } : '/assign';
   switch (head) {
     case 'support':

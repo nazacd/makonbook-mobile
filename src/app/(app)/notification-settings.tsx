@@ -5,7 +5,7 @@ import { useColors } from '@/design/colors';
 import { describeError } from '@/lib/api/errors';
 import { useNotificationSettings, useSaveNotificationSettings } from '@/lib/api/push';
 import { hasArena, useMe } from '@/lib/api/queries';
-import { categoryOf } from '@/lib/push/categories';
+import { categoryFor, categoryOf } from '@/lib/push/categories';
 
 // Notifications (from Me, and the gear on the notifications sheet): what the
 // person is told about when the app is closed, a switch per kind, and the
@@ -24,7 +24,8 @@ const WORDS: SettingsWords = {
 
 export default function NotificationSettingsScreen() {
   const colors = useColors();
-  const arena = hasArena(useMe().data);
+  const me = useMe().data;
+  const arena = hasArena(me);
   const settings = useNotificationSettings();
   const save = useSaveNotificationSettings();
   return (
@@ -34,7 +35,7 @@ export default function NotificationSettingsScreen() {
         failed={settings.isError ? describeError(settings.error) : null}
         retry={() => void settings.refetch()}
         retrying={settings.isFetching}
-        words={WORDS}
+        words={{ ...WORDS, category: categoryFor(me?.kind === 'teacher') }}
         onCategory={(id, enabled) => save.mutate({ category: { id, enabled } })}
         onQuiet={(quiet_hours) => save.mutate({ quiet_hours })}
       />

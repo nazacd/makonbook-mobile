@@ -21,6 +21,7 @@ import { useStartAssessment, type Assessment, type AssessmentQuestion, type Asse
 import { dueLong } from '@/lib/assignments/format';
 import { useBegin } from '@/lib/practice/begin';
 import type { PackageImage } from '@/lib/practice/types';
+import { partsOfOwn } from '@/lib/sets/types';
 
 import { useImages } from './Run';
 
@@ -197,10 +198,12 @@ function Review({ assessment, q, n, item, images, links }: { /** The set it was 
           )}
           {/* Mako the tutor: explain it, why this choice, solve it together, or a new question like it. */}
           <MakoRow target={{ questionId: q.id, assessmentId: assessment, letters: q.choices ? Object.keys(q.choices) : [] }} />
-          {/* Something wrong with the question itself: to the people who keep the bank. */}
-          <View style={{ alignSelf: 'flex-start' }}>
-            <ReportIssue question={{ assessment, id: q.id }} />
-          </View>
+          {/* Something wrong with the question itself: to the people who keep the bank. A teacher's own question has none: they ask the teacher. */}
+          {!partsOfOwn(q).own && (
+            <View style={{ alignSelf: 'flex-start' }}>
+              <ReportIssue question={{ assessment, id: q.id }} />
+            </View>
+          )}
         </View>
       )}
     </Card>

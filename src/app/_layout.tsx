@@ -17,6 +17,7 @@ import { GestureHandlerRootView } from 'react-native-gesture-handler';
 
 import { LaunchScreen, LAUNCH_LOGO } from '@/components/LaunchScreen';
 import { PushGate } from '@/components/push/PushGate';
+import { PdfGate } from '@/components/sets/PdfGate';
 import { TextConfigEpoch } from '@/components/Text';
 import { UpdateRequired } from '@/components/UpdateRequired';
 import { placementImages } from '@/data/assetMap';
@@ -98,7 +99,14 @@ function PushReady({ fontsReady }: { fontsReady: boolean }) {
   const { status } = useAuth();
   const parent = useParent();
   const start = useStart();
-  return <PushGate ready={status !== 'loading' && parent.ready && start.ready && fontsReady} />;
+  const ready = status !== 'loading' && parent.ready && start.ready && fontsReady;
+  return (
+    <>
+      <PushGate ready={ready} />
+      {/* A teacher's PDFs on their way, and one another app hands over: the same rule. */}
+      <PdfGate ready={ready} />
+    </>
+  );
 }
 
 // Navigation colours, the status bar and the window behind every screen follow

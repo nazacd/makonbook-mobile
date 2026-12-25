@@ -1,0 +1,66 @@
+import { dueShort } from '@/lib/assignments/format';
+import { parseClassName, teacherTitle } from '@/lib/groups';
+import { formatDate, schoolClock, schoolDate } from '@/lib/schedule';
+import type { HomeworkGroup, ImportState, PdfSet, SetQuestion, Subject } from '@/lib/sets/types';
+
+export const SUBJECT: Record<Subject, string> = { math: 'Math', english: 'English' };
+export const titleOfGroup = (name: string) => teacherTitle(parseClassName(name));
+export const questions = (n: number) => `${n} ${n === 1 ? 'question' : 'questions'}`;
+
+/** "Mon, 11 Jan, 16:00": a deadline to agree with. */
+export function deadline(iso: string): string {
+  const at = Date.parse(iso);
+  return `${formatDate(schoolDate(at))}, ${schoolClock(at)}`;
+}
+
+/** A set's second line. */
+export function setLine(s: PdfSet, now: number): string {
+  if (s.state === 'reading') return s.progress ? `${s.progress.text} · ${Math.round(s.progress.percent)}%` : 'Being read';
+  if (s.state === 'failed') return 'Couldn’t be read';
+  const used = s.given.times === 0 ? 'not given yet' : `given ${s.given.times === 1 ? 'once' : `${s.given.times} times`}${s.given.last_at ? `, last ${dueShort(s.given.last_at, now)}` : ''}`;
+  return `${questions(s.questions)} · ${SUBJECT[s.subject]} · ${used}`;
+}
+
+/** What the last lesson's homework is, said plainly. "None" is only a fact, never a blame. */
+export function lessonLine(g: HomeworkGroup): string {
+  switch (g.lesson?.homework) {
+    case 'paper':
+      return 'Given on paper';
+    case 'skipped':
+      return 'No homework this time';
+    case 'course':
+      return 'The course’s own homework';
+    default:
+      return g.needs || g.lesson?.homework === 'none' ? 'No homework yet' : 'Nothing open';
+  }
+}
+
+export function importOff(i: ImportState): string {
+  switch (i.why_off) {
+    case 'day_limit':
+      return `You have sent ${i.per_day} PDFs today, the most for one day. Try again tomorrow.`;
+    case 'month_limit':
+      return 'The school has used up this month’s PDFs. Your saved sets still work.';
+    default:
+      return 'PDFs can’t be read right now. Your saved sets still work.';
+  }
+}
+
+export const megabytes = (bytes: number) => (bytes < 1_048_576 ? `${Math.max(1, Math.round(bytes / 1024))} KB` : `${(bytes / 1_048_576).toFixed(1).replace(/\.0$/, '')} MB`);
+
+/** Why a question needs a look. The server's sentence, or ours for the codes known here. */
+export function whyWords(w: { code: string; text: string }): string {
+  switch (w.code) {
+    case 'picture':
+      return w.text || 'See if the picture is right.';
+    case 'no_answer':
+      return 'No answer was found. Choose the right one.';
+    default:
+      return w.text || 'Please have a look at this one.';
+  }
+}
+
+/** The answer as a teacher reads it. */
+export const answerOf = (q: SetQuestion): string | null => q.answer ?? (q.type === 'mcq' ? q.correct : (q.accepted?.[0] ?? null));
+/** Its text can't be read yet: it has to be typed first. */
+export const isUnread = (q: SetQuestion) => q.state === 'to_check' && !q.edited && q.why.some((w) => w.code === 'unreadable');
