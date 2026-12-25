@@ -209,6 +209,13 @@ A launch pad first, reading second (after the SATASHKENT app's; the user's decis
 - **A proposal never looks like a choice**: a suggested score is tinted with a dashed edge and its reason in a few words on the right; a chosen one is filled. Last week's score stands small beside the name of the row.
 - What is missing is amber until Next is pressed on it, then its row turns red and says "Choose a score". Rated is a number, not a colour.
 
+## Teachers' own homework
+
+- **It is done standing in a corridor**: one thing a screen, the main button at the bottom and saying exactly what it does ("Give to Foundation Math", "Right: B"), a line over it that sums everything up. What has a good default is folded away.
+- **A group without homework is a fact, not a fault**: "No homework yet" in the quiet ink, never red or amber, with the same button as every other group. "Given on paper" and "No homework this time" weigh as much as giving one.
+- **A question to check looks as students get it**; why it needs a look is one blue line above it. Where an answer comes from (the PDF, our solution) stands small under the choice. The PDF's print is white in the dark too.
+- Amber only for "Had this homework": a reminder before giving, never a stop.
+
 ## The Arena
 
 The Arena keeps **the web's own look**, unlike everything else in the app (the user's decision, 7 Dec 2026): a dark "chess site". Its palette is its own (`components/arena/theme.tsx`, dark and light, chosen by its own switch in its top bar, not by the app's appearance); titles and figures in Newsreader, clocks and codes in JetBrains Mono, everything else in Nunito; corners 6 to 10, hairlines, no shadows except the challenge banner; SATMAKON purple (`brandFill`) is the one main action, the chosen segment and a switch that is on. Its pictures (`ART`) are dark in both themes, framed cards with white type over a fade. No glass, no tone steps, no `Button` or `Card` of the app's: the Arena's own parts in `components/arena/parts.tsx`. Nothing animates without end there either: the web's looping videos are stills and its pinging "live" dots are still dots; a result's confetti rises once and not at all with Reduce Motion.

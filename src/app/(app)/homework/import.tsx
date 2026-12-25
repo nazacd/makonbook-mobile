@@ -68,7 +68,9 @@ export default function ImportScreen() {
               You can leave this page: it goes on being sent. If the app is closed before it is all there, it goes on when you open it again.
             </Text>
           )}
-          <Rest />
+          <View style={{ flex: 1 }} />
+          {mine.phase === 'failed' && <Button label="Choose another PDF" onPress={() => void pick()} loading={busy} />}
+          <Button label="Back to homework" variant="secondary" onPress={() => (router.canGoBack() ? router.back() : router.replace('/assign'))} />
         </>
       ) : (
         <>
@@ -84,13 +86,6 @@ export default function ImportScreen() {
     </ScrollView>
   );
 }
-
-const Rest = () => (
-  <>
-    <View style={{ flex: 1 }} />
-    <Button label="Back to homework" variant="secondary" onPress={() => (router.canGoBack() ? router.back() : router.replace('/assign'))} />
-  </>
-);
 
 /** The group's own subject, or the only one they teach, or the last set's; null: they say. */
 function subjectOf(home: GiveHomework, group: number | undefined): Subject | null {

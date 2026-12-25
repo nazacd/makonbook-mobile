@@ -1,3 +1,5 @@
+import { ApiError } from '@/lib/api/client';
+import { describeError } from '@/lib/api/errors';
 import { dueShort } from '@/lib/assignments/format';
 import { parseClassName, teacherTitle } from '@/lib/groups';
 import { formatDate, schoolClock, schoolDate } from '@/lib/schedule';
@@ -47,6 +49,9 @@ export function importOff(i: ImportState): string {
 }
 
 export const megabytes = (bytes: number) => (bytes < 1_048_576 ? `${Math.max(1, Math.round(bytes / 1024))} KB` : `${(bytes / 1_048_576).toFixed(1).replace(/\.0$/, '')} MB`);
+
+/** A changed answer marks finished work again: when that can't be done, nothing is saved. */
+export const markedError = (e: unknown): string => (e instanceof ApiError && e.code === 'marker_unavailable' ? 'Students’ finished work can’t be marked again right now, so nothing was changed. Try again in a minute.' : describeError(e));
 
 /** Why a question needs a look. The server's sentence, or ours for the codes known here. */
 export function whyWords(w: { code: string; text: string }): string {

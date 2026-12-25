@@ -76,7 +76,7 @@ function Body({ s }: { s: PdfSet }) {
   const [renaming, setRenaming] = useState(false);
   const file = useMutation({ mutationFn: async () => openPage((await setFile(s.id)).url), onError: () => haptics.error() });
   const readable = s.state === 'check' || s.state === 'ready';
-  const facts = [SUBJECT[s.subject], readable && questions(s.questions), s.left_out > 0 && `${s.left_out} left out`, s.file && `${s.file.pages} ${s.file.pages === 1 ? 'page' : 'pages'}`].filter(Boolean).join(' · ');
+  const facts = [SUBJECT[s.subject], readable && questions(s.questions), s.left_out > 0 && `${s.left_out} left out`, s.file?.pages && `${s.file.pages} ${s.file.pages === 1 ? 'page' : 'pages'}`].filter(Boolean).join(' · ');
   const del = () =>
     confirm({ title: `Delete “${s.title}”?`, message: 'The PDF and its questions go for good.', confirm: 'Delete', destructive: true, onConfirm: () => remove.mutate(s.id, { onSuccess: () => (router.canGoBack() ? router.back() : router.replace('/assign')), onError: () => haptics.error() }) });
   const error = change.error ?? remove.error ?? retry.error ?? file.error;
@@ -109,6 +109,7 @@ function Body({ s }: { s: PdfSet }) {
           {s.problem?.can_retry && <Button label="Try again" icon={RotateCcw} onPress={() => retry.mutate(s.id)} loading={retry.isPending} />}
         </>
       )}
+      {readable && s.note && <Notice tone="info" message={s.note} />}
       {s.state === 'check' && (
         <>
           <Notice tone="info" title={`${questions(s.to_check)} to check`} message="We weren’t sure about them. Look at them, then the set can be given." />

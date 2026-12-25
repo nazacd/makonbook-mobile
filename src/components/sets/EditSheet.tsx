@@ -14,10 +14,11 @@ import { useColors } from '@/design/colors';
 import { fonts } from '@/design/typography';
 import * as haptics from '@/design/haptics';
 import type { ImageLinks } from '@/lib/api/assignments';
-import { describeError } from '@/lib/api/errors';
 import { saveQuestion } from '@/lib/api/sets';
 import { confirm } from '@/lib/confirm';
 import type { QuestionEdit, QuestionSaved, SetQuestion } from '@/lib/sets/types';
+
+import { markedError } from './words';
 
 /**
  * Changing a question's text, choices, answers or explanation. Only what was
@@ -37,10 +38,12 @@ export function EditSheet({ set, q, images, onSaved, onClose }: { set: string; q
   const forms = accepted
     .split('\n')
     .map((x) => x.trim())
-    .filter(Boolean);
+    .filter(Boolean)
+    .slice(0, 10)
+    .map((x) => x.slice(0, 100));
 
   const edit: QuestionEdit = {
-    ...(passage !== (q.passage ?? '') ? { passage: passage.trim() || null } : {}),
+    ...(passage !== (q.passage ?? '') ? { passage: passage.trim() } : {}),
     ...(stem !== q.stem ? { stem: stem.trim() } : {}),
     ...(letters.some((l) => choices[l] !== q.choices![l]) ? { choices } : {}),
     ...(correct !== q.correct ? { correct } : {}),
@@ -86,7 +89,7 @@ export function EditSheet({ set, q, images, onSaved, onClose }: { set: string; q
         <Box label="Explanation" value={explanation} onChange={setExplanation} images={images} />
       </ScrollView>
       <View style={{ paddingHorizontal: 16, paddingTop: 8, gap: 8, borderTopWidth: 1, borderTopColor: colors.lineSoft }}>
-        {save.isError && <Notice tone="error" message={describeError(save.error)} />}
+        {save.isError && <Notice tone="error" message={markedError(save.error)} />}
         <Button label="Save" onPress={() => save.mutate()} loading={save.isPending} disabled={!changed || stem.trim() === ''} />
         <Button label="Cancel" variant="plain" onPress={close} />
       </View>

@@ -74,7 +74,7 @@ export function GiveSheet({ gift, group, onClose }: { gift: Gift; /** The group 
 
   // All of them have one deadline, or each its own.
   const dues = [...new Set(mine.map((g) => due ?? g.give.due_at))];
-  const summary = mine.length === 0 ? 'Choose a group.' : `${title.trim() || gift.title} · ${questions(count)} · ${mine.map((g) => titleOfGroup(g.name)).join(', ')} · ${dues.length === 1 ? `due ${deadline(dues[0]!)}` : 'due at each group’s next lesson'}`;
+  const summary = mine.length === 0 ? 'Choose a group.' : `${title.trim() || gift.title} · ${questions(count)} · ${mine.map((g) => titleOfGroup(g.name)).join(', ')} · ${dues.length === 1 ? `due ${deadline(dues[0]!)}` : 'each with the deadline above'}`;
 
   const go = () => {
     const body = {

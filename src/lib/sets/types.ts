@@ -23,13 +23,15 @@ export type PdfSet = {
   to_check: number;
   left_out: number;
   pictures: number;
+  /** What the teacher should know, e.g. fewer questions were read than the PDF seems to have. */
+  note?: string | null;
   progress: { step: string; percent: number; text: string } | null;
   problem: { code: string; message: string; what_to_do: string; can_retry: boolean } | null;
   created_at: string;
   updated_at: string;
   archived: boolean;
   given: { times: number; last_at: string | null; groups: { id: number; name: string; times: number; last_at: string }[] };
-  file: { name: string; pages: number } | null;
+  file: { name: string; pages: number | null } | null;
 };
 
 export type LessonHomework = 'given' | 'course' | 'paper' | 'skipped' | 'none' | 'not_asked';
@@ -58,7 +60,8 @@ export type Suggestion = { answer: string; from: ('key' | 'solution')[] };
 export type SetQuestion = {
   id: string;
   number: number;
-  state: 'to_check' | 'checked' | 'left_out' | 'ok';
+  /** `ok`: read without a doubt, or checked. */
+  state: 'to_check' | 'ok' | 'left_out';
   type: 'mcq' | 'grid_in';
   answer_kind: AnswerKind;
   passage: string | null;
@@ -86,7 +89,7 @@ export type CheckAnswer = { do: 'ok' } | { do: 'answer'; answer: string } | { do
 export type SetQuestions = { set: PdfSet; questions: SetQuestion[]; images: ImageLinks };
 /** What an edit answers. */
 export type QuestionSaved = { question: SetQuestion; images: ImageLinks; set: PdfSet; marked_again?: number };
-export type QuestionEdit = Partial<Pick<SetQuestion, 'passage' | 'stem' | 'choices' | 'correct' | 'accepted' | 'explanation' | 'figures'>> & { left_out?: boolean };
+export type QuestionEdit = Partial<Pick<SetQuestion, 'stem' | 'choices' | 'correct' | 'accepted' | 'explanation' | 'figures'>> & { /** "" takes it away. */ passage?: string; left_out?: boolean };
 export type PageImage = { page: number; pages: number; image: { url: string; width: number; height: number } };
 
 /** What to give: a saved set, or a homework given before. */

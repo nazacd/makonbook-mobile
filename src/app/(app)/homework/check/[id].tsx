@@ -14,7 +14,7 @@ import { RichContent } from '@/components/practice/RichContent';
 import { ProgressBar } from '@/components/Progress';
 import { GiveSheet } from '@/components/sets/GiveSheet';
 import { QuestionCheck } from '@/components/sets/QuestionCheck';
-import { answerOf, questions } from '@/components/sets/words';
+import { answerOf, markedError, questions } from '@/components/sets/words';
 import { EmptyState, ErrorState, Skeleton } from '@/components/States';
 import { Tappable } from '@/components/Tappable';
 import { Text } from '@/components/Text';
@@ -126,7 +126,7 @@ export default function CheckScreen() {
 
   const leave = () => (router.canGoBack() ? router.back() : router.replace({ pathname: '/homework/set/[id]', params: { id } }));
   const total = (step?.left ?? 0) + (step?.done ?? 0);
-  const error = answer.isError ? describeError(answer.error) : null;
+  const error = answer.isError ? markedError(answer.error) : null;
   const busy = answer.isPending ? (answer.variables?.a.do ?? null) : null;
   // The one shown is only kept in the state: its question again after an edit.
   const q = step?.question ?? null;
@@ -253,7 +253,7 @@ function Finished({ ready, fetching, error, onGive, onAll, onLeave }: { ready: n
   );
 }
 
-const STATE: Record<SetQuestion['state'], { text: string; tone: 'info' | 'neutral' | 'good' } | null> = { to_check: { text: 'To check', tone: 'info' }, left_out: { text: 'Left out', tone: 'neutral' }, checked: { text: 'Checked', tone: 'good' }, ok: null };
+const STATE: Record<SetQuestion['state'], { text: string; tone: 'info' | 'neutral' } | null> = { to_check: { text: 'To check', tone: 'info' }, left_out: { text: 'Left out', tone: 'neutral' }, ok: null };
 
 function Everything({ items, images, onOpen }: { items: SetQuestion[]; images: CheckStep['images']; onOpen: (q: SetQuestion) => void }) {
   const colors = useColors();
