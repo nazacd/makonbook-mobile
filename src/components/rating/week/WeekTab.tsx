@@ -12,7 +12,7 @@ import { describeError } from '@/lib/api/errors';
 import { useKickOn, useRatingQueue, useTeacherWeek } from '@/lib/api/week';
 import { formatDate } from '@/lib/schedule';
 import type { WeekGroup } from '@/lib/rating/types';
-import { missingIn, untilWords, weekWords } from '@/lib/rating/week';
+import { missingIn, notCountedWords, untilWords, weekWords } from '@/lib/rating/week';
 
 import { RatingNotes } from './Notes';
 import { students, titleOf } from './words';
@@ -71,7 +71,7 @@ export function WeekTab({ onLesson }: { onLesson: () => void }) {
 function GroupRow({ g, missing, waiting, onPress }: { g: WeekGroup; missing: number; waiting: number; onPress: () => void }) {
   const colors = useColors();
   const idle = g.state === 'no_lessons' || g.state === 'not_open';
-  const line = g.state === 'no_lessons' ? 'No lessons this week' : g.state === 'not_open' ? `Opens on ${g.opens_on ? formatDate(g.opens_on) : 'the first lesson'}` : `${Math.max(g.rated, 0)} of ${g.students} rated${g.required ? '' : ', not required'}`;
+  const line = g.state === 'no_lessons' ? 'No lessons this week' : g.state === 'not_open' ? `Opens on ${g.opens_on ? formatDate(g.opens_on) : 'the first lesson'}` : `${Math.max(g.rated, 0)} of ${g.students} rated${g.required && !g.not_counted ? '' : `, ${g.not_counted ? notCountedWords(g.not_counted).replace(/^./, (c) => c.toLowerCase()) : 'not required'}`}`;
   return (
     <Pressable
       onPress={onPress}
@@ -89,7 +89,7 @@ function GroupRow({ g, missing, waiting, onPress }: { g: WeekGroup; missing: num
           {waiting > 0 ? ` · ${waiting} to send` : ''}
         </Text>
       </View>
-      {missing > 0 ? <Chip label={`${missing} left`} tone="watch" /> : !idle && g.required && <Icon as={Check} size={18} strokeWidth={3} color={colors.good} />}
+      {missing > 0 ? <Chip label={`${missing} left`} tone="watch" /> : !idle && g.required && !g.not_counted && <Icon as={Check} size={18} strokeWidth={3} color={colors.good} />}
       {!idle && <Icon as={ChevronRight} size={18} color={colors.ink3} />}
     </Pressable>
   );

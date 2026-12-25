@@ -34,8 +34,15 @@ async function readOrKept<T>(person: string, name: string, read: () => Promise<T
 
 /** A sheet with what the server answered to a save. */
 function sheetWith(s: WeekSheet, a: WeekSaved): WeekSheet {
-  const given = new Map(a.results.map((r) => [r.client_id, r.rating]));
-  return { ...s, state: a.state, rated: a.rated, due: a.due, missing: a.missing, students: s.students.map((x) => (given.get(x.client_id) ? { ...x, rating: given.get(x.client_id)!, rated: true, grade: given.get(x.client_id)!.grade } : x)) };
+  const by = new Map(a.results.map((r) => [r.client_id, r]));
+  const student = (x: WeekSheet['students'][number]) => {
+    const r = by.get(x.client_id);
+    if (r?.rating) return { ...x, rating: r.rating, rated: true, grade: r.rating.grade };
+    // Taken back since: theirs is gone too (a lesson's rating, if there is one, counts again when the sheet is read).
+    if (r?.status === 'older') return { ...x, rating: null, rated: x.lesson_ratings.length > 0, grade: null };
+    return x;
+  };
+  return { ...s, state: a.state, rated: a.rated, due: a.due, missing: a.missing, students: s.students.map(student) };
 }
 
 /** The overview with it. */

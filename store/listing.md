@@ -101,7 +101,7 @@ Take them with the demo accounts. In the Arena's global chat and boards other
 people's names and photos show: leave those screens out.
 
 **Store settings**: App, Education; tags Education, Test preparation; contact
-nazabakhtiyorov@gmail.com, +998555111600, https://sat-makon.uz.
+support@satmakon.com, +998555111600, https://sat-makon.uz.
 
 ## Privacy policy
 

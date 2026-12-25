@@ -1,7 +1,7 @@
 import { CRITERIA, type Criterion } from '@/lib/api/rating';
 
 import { gradeOf, type RatingQueue, type WeekScores } from './queue';
-import type { NotDue, Suggestion, TeacherWeek, WeekSheet, WeekStudent } from './types';
+import type { NotCounted, Suggestion, TeacherWeek, WeekSheet, WeekStudent } from './types';
 
 // A group's week as the teacher goes through it: what the server has, what
 // this phone gave since, and the scores on a card that isn't passed yet. A
@@ -79,7 +79,13 @@ export function reasonOf(s: Suggestion): string {
   return s.reason;
 }
 
-export const WHY_NOT_DUE: Record<NotDue, string> = { not_required: 'This group needn’t be rated', no_lessons: 'No lessons this week', joined_late: 'Joined at the end of the week', absent: 'Absent all week' };
+const WHY_NOT_DUE: Record<string, string> = { no_lessons: 'No lessons this week', joined_late: 'Joined at the end of the week', absent: 'Absent all week' };
+/** Nobody in the group must be rated, but the teacher may: they go through it like any other. */
+export const mayRate = (s: Pick<WeekStudent, 'not_due'>) => s.not_due === 'not_required' || s.not_due === 'not_counted';
+/** Why one student needn't be rated; null when they must, or when it is the whole group. */
+export const whyNotDue = (s: Pick<WeekStudent, 'due' | 'not_due'>): string | null => (s.due || !s.not_due || mayRate(s) ? null : (WHY_NOT_DUE[s.not_due] ?? 'Needn’t be rated'));
+/** A week that isn't counted, in a short line. */
+export const notCountedWords = (n: NotCounted | string) => (n === 'week_off' ? 'A week off: nothing is due' : 'This week isn’t counted: nothing is due');
 
 const DAYS = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
 const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
