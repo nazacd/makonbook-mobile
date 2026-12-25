@@ -203,6 +203,12 @@ A launch pad first, reading second (after the SATASHKENT app's; the user's decis
 - **The connection is quiet until it matters**: "No connection, 4 to send" beside the count, in amber, and nothing else changes until Finish, whose place says what it waits for.
 - **A student's mistake is work left, not a fault**: amber and purple, the next step filled and the others outlined, "That happens" after a wrong one. A parent's screen says which lesson and whether it was done, in amber or green, and asks them to keep an eye on it; it has no counts.
 
+## The weekly rating
+
+- **Fifteen students in about three minutes, standing, with one hand.** One student a screen: the name on top, the five things below it as six large buttons each, and Next at the bottom, 60 high. On a short phone everything shrinks a little so that all five are in sight without scrolling.
+- **A proposal never looks like a choice**: a suggested score is tinted with a dashed edge and its reason in a few words on the right; a chosen one is filled. Last week's score stands small beside the name of the row.
+- What is missing is amber until Next is pressed on it, then its row turns red and says "Choose a score". Rated is a number, not a colour.
+
 ## The Arena
 
 The Arena keeps **the web's own look**, unlike everything else in the app (the user's decision, 7 Dec 2026): a dark "chess site". Its palette is its own (`components/arena/theme.tsx`, dark and light, chosen by its own switch in its top bar, not by the app's appearance); titles and figures in Newsreader, clocks and codes in JetBrains Mono, everything else in Nunito; corners 6 to 10, hairlines, no shadows except the challenge banner; SATMAKON purple (`brandFill`) is the one main action, the chosen segment and a switch that is on. Its pictures (`ART`) are dark in both themes, framed cards with white type over a fade. No glass, no tone steps, no `Button` or `Card` of the app's: the Arena's own parts in `components/arena/parts.tsx`. Nothing animates without end there either: the web's looping videos are stills and its pinging "live" dots are still dots; a result's confetti rises once and not at all with Reduce Motion.

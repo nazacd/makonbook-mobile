@@ -7,6 +7,9 @@ import type { LoginResponse, Profile } from '@/lib/api/types';
 import { meQueryKey } from '@/lib/api/queries';
 import { deleteSaved, keepSaved, restoreSaved } from '@/lib/api/saved';
 import { forgetChecks, setPerson, setSession } from '@/lib/homework/queue';
+import { stopRatings } from '@/lib/rating/queue';
+import { dropDrafts } from '@/lib/rating/week';
+import { forgetWeeks } from '@/lib/api/week';
 import { getDeviceId, newMark } from './device';
 import { erasePerson } from './erase';
 import { endSession, flushLogouts } from './logouts';
@@ -96,7 +99,9 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     await deleteItem(TOKEN_KEY).catch(() => {});
     await deleteItem(MARK_KEY).catch(() => {});
     queryClient.clear();
-    await Promise.all([deleteSaved(), forgetChecks()]);
+    stopRatings();
+    dropDrafts();
+    await Promise.all([deleteSaved(), forgetChecks(), forgetWeeks()]);
     setStatus('signedOut');
   }
 

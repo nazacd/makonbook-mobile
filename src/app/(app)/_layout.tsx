@@ -103,6 +103,8 @@ export default function SignedInLayout() {
           <Stack.Screen name="assign/new" options={{ presentation: 'fullScreenModal', animation: 'slide_from_bottom' }} />
           <Stack.Screen name="group/[id]" options={{ ...headerOptions, title: 'Group' }} />
           <Stack.Screen name="group-homework/[id]" options={{ ...headerOptions, title: 'Homework' }} />
+          {/* A group's weekly rating: a card a student, full screen (the cards go sideways). */}
+          <Stack.Screen name="rate-week/[group]" options={{ presentation: 'fullScreenModal', animation: 'slide_from_bottom' }} />
           {/* Support teachers: today's homework checks; one fills the screen (its cards go sideways). */}
           <Stack.Screen name="homework-checks/index" options={{ ...headerOptions, title: 'Homework checks' }} />
           <Stack.Screen name="homework-checks/[id]" options={{ presentation: 'fullScreenModal', animation: 'slide_from_bottom' }} />

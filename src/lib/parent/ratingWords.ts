@@ -1,7 +1,7 @@
 import type { RatingWords } from '@/components/rating/RatingView';
 import type { MyRating } from '@/lib/api/rating';
 
-import { dateIn, monthIn, type Lang } from './i18n';
+import { dateIn, monthIn, weekIn, type Lang } from './i18n';
 
 // The teachers' rating as a parent reads it (the API's spec 29), about their
 // child, in Uzbek and Russian. The same view as the student's own
@@ -31,7 +31,7 @@ const ruToPlace = (d: MyRating): string => {
   return `Для места нужно ${min_groups} групп по ${min_ratings} оценок за месяц. ${counting === 0 ? 'Пока ни одна не учитывается.' : `Пока учитывается: ${counting}.`}`;
 };
 
-const uz: Omit<RatingWords, 'monthName' | 'day'> = {
+const uz: Omit<RatingWords, 'monthName' | 'day' | 'week'> = {
   ratings: (n) => `${n} ta baho`,
   of10: '10 dan',
   onBoard: (participants) => `${participants} nafar ichida`,
@@ -40,7 +40,10 @@ const uz: Omit<RatingWords, 'monthName' | 'day'> = {
   notYet: 'Hali reytingda emas',
   none: 'Bu oyda hali baho yo‘q',
   toPlace: uzToPlace,
-  teachersRate: 'O‘qituvchilar har bir darsni baholaydi.',
+  teachersRate: (weekly) => (weekly ? 'O‘qituvchilar haftada bir marta baholaydi.' : 'O‘qituvchilar har bir darsni baholaydi.'),
+  weeks: 'Haftalar bo‘yicha',
+  of5: '5 dan',
+  fromLessons: 'darslar bo‘yicha',
   five: 'Besh mezon',
   criteria: {
     homework: { label: 'Uy vazifasi', short: 'UV', about: 'Bajarilgan, o‘z vaqtida va puxta' },
@@ -71,7 +74,7 @@ const uz: Omit<RatingWords, 'monthName' | 'day'> = {
   showFewer: 'Kamroq ko‘rsatish',
 };
 
-const ru: Omit<RatingWords, 'monthName' | 'day'> = {
+const ru: Omit<RatingWords, 'monthName' | 'day' | 'week'> = {
   ratings: (n) => `оценок: ${n}`,
   of10: 'из 10',
   onBoard: (participants) => `из ${participants} в рейтинге`,
@@ -80,7 +83,10 @@ const ru: Omit<RatingWords, 'monthName' | 'day'> = {
   notYet: 'Пока не в рейтинге',
   none: 'В этом месяце оценок пока нет',
   toPlace: ruToPlace,
-  teachersRate: 'Учителя оценивают каждый урок.',
+  teachersRate: (weekly) => (weekly ? 'Учителя ставят оценку раз в неделю.' : 'Учителя оценивают каждый урок.'),
+  weeks: 'По неделям',
+  of5: 'из 5',
+  fromLessons: 'по урокам',
   five: 'Пять критериев',
   criteria: {
     homework: { label: 'Домашняя работа', short: 'ДЗ', about: 'Сделана вовремя и старательно' },
@@ -112,5 +118,5 @@ const ru: Omit<RatingWords, 'monthName' | 'day'> = {
 };
 
 export function ratingWords(lang: Lang): RatingWords {
-  return { ...(lang === 'ru' ? ru : uz), monthName: (month) => monthIn(lang, `${month}-01`), day: (date) => dateIn(lang, date) };
+  return { ...(lang === 'ru' ? ru : uz), monthName: (month) => monthIn(lang, `${month}-01`), day: (date) => dateIn(lang, date), week: (week, until) => weekIn(lang, week, until) };
 }

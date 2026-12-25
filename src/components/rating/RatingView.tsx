@@ -1,4 +1,4 @@
-import { ChevronDown, Crown, GraduationCap, MessageSquareText, Sparkles, Star, Users } from 'lucide-react-native';
+import { CalendarRange, ChevronDown, Crown, GraduationCap, MessageSquareText, Sparkles, Star, Users } from 'lucide-react-native';
 import { useState } from 'react';
 import { Pressable, ScrollView, View } from 'react-native';
 import Svg, { Circle } from 'react-native-svg';
@@ -12,6 +12,8 @@ import { Text } from '@/components/Text';
 import { useColors } from '@/design/colors';
 import { fonts } from '@/design/typography';
 import { CRITERIA, points, type Criterion, type MyRating, type RatingEntry } from '@/lib/api/rating';
+
+import type { RatedWeek } from '@/lib/rating/types';
 
 import { RatingBoard } from './Board';
 import { Radar } from './Radar';
@@ -35,7 +37,14 @@ export type RatingWords = {
   none: string;
   /** What stands between the student and a place. */
   toPlace: (d: MyRating) => string;
-  teachersRate: string;
+  /** How the teachers rate: every lesson, or once a week. */
+  teachersRate: (weekly: boolean) => string;
+  /** The list of weeks, each with a grade out of 5. */
+  weeks: string;
+  week: (week: string, until: string) => string;
+  of5: string;
+  /** A week's grade worked out from its lessons. */
+  fromLessons: string;
   five: string;
   criteria: Record<Criterion, { label: string; short: string; about: string }>;
   from: string;
@@ -67,6 +76,10 @@ export function RatingView({ d, words: w, onMonth }: { d: MyRating; words: Ratin
   const colors = useColors();
   const [all, setAll] = useState(false);
   const m = d.mine;
+  // From an API with weekly ratings: a grade 0 to 5 a group and week, and since when.
+  const { weeks = [] } = d as { weeks?: RatedWeek[] };
+  const from = (d.rules as { weekly_from?: string | null }).weekly_from;
+  const weekly = !!from && d.month >= from.slice(0, 7);
   const ring = 2 * Math.PI * 52;
   const labels = Object.fromEntries(CRITERIA.map((c) => [c, w.criteria[c].label])) as Record<Criterion, string>;
   const fill = (n: number) => (n >= 8 ? 'fillGood' : n >= 6 ? 'primary' : 'fillWatch');
@@ -123,13 +136,29 @@ export function RatingView({ d, words: w, onMonth }: { d: MyRating; words: Ratin
                   {m.hidden ? w.hidden.title : m.rating != null ? w.notYet : w.none}
                 </Text>
                 <Text variant="footnote" style={{ color: colors.ink2, marginTop: 4 }}>
-                  {m.hidden ? w.hidden.body : m.rating != null ? w.toPlace(d) : `${w.teachersRate} ${w.toPlace(d)}`}
+                  {m.hidden ? w.hidden.body : m.rating != null ? w.toPlace(d) : `${w.teachersRate(weekly)} ${w.toPlace(d)}`}
                 </Text>
               </>
             )}
           </View>
         </View>
       </Card>
+
+      {weeks.length > 0 && (
+        <Card>
+          <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 8 }}>
+            <CardLabel icon={CalendarRange} label={w.weeks} hue="violet" />
+            <Text variant="caption" style={{ color: colors.ink2 }}>
+              {w.of5}
+            </Text>
+          </View>
+          <View style={{ marginTop: 4 }}>
+            {weeks.map((e, i) => (
+              <WeekRow key={`${e.week}:${e.group_id}`} e={e} words={w} first={i === 0} />
+            ))}
+          </View>
+        </Card>
+      )}
 
       <Card>
         <CardLabel icon={Sparkles} label={w.five} hue="teal" />
@@ -283,6 +312,58 @@ export function RatingView({ d, words: w, onMonth }: { d: MyRating; words: Ratin
   );
 }
 
+/** A lesson's day, or the week a weekly rating is about. */
+const dayOf = (e: RatingEntry, w: RatingWords) => {
+  const { week, until } = e as { week?: string | null; until?: string | null };
+  return week && until ? w.week(week, until) : w.day(e.date);
+};
+
+/** A group's week: the grade out of 5; opened, the five and the comment. */
+function WeekRow({ e, words: w, first }: { e: RatedWeek; words: RatingWords; first: boolean }) {
+  const colors = useColors();
+  const [open, setOpen] = useState(false);
+  const tone = e.grade >= 4 ? { bg: colors.goodTint, fg: colors.good } : e.grade >= 3 ? { bg: colors.watchTint, fg: colors.watch } : { bg: colors.badTint, fg: colors.bad };
+  return (
+    <View style={{ borderTopWidth: first ? 0 : 1, borderTopColor: colors.line }}>
+      <Pressable onPress={() => setOpen((o) => !o)} accessibilityRole="button" accessibilityState={{ expanded: open }} accessibilityLabel={`${w.week(e.week, e.until)}, ${e.group_name}, ${points(e.grade)} ${w.of5}`} style={{ minHeight: 56, flexDirection: 'row', alignItems: 'center', gap: 10, paddingVertical: 8 }}>
+        <View style={{ flex: 1 }}>
+          <Text variant="subhead" weight="bold" style={{ color: colors.ink }}>
+            {w.week(e.week, e.until)}
+          </Text>
+          <Text variant="caption" weight="medium" numberOfLines={1} style={{ color: colors.ink2 }}>
+            {[e.group_name, e.teacher_name ?? w.fromLessons].join(', ')}
+          </Text>
+        </View>
+        <View style={{ borderRadius: 999, paddingHorizontal: 10, paddingVertical: 2, backgroundColor: tone.bg }}>
+          <Text style={{ fontFamily: fonts.bold, fontSize: 15, color: tone.fg, fontVariant: ['tabular-nums'] }}>{points(e.grade)}</Text>
+        </View>
+        <View style={{ transform: [{ rotate: open ? '180deg' : '0deg' }] }}>
+          <Icon as={ChevronDown} size={16} color={colors.ink3} />
+        </View>
+      </Pressable>
+      {open && (
+        <View style={{ paddingBottom: 10, gap: 8 }}>
+          <View style={{ flexDirection: 'row', gap: 6 }}>
+            {CRITERIA.map((c) => (
+              <View key={c} style={{ flex: 1, alignItems: 'center', borderRadius: 10, backgroundColor: colors.surface2, paddingVertical: 6 }} accessible accessibilityLabel={`${w.criteria[c].label} ${points(e[c])}`}>
+                <Text allowFontScaling={false} style={{ fontFamily: fonts.bold, fontSize: 10.5, letterSpacing: 0.4, color: colors.ink3 }}>
+                  {w.criteria[c].short}
+                </Text>
+                <Text style={{ fontFamily: fonts.bold, fontSize: 16, color: colors.ink, fontVariant: ['tabular-nums'] }}>{points(e[c])}</Text>
+              </View>
+            ))}
+          </View>
+          {!!e.comment && (
+            <Text variant="subhead" style={{ color: colors.ink }}>
+              {e.comment}
+            </Text>
+          )}
+        </View>
+      )}
+    </View>
+  );
+}
+
 /** One rated lesson: its group, day and teacher, its mean; opened, the five figures and the comment. */
 function Entry({ e, words: w, first }: { e: RatingEntry; words: RatingWords; first: boolean }) {
   const colors = useColors();
@@ -290,13 +371,13 @@ function Entry({ e, words: w, first }: { e: RatingEntry; words: RatingWords; fir
   const tone = e.mean >= 8 ? { bg: colors.goodTint, fg: colors.good } : e.mean >= 6 ? { bg: colors.watchTint, fg: colors.watch } : { bg: colors.badTint, fg: colors.bad };
   return (
     <View style={{ borderTopWidth: first ? 0 : 1, borderTopColor: colors.line }}>
-      <Pressable onPress={() => setOpen((o) => !o)} accessibilityRole="button" accessibilityState={{ expanded: open }} accessibilityLabel={`${e.group_name}, ${w.by(w.day(e.date), e.teacher_name, !!e.comment)}, ${points(e.mean)}`} style={{ flexDirection: 'row', alignItems: 'center', gap: 12, minHeight: 52, paddingVertical: 8 }}>
+      <Pressable onPress={() => setOpen((o) => !o)} accessibilityRole="button" accessibilityState={{ expanded: open }} accessibilityLabel={`${e.group_name}, ${w.by(dayOf(e, w), e.teacher_name, !!e.comment)}, ${points(e.mean)}`} style={{ flexDirection: 'row', alignItems: 'center', gap: 12, minHeight: 52, paddingVertical: 8 }}>
         <View style={{ flex: 1 }}>
           <Text variant="subhead" weight="bold" numberOfLines={1} style={{ color: colors.ink }}>
             {e.group_name}
           </Text>
           <Text variant="caption" weight="medium" style={{ color: colors.ink2 }}>
-            {w.by(w.day(e.date), e.teacher_name, !!e.comment)}
+            {w.by(dayOf(e, w), e.teacher_name, !!e.comment)}
           </Text>
         </View>
         <View style={{ borderRadius: 999, paddingHorizontal: 10, paddingVertical: 2, backgroundColor: tone.bg }}>

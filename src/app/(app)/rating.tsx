@@ -13,6 +13,7 @@ import { ApiError } from '@/lib/api/client';
 import { describeError } from '@/lib/api/errors';
 import { supportOnly, useMe } from '@/lib/api/queries';
 import { useMyRating, type MyRating } from '@/lib/api/rating';
+import { weekWords } from '@/lib/rating/week';
 import { formatDate } from '@/lib/schedule';
 
 // Rating (the API's spec 29; the web's /rating): what the teachers think of
@@ -47,7 +48,11 @@ const WORDS: RatingWords = {
   notYet: 'Not on the board yet',
   none: 'No ratings yet this month',
   toPlace,
-  teachersRate: 'Your teachers rate each lesson.',
+  teachersRate: (weekly) => (weekly ? 'Your teachers rate you once a week.' : 'Your teachers rate each lesson.'),
+  weeks: 'Week by week',
+  week: weekWords,
+  of5: 'of 5',
+  fromLessons: 'from the lessons',
   five: 'The five things',
   criteria: {
     homework: { label: 'Homework', short: 'HW', about: 'Done, on time and with care' },

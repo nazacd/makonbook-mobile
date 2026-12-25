@@ -307,6 +307,14 @@ export function dateIn(lang: Lang, date: string): string {
   return lang === 'uz' ? `${day}, ${d.getUTCDate()}-${month}` : `${day}, ${d.getUTCDate()} ${month}`;
 }
 
+/** "4–10-yanvar", "28-dekabr – 3-yanvar" / "4–10 января", "28 декабря – 3 января": a week by its first and last day. */
+export function weekIn(lang: Lang, week: string, until: string): string {
+  const a = new Date(`${week}T00:00:00Z`);
+  const b = new Date(`${until}T00:00:00Z`);
+  const day = (d: Date) => `${d.getUTCDate()}${lang === 'uz' ? '-' : ' '}${MONTH_IN_DATE[lang][d.getUTCMonth()]}`;
+  return a.getUTCMonth() === b.getUTCMonth() ? `${a.getUTCDate()}–${day(b)}` : `${day(a)} – ${day(b)}`;
+}
+
 /** "Oktabr 2026" / "Октябрь 2026" for a "YYYY-MM-DD" date. */
 export function monthIn(lang: Lang, date: string): string {
   return `${MONTH[lang][Number(date.slice(5, 7)) - 1]} ${date.slice(0, 4)}`;
