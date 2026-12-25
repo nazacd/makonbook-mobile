@@ -207,7 +207,7 @@ export function AnswerBox({ children, label = 'Answer' }: { children: ReactNode;
   );
 }
 
-function BlockCard({ tone, tag, source, children }: { tone: 'info' | 'watch' | 'bad'; tag: string; source?: ReactNode; children: ReactNode }) {
+export function BlockCard({ tone, tag, source, children }: { tone: 'info' | 'watch' | 'bad'; tag: string; source?: ReactNode; children: ReactNode }) {
   const colors = useColors();
   const edge = { info: colors.info, watch: colors.watch, bad: colors.bad }[tone];
   const head = { info: colors.infoTint, watch: colors.watchTint, bad: colors.badTint }[tone];
@@ -227,7 +227,7 @@ function BlockCard({ tone, tag, source, children }: { tone: 'info' | 'watch' | '
 }
 
 /** Worked lines: numbered; a side calculation set apart; a label where a part of a two-part exercise starts. */
-function Lines({ lines, shown, numbered = true }: { lines: (ExampleLine | SolutionLine)[]; shown: number; numbered?: boolean }) {
+export function Lines({ lines, shown, numbered = true }: { lines: (ExampleLine | SolutionLine)[]; shown: number; numbered?: boolean }) {
   const colors = useColors();
   const parts = lines.some((l) => ((l as ExampleLine).part ?? 1) > 1);
   return (

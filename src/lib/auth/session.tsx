@@ -6,12 +6,15 @@ import { api, setAuthToken, setUnauthorizedHandler } from '@/lib/api/client';
 import type { LoginResponse, Profile } from '@/lib/api/types';
 import { meQueryKey } from '@/lib/api/queries';
 import { deleteSaved, keepSaved, restoreSaved } from '@/lib/api/saved';
-import { getDeviceId } from './device';
+import { forgetChecks, setPerson, setSession } from '@/lib/homework/queue';
+import { getDeviceId, newMark } from './device';
 import { erasePerson } from './erase';
 import { endSession, flushLogouts } from './logouts';
 import { deleteItem, getItem, setItem } from './secure-storage';
 
 const TOKEN_KEY = 'makonbook.session_token';
+/** A random mark of this sign-in (never sent): what the phone wrote in it can be told from another sign-in's. */
+const MARK_KEY = 'makonbook.session_mark';
 
 export type AuthStatus = 'loading' | 'signedOut' | 'signedIn';
 
@@ -48,7 +51,15 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     getItem(TOKEN_KEY)
       .catch(() => null)
       .then(async (token) => {
-        if (token) await restoreSaved(queryClient);
+        if (token) {
+          let mark = await getItem(MARK_KEY).catch(() => null);
+          if (!mark) {
+            mark = newMark();
+            await setItem(MARK_KEY, mark).catch(() => {});
+          }
+          setSession(mark);
+          await restoreSaved(queryClient);
+        }
         if (cancelled) return;
         setAuthToken(token);
         setStatus(token ? 'signedIn' : 'signedOut');
@@ -60,6 +71,21 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
   useEffect(() => keepSaved(queryClient), [queryClient]);
 
+  // Who is signed in can get another id under the same session: a support
+  // teacher's account joined with their HolliHop card. Nobody signs out; the
+  // homework marks waiting here go along, and what depends on the groups is
+  // read again.
+  useEffect(
+    () =>
+      queryClient.getQueryCache().subscribe((event) => {
+        if (event.type !== 'updated' || event.action.type !== 'success' || event.query.queryKey.length !== 1 || event.query.queryKey[0] !== meQueryKey[0]) return;
+        const me = event.query.state.data as Profile | undefined;
+        if (!me || !setPerson(`${me.kind}-${me.id}`)) return;
+        for (const queryKey of [['teacher-lessons'], ['homework-checks']]) void queryClient.invalidateQueries({ queryKey });
+      }),
+    [queryClient],
+  );
+
   // Logouts the server hasn't heard of yet (the phone was offline then).
   useEffect(() => void flushLogouts(), []);
 
@@ -68,8 +94,9 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   async function forget() {
     setAuthToken(null);
     await deleteItem(TOKEN_KEY).catch(() => {});
+    await deleteItem(MARK_KEY).catch(() => {});
     queryClient.clear();
-    await deleteSaved();
+    await Promise.all([deleteSaved(), forgetChecks()]);
     setStatus('signedOut');
   }
 
@@ -89,7 +116,13 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   }
 
   async function adopt(response: LoginResponse) {
+    const mark = newMark();
+    // The mark first: closed in between, the old session only has a mark that fits nothing.
+    await setItem(MARK_KEY, mark);
     await setItem(TOKEN_KEY, response.token);
+    // An answer about whoever was here before must not arrive under the new session.
+    void queryClient.cancelQueries({ queryKey: meQueryKey });
+    setSession(mark);
     setAuthToken(response.token);
     // Someone else's cached answers must not show under the new session.
     queryClient.removeQueries({ predicate: (query) => query.queryKey[0] !== meQueryKey[0] && query.queryKey[0] !== 'app-config' });

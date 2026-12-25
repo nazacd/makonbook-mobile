@@ -12,7 +12,7 @@ import { useFormSheetOptions, useHeaderOptions, useSheetOptions } from '@/design
 import { canDeleteAccount, needsPhone } from '@/lib/api/accounts';
 import { useRetryOnReconnect } from '@/lib/api/connection';
 import { describeError } from '@/lib/api/errors';
-import { useMe, useRefreshOnNavigation } from '@/lib/api/queries';
+import { hasArena, useMe, useRefreshOnNavigation } from '@/lib/api/queries';
 import { useAuth } from '@/lib/auth/session';
 
 // A full-screen modal route gets a safe-area provider of its own (on iOS, where it needs one: ModalSafeArea).
@@ -87,6 +87,7 @@ export default function SignedInLayout() {
           <Stack.Screen name="foundation/stops/[unitId]" options={{ ...headerOptions, title: 'Foundation Math' }} />
           <Stack.Screen name="foundation/lessons/[lessonId]/index" options={{ ...headerOptions, title: 'Lesson' }} />
           <Stack.Screen name="foundation/lessons/[lessonId]/[part]" options={{ ...headerOptions, title: 'Lesson' }} />
+          <Stack.Screen name="foundation/lessons/[lessonId]/homework" options={{ ...headerOptions, title: 'Revise your mistakes' }} />
           <Stack.Screen name="foundation/extra-stops/[stopId]" options={{ ...headerOptions, title: 'Extra stop' }} />
           <Stack.Screen name="foundation/attempts/[id]" options={{ presentation: 'fullScreenModal', animation: 'slide_from_bottom' }} />
           <Stack.Screen name="onboarding" options={{ presentation: 'fullScreenModal', animation: 'slide_from_bottom' }} />
@@ -101,8 +102,14 @@ export default function SignedInLayout() {
           <Stack.Screen name="assign/[id]" options={{ ...headerOptions, title: 'Assignment' }} />
           <Stack.Screen name="assign/new" options={{ presentation: 'fullScreenModal', animation: 'slide_from_bottom' }} />
           <Stack.Screen name="group/[id]" options={{ ...headerOptions, title: 'Group' }} />
-          {/* The Arena: its own frame, look and stack (arena/_layout). */}
-          <Stack.Screen name="arena" />
+          <Stack.Screen name="group-homework/[id]" options={{ ...headerOptions, title: 'Homework' }} />
+          {/* Support teachers: today's homework checks; one fills the screen (its cards go sideways). */}
+          <Stack.Screen name="homework-checks/index" options={{ ...headerOptions, title: 'Homework checks' }} />
+          <Stack.Screen name="homework-checks/[id]" options={{ presentation: 'fullScreenModal', animation: 'slide_from_bottom' }} />
+          {/* The Arena: its own frame, look and stack (arena/_layout). Not there for whom it isn't open: a link to it lands on Today. */}
+          <Stack.Protected guard={hasArena(me.data)}>
+            <Stack.Screen name="arena" />
+          </Stack.Protected>
           <Stack.Screen name="competitions/index" options={{ ...headerOptions, title: 'Competitions' }} />
           <Stack.Screen name="competitions/[id]" options={{ ...headerOptions, title: 'Competition' }} />
           <Stack.Screen name="universities/index" options={{ ...headerOptions, title: 'Universities' }} />
@@ -123,6 +130,7 @@ export default function SignedInLayout() {
           <Stack.Screen name="home-layout" options={tallSheet} />
           <Stack.Screen name="attendance/[id]" options={{ ...headerOptions, title: 'Attendance' }} />
           <Stack.Screen name="my-attendance/[groupId]" options={{ ...headerOptions, title: 'Attendance' }} />
+          <Stack.Screen name="my-homework/[groupId]" options={{ ...headerOptions, title: 'Homework checks' }} />
           <Stack.Screen name="practice/test/[code]" options={{ ...headerOptions, title: 'Practice test' }} />
           <Stack.Screen name="practice/result/[id]" options={{ ...headerOptions, title: 'Result' }} />
           <Stack.Screen name="practice/review/[id]/[slot]" options={{ ...headerOptions, title: 'Question' }} />

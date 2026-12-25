@@ -19,10 +19,11 @@ import { FixedTextScale, Text } from '@/components/Text';
 import { useColors } from '@/design/colors';
 import * as haptics from '@/design/haptics';
 import { ApiError } from '@/lib/api/client';
-import { attemptKey, isLevelCheck, isStopKind, KIND_NAME, lessonsById, plainText, stopOnMap, useAttemptCalls, useStartAttempt, type Attempt, type AttemptItem, type FoundationMap, type ItemState, type PracticeKind } from '@/lib/api/foundation';
+import { attemptKey, isLevelCheck, isStopKind, KIND_NAME, lessonsById, mistakesLeft, plainText, similarPlace, stopOnMap, useAttemptCalls, useLessonHomework, useStartAttempt, type Attempt, type AttemptItem, type FoundationMap, type HomeworkProgress, type ItemState, type PracticeKind } from '@/lib/api/foundation';
 import { dueLong } from '@/lib/assignments/format';
 import { confirm } from '@/lib/confirm';
 
+import { FinishOther, SimilarAfter, useNextSimilar } from './Mistakes';
 import { openAttempt } from './route';
 
 // A practice of the Foundation course, full screen (the web's FoundationRun;
@@ -53,6 +54,12 @@ export function placeOf(a: Attempt, map: FoundationMap | undefined): { title: st
     const at = stopOnMap(map, a.place);
     return { title: KIND_NAME[a.kind], sub: at ? at.stop.title : 'Extra stop', back: { pathname: '/foundation/extra-stops/[stopId]', params: { stopId: a.place } }, backLabel: 'Back to the extra stop', lessonId: at?.lesson.id };
   }
+  if (a.kind === 'homework_similar') {
+    // A homework mistake's similar problem: its place is the lesson and the mistake.
+    const { lessonId } = similarPlace(a.place);
+    const of = lessonsById(map).get(lessonId);
+    return { title: KIND_NAME[a.kind], sub: of ? plainText(of.title) : '', back: { pathname: '/foundation/lessons/[lessonId]/homework', params: { lessonId } }, backLabel: 'Back to your mistakes', lessonId };
+  }
   const l = lessonsById(map).get(a.place);
   return { title: l ? `${KIND_NAME[a.kind]}, lesson ${l.number}` : KIND_NAME[a.kind], sub: l ? plainText(l.title) : '', back: { pathname: '/foundation/lessons/[lessonId]/[part]', params: { lessonId: a.place, part: 'practice' } }, backLabel: 'Back to the lesson', lessonId: a.place };
 }
@@ -63,6 +70,7 @@ export type Where = ReturnType<typeof placeOf>;
 const leave = (where: Where) => (router.canGoBack() ? router.back() : router.replace(where.back));
 
 export function FoundationRun({ a, where }: { a: Attempt; where: Where }) {
+  if (a.kind === 'homework_similar') return <Similar key={a.id} a={a} where={where} />;
   if (a.own_pace) return <OwnPace key={a.id} a={a} where={where} />;
   if (a.finished_at) return <Results a={a} where={where} />;
   return <TestRun key={a.id} a={a} where={where} />;
@@ -106,7 +114,7 @@ function Exercise({ a, x, n, children }: { a: Attempt; x: AttemptItem; n: number
   const set = a.sets[it.set];
   return (
     <View style={{ gap: 14 }}>
-      <QuestionStrip n={n} total={a.items.length} marked={false} />
+      {a.items.length > 1 && <QuestionStrip n={n} total={a.items.length} marked={false} />}
       <Text variant="caption" weight="medium" style={{ color: colors.ink3 }}>
         {set?.book ? `${set.book}, ` : ''}page {it.page}, exercise {it.number}
       </Text>
@@ -197,10 +205,53 @@ function navOwn(s: ItemState): NavItem['state'] {
   return s.result ? 'answered' : 'blank';
 }
 
-function OwnPace({ a, where }: { a: Attempt; where: Where }) {
+/** A mistake's similar problem: one exercise at its own pace, then the next one or the way back to the mistakes. */
+function Similar({ a, where }: { a: Attempt; where: Where }) {
+  const { lessonId, itemId } = similarPlace(a.place);
+  const homework = useLessonHomework(lessonId);
+  const m = homework.data?.mistakes.find((x) => x.item === itemId);
+  const similar = useNextSimilar(lessonId, { replace: true, onNone: () => leave(where) });
+  const enough = !!m && (m.similar_right >= m.similar_needed || m.exhausted);
+  const right = a.items[0]?.state.result === 'right';
+  return (
+    <OwnPace
+      a={a}
+      where={where}
+      single={{
+        line: m ? `${Math.min(m.similar_right, m.similar_needed)} of ${m.similar_needed} right` : '',
+        after: (
+          <>
+            <SimilarAfter m={m} right={right} loading={homework.isFetching && !similar.pending} />
+            {similar.other && <FinishOther id={similar.other} replace />}
+            {similar.error && <ErrorNote error={similar.failure} />}
+          </>
+        ),
+        next: !homework.isError && (homework.isFetching || !m || !enough) ? <BarButton label={similar.pending ? 'Opening…' : 'Next problem'} primary onPress={() => similar.go(itemId)} disabled={similar.pending || homework.isFetching} /> : <BarButton label="Done" primary onPress={() => leave(where)} />,
+      }}
+    />
+  );
+}
+
+/** One exercise by itself, with something of its own after it (a similar problem): no list, no summary. */
+type Single = { /** Under the title. */ line: string; after: ReactNode; next: ReactNode };
+
+function SingleBar({ onLeave, next }: { onLeave: () => void; next: ReactNode }) {
+  const colors = useColors();
+  const insets = useSafeAreaInsets();
+  return (
+    <View style={{ backgroundColor: colors.bar, borderTopWidth: 1, borderTopColor: colors.line, paddingBottom: insets.bottom }}>
+      <View style={{ height: 64, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 8, paddingHorizontal: 12 }}>
+        <BarButton label="Your mistakes" onPress={onLeave} />
+        {next}
+      </View>
+    </View>
+  );
+}
+
+function OwnPace({ a, where, single }: { a: Attempt; where: Where; single?: Single }) {
   const colors = useColors();
   const calls = useAttemptCalls(a.id);
-  const [summary, setSummary] = useState(() => a.finished_at != null);
+  const [summary, setSummary] = useState(() => a.finished_at != null && !single);
   const [i, setI] = useState(() => Math.max(0, a.items.findIndex((x) => !x.state.final)));
   const [drafts, setDrafts] = useState<Record<string, string[]>>({});
   const [busy, setBusy] = useState(false);
@@ -248,7 +299,9 @@ function OwnPace({ a, where }: { a: Attempt; where: Where }) {
   if (summary) return <OwnSummary a={a} where={where} onOpen={(n) => (setSummary(false), go(n))} />;
 
   const nav: NavItem[] = a.items.map((y, k) => ({ n: k + 1, state: navOwn(y.state), marked: false }));
-  const nextStep = allFinal ? (
+  const nextStep = allFinal && single ? (
+    single.next
+  ) : allFinal ? (
     <BarButton label="Finish" primary onPress={() => setSummary(true)} />
   ) : s.final || self ? (
     <BarButton label="Next" primary onPress={() => go(nextOpen() >= 0 ? nextOpen() : i + 1)} />
@@ -260,10 +313,10 @@ function OwnPace({ a, where }: { a: Attempt; where: Where }) {
       where={where}
       onLeave={() => leave(where)}
       leaveLabel={`Go back: ${where.backLabel.toLowerCase()}. What you checked is kept`}
-      middle={<Middle title={where.title} line={`${finalCount} of ${total} done`} />}
+      middle={<Middle title={where.title} line={single ? single.line : `${finalCount} of ${total} done`} />}
       bottom={
         <>
-          <TestBottomBar index={i} total={total} answered={finalCount} onBack={() => go(i - 1)} onList={() => setShowNav(true)} next={nextStep} />
+          {single ? <SingleBar onLeave={() => leave(where)} next={nextStep} /> : <TestBottomBar index={i} total={total} answered={finalCount} onBack={() => go(i - 1)} onList={() => setShowNav(true)} next={nextStep} />}
           <QuestionListSheet
             visible={showNav}
             title={where.title}
@@ -303,7 +356,8 @@ function OwnPace({ a, where }: { a: Attempt; where: Where }) {
           </>
         )}
         {error ? <ErrorNote error={error} /> : null}
-        {allFinal && (
+        {allFinal && single?.after}
+        {allFinal && !single && (
           <View style={{ flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: 10, borderRadius: 12, borderWidth: 1, borderColor: colors.line, backgroundColor: colors.surface, paddingHorizontal: 14, paddingVertical: 12 }}>
             <Icon as={Trophy} size={20} color={colors.watch} />
             <Text variant="subhead" style={{ flex: 1, color: colors.ink }}>
@@ -383,11 +437,37 @@ function Page({ where, children }: { where: Where; children: ReactNode }) {
   );
 }
 
+/** The homework is answered, and some of it ended wrong: the way to put that right, while it is fresh. */
+function ReviseNow({ lessonId, p }: { lessonId: string; p: HomeworkProgress }) {
+  const colors = useColors();
+  const left = mistakesLeft(p);
+  return (
+    <View style={{ borderRadius: 16, backgroundColor: colors.accentTint, padding: 16, gap: 10 }}>
+      <Text variant="headline" style={{ color: colors.ink }}>
+        {left === 1 ? 'One more thing: a mistake to put right' : `One more thing: ${left} mistakes to put right`}
+      </Text>
+      <Text variant="subhead" style={{ color: colors.ink2 }}>
+        See the solution, {p.mako_required ? 'go over it with Mako, ' : ''}then get three like it right. After that the homework is done.
+      </Text>
+      <Button label="Revise your mistakes" icon={ArrowRight} onPress={() => openRevise(lessonId)} style={{ alignSelf: 'flex-start' }} />
+    </View>
+  );
+}
+
+/** Out of the full-screen practice first, then to the mistakes. */
+function openRevise(lessonId: string) {
+  if (router.canGoBack()) router.back();
+  router.push({ pathname: '/foundation/lessons/[lessonId]/homework', params: { lessonId } });
+}
+
 function OwnSummary({ a, where, onOpen }: { a: Attempt; where: Where; onOpen: (n: number) => void }) {
   const colors = useColors();
   const counted = a.items.filter((x) => !isSelfItem(x.item));
   const right = counted.filter((x) => x.state.result === 'right' && x.state.final).length;
   const done = a.items.filter((x) => x.state.final).length;
+  // Homework that ended with mistakes goes on to them; an older API answers 404 and nothing shows.
+  const homework = useLessonHomework(a.place, a.kind === 'homework_core' && !!a.finished_at).data?.progress;
+  const toRevise = mistakesLeft(homework) > 0;
   return (
     <Page where={where}>
       <View style={{ borderRadius: 16, borderWidth: 1, borderColor: colors.line, backgroundColor: colors.surface, padding: 16, gap: 10 }}>
@@ -420,6 +500,7 @@ function OwnSummary({ a, where, onOpen }: { a: Attempt; where: Where; onOpen: (n
           </Text>
         )}
       </View>
+      {homework && toRevise && <ReviseNow lessonId={a.place} p={homework} />}
       {a.items.map((x, k) => {
         const pill = isSelfItem(x.item) ? { tone: 'neutral' as const, text: x.state.final ? (x.state.result === 'right' ? 'Got it' : 'Not yet') : 'To do' } : x.state.final ? RESULT_PILL[x.state.result ?? 'blank']! : { tone: 'neutral' as const, text: 'To do' };
         return (
@@ -444,7 +525,7 @@ function OwnSummary({ a, where, onOpen }: { a: Attempt; where: Where; onOpen: (n
           </Pressable>
         );
       })}
-      <Button label={where.backLabel} onPress={() => leave(where)} />
+      <Button label={where.backLabel} variant={toRevise ? 'secondary' : 'primary'} onPress={() => leave(where)} />
     </Page>
   );
 }

@@ -12,7 +12,7 @@ import { Goals, Intro, LessonHead, Section, Vocabulary } from '@/components/less
 import { Skeleton } from '@/components/States';
 import { Text } from '@/components/Text';
 import { useColors } from '@/design/colors';
-import { lessonsById, useFoundationLesson, useFoundationMap, type LessonDetail, type FoundationMap } from '@/lib/api/foundation';
+import { lessonsById, mistakesLeft, useFoundationLesson, useFoundationMap, type LessonDetail, type FoundationMap } from '@/lib/api/foundation';
 
 // A Foundation lesson's hub (the web's FoundationLesson, its Start part): the
 // lesson's head (its number, title, unit and stop, minutes), whether it is
@@ -106,7 +106,7 @@ function Hub({ d, map, asked }: { d: LessonDetail; map: FoundationMap | undefine
           const detail =
             part === 'practice'
               ? p
-                ? `Level check ${p.level_check.passed ? 'passed' : p.level_check.best != null ? `best ${p.level_check.best}%` : 'not taken'} · Homework ${p.homework_core.final}/${p.homework_core.total}`
+                ? `Level check ${p.level_check.passed ? 'passed' : p.level_check.best != null ? `best ${p.level_check.best}%` : 'not taken'} · Homework ${p.homework_core.final}/${p.homework_core.total}${mistakesLeft(p.homework) > 0 ? ` · ${mistakesLeft(p.homework)} to revise` : ''}`
                 : 'Warm-up, class work, level check, homework'
               : part === 'summary'
                 ? 'What to remember, and the SAT'

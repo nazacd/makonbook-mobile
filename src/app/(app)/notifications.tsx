@@ -16,7 +16,7 @@ import { useColors, withAlpha } from '@/design/colors';
 import { useAppConfig } from '@/lib/api/accounts';
 import { useNotifications, useReadNotifications, type Notification } from '@/lib/api/assignments';
 import { describeError } from '@/lib/api/errors';
-import { useMe } from '@/lib/api/queries';
+import { hasArena, supportOnly, useMe } from '@/lib/api/queries';
 import { useNow } from '@/lib/clock';
 import { hrefForLink } from '@/lib/push/route';
 import { relativeDay, schoolClock, schoolDate } from '@/lib/schedule';
@@ -52,7 +52,9 @@ export default function NotificationsSheet() {
   const [filter, setFilter] = useState<Filter>('all');
   const list = useNotifications();
   const read = useReadNotifications();
-  const role = useMe().data?.kind === 'teacher' ? 'teacher' : 'student';
+  const me = useMe().data;
+  const role = me?.kind === 'teacher' ? 'teacher' : 'student';
+  const arena = hasArena(me);
   const serverPushes = useAppConfig().data?.push === true;
   const unread = list.data?.unread ?? 0;
   const items = (list.data?.items ?? []).filter((n) => filter === 'all' || !n.read_at);
@@ -60,7 +62,7 @@ export default function NotificationsSheet() {
   // A notification's link is a path of the web app; the ones the phone has a screen for open it (lib/push/route).
   const open = (n: Notification) => {
     if (!n.read_at) read.mutate({ ids: [n.id] });
-    const href = hrefForLink(n.link, role);
+    const href = hrefForLink(n.link, role, { arena });
     if (!href) return;
     router.back();
     router.push(href);
@@ -96,7 +98,7 @@ export default function NotificationsSheet() {
           </View>
         ) : items.length === 0 ? (
           <View style={{ paddingTop: 24, paddingHorizontal: 16 }}>
-            <EmptyState picture="emptyNotifications" title={filter === 'unread' ? 'Nothing unread' : 'No notifications yet'} message={role === 'teacher' ? 'Ratings due, re-check requests and support requests show up here.' : 'New work from your teachers, exam times and results, and your lessons show up here.'} />
+            <EmptyState picture="emptyNotifications" title={filter === 'unread' ? 'Nothing unread' : 'No notifications yet'} message={role === 'teacher' ? (supportOnly(me) ? 'Support requests show up here.' : 'Ratings due, re-check requests and support requests show up here.') : 'New work from your teachers, exam times and results, and your lessons show up here.'} />
           </View>
         ) : (
           <>
@@ -109,7 +111,7 @@ export default function NotificationsSheet() {
                 style={{ marginBottom: 2 }}
                 accessibilityRole="button"
                 accessibilityLabel={`${n.read_at ? '' : 'Unread. '}${n.title}. ${n.body} ${when(n.created_at, now)}`}
-                accessibilityHint={hrefForLink(n.link, role) ? 'Opens it' : n.read_at ? undefined : 'Marks it as read'}>
+                accessibilityHint={hrefForLink(n.link, role, { arena }) ? 'Opens it' : n.read_at ? undefined : 'Marks it as read'}>
                 <View style={{ width: 36, height: 36, borderRadius: 18, alignItems: 'center', justifyContent: 'center', backgroundColor: colors.accentTint }}>
                   <Icon as={KIND_ICON[n.kind] ?? Bell} size={17} color={colors.accent} />
                 </View>

@@ -20,6 +20,7 @@ export default function ParentLayout() {
       <Stack.Screen name="index" />
       <Stack.Screen name="attendance/[groupId]" options={headerOptions} />
       <Stack.Screen name="rating" options={headerOptions} />
+      <Stack.Screen name="homework" options={headerOptions} />
       <Stack.Screen name="notifications" options={headerOptions} />
       <Stack.Screen name="notification-settings" options={headerOptions} />
       <Stack.Screen name="report" options={sheetOptions} />

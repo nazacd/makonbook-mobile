@@ -1,3 +1,4 @@
+import { Redirect } from 'expo-router';
 import { Crown } from 'lucide-react-native';
 import { useState } from 'react';
 import { RefreshControl, ScrollView, View } from 'react-native';
@@ -10,7 +11,7 @@ import { Text } from '@/components/Text';
 import { useColors } from '@/design/colors';
 import { ApiError } from '@/lib/api/client';
 import { describeError } from '@/lib/api/errors';
-import { useMe } from '@/lib/api/queries';
+import { supportOnly, useMe } from '@/lib/api/queries';
 import { useMyRating, type MyRating } from '@/lib/api/rating';
 import { formatDate } from '@/lib/schedule';
 
@@ -79,6 +80,8 @@ const WORDS: RatingWords = {
 
 export default function RatingScreen() {
   const me = useMe().data;
+  // A support teacher without groups has nothing to rate: a link to it lands on Today.
+  if (supportOnly(me)) return <Redirect href="/" />;
   return me?.kind === 'teacher' ? <TeacherRating me={me} /> : <StudentRating />;
 }
 

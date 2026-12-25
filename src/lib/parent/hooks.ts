@@ -3,7 +3,9 @@ import { useMutation, useQueries, useQuery, useQueryClient } from '@tanstack/rea
 import { useParent, type SavedChild } from './session';
 import type { MyRating } from '@/lib/api/rating';
 
-import type { ChildAttendance, ChildView, ParentReport } from './types';
+import { ApiError } from '@/lib/api/client';
+
+import type { ChildAttendance, ChildHomeworkCheck, ChildView, ParentReport } from './types';
 
 // Server state of one child, as their parent sees it. Keys start with
 // ['parent', client_id], so removing a child drops all of it.
@@ -72,6 +74,17 @@ export type ParentNotification = {
 type ParentNotifications = { items: ParentNotification[]; unread: number };
 
 const NOTIFICATIONS_EVERY = 5 * 60_000;
+
+/** The child's homework checks of the last 60 days, newest first (the API's spec 43.3); 404 from an API without them. */
+export function useChildHomework(kid: SavedChild | undefined) {
+  const { call } = useParent();
+  return useQuery({
+    queryKey: ['parent', kid?.client_id, 'homework'],
+    queryFn: () => call<{ checks: ChildHomeworkCheck[] }>(kid!, 'GET', '/v1/parent/homework-checks'),
+    enabled: !!kid,
+    retry: (n, e) => n < 2 && e instanceof ApiError && e.transient,
+  });
+}
 
 export function useChildNotifications(kid: SavedChild | undefined) {
   const { call, lang } = useParent();

@@ -13,7 +13,14 @@ import { FOUNDATION_ID } from '@/lib/api/foundation';
 
 export type Role = 'student' | 'teacher' | 'parent';
 
-export function hrefForLink(link: string | null | undefined, role: Role, /** A parent's: the child it is about (their screens are per child). */ child?: number): Href | null {
+type About = {
+  /** A parent's: the child it is about (their screens are per child). */
+  child?: number;
+  /** The Arena isn't open to everyone (`hasArena`): then its links lead nowhere. */
+  arena?: boolean;
+};
+
+export function hrefForLink(link: string | null | undefined, role: Role, { child, arena = true }: About = {}): Href | null {
   if (!link) return null;
   const [path = ''] = link.split(/[?#]/);
   const parts = path.replace(/^\/+|\/+$/g, '').split('/');
@@ -31,6 +38,8 @@ export function hrefForLink(link: string | null | undefined, role: Role, /** A p
         return { pathname: '/parent/report', params: { child: kid } };
       case 'rating':
         return { pathname: '/parent/rating', params: { child: kid } };
+      case 'homework':
+        return { pathname: '/parent/homework', params: { child: kid } };
       case 'notifications':
         return { pathname: '/parent/notifications', params: { child: kid } };
     }
@@ -60,6 +69,7 @@ export function hrefForLink(link: string | null | undefined, role: Role, /** A p
       if (role !== 'student') return null;
       return second && /^\d+$/.test(second) ? { pathname: '/term-exams/[seat]', params: { seat: second } } : '/term-exams';
     case 'arena':
+      if (!arena) return null;
       switch (second) {
         case 'chat':
           return third ? { pathname: '/arena/chat/[channel]', params: { channel: third } } : '/arena/chat';

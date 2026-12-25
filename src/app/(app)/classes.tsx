@@ -12,6 +12,7 @@ import { Tappable } from '@/components/Tappable';
 import { Text } from '@/components/Text';
 import { useColors } from '@/design/colors';
 import { useMyAttendance } from '@/lib/api/attendance';
+import { useMyHomeworkMarks, type HomeworkMyMark } from '@/lib/api/homework';
 import { useMe } from '@/lib/api/queries';
 import type { Group, GroupAttendance } from '@/lib/api/types';
 import { daysSpoken, normalCase, parseClassName, roomNumber } from '@/lib/groups';
@@ -19,12 +20,15 @@ import { formatWeekdays } from '@/lib/schedule';
 
 // The student's classes (from "Next class" on Home): each group as a card in
 // its subject's colour, with who teaches it, when and where, and how
-// attendance stands, which opens the lessons one by one.
+// attendance stands, which opens the lessons one by one; under it the homework
+// checks of its lessons, quietly.
 export default function ClassesScreen() {
   const colors = useColors();
   const me = useMe();
   const groups = me.data?.groups ?? [];
   const attendance = useMyAttendance(groups.length > 0);
+  // The support teacher's homework checks: nothing of it with an API that has none.
+  const homework = useMyHomeworkMarks(groups.length > 0);
   return (
     <ScrollView
       style={{ flex: 1, backgroundColor: colors.bg }}
@@ -36,6 +40,7 @@ export default function ClassesScreen() {
           onRefresh={() => {
             me.refetch();
             attendance.refetch();
+            void homework.refetch();
           }}
           tintColor={colors.ink2}
           colors={[colors.accent]}
@@ -48,13 +53,13 @@ export default function ClassesScreen() {
           <EmptyState picture="emptyClasses" title="No classes yet" message="When the office adds you to a group, it shows up here with its schedule." />
         </View>
       ) : (
-        groups.map((group) => <ClassCard key={group.id} group={group} attendance={attendance.data?.groups.find((g) => g.group_id === group.id)} />)
+        groups.map((group) => <ClassCard key={group.id} group={group} attendance={attendance.data?.groups.find((g) => g.group_id === group.id)} homework={homework.data?.marks.filter((m) => m.group.id === group.id) ?? []} />)
       )}
     </ScrollView>
   );
 }
 
-function ClassCard({ group, attendance }: { group: Group; attendance?: GroupAttendance }) {
+function ClassCard({ group, attendance, homework }: { group: Group; attendance?: GroupAttendance; homework: HomeworkMyMark[] }) {
   const colors = useColors();
   const name = parseClassName(group.name, group.discipline);
   const hue = name.subject === 'Math' ? 'math' : name.subject === 'English' ? 'english' : 'orange';
@@ -98,6 +103,21 @@ function ClassCard({ group, attendance }: { group: Group; attendance?: GroupAtte
         </View>
         {rate != null && <ProgressBar value={rate} fill={rate >= 0.9 ? 'fillGood' : rate >= 0.7 ? 'fillWatch' : 'fillBad'} />}
       </Tappable>
+      {homework.length > 0 && (
+        <Tappable
+          onPress={() => router.push({ pathname: '/my-homework/[groupId]', params: { groupId: String(group.id) } })}
+          surfaceStyle={{ minHeight: 48, paddingHorizontal: 18, paddingVertical: 14, flexDirection: 'row', alignItems: 'center', gap: 8, borderTopWidth: 1, borderTopColor: colors.line }}
+          accessibilityRole="button"
+          accessibilityLabel={`Homework checks: ${homework.filter((m) => m.done).length} of ${homework.length} done. Opens each one`}>
+          <Text variant="subhead" weight="semiBold" style={{ flex: 1, color: colors.ink }}>
+            Homework checks
+          </Text>
+          <Text variant="subhead" style={{ color: colors.ink2, fontVariant: ['tabular-nums'] }}>
+            {homework.filter((m) => m.done).length} of {homework.length} done
+          </Text>
+          <Icon as={ArrowRight} size={16} color={colors.ink3} />
+        </Tappable>
+      )}
     </Card>
   );
 }

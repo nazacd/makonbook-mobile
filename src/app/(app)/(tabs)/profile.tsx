@@ -19,7 +19,7 @@ import { canDeleteAccount, formatUzPhone, useAppConfig } from '@/lib/api/account
 import { apiUrl } from '@/lib/api/client';
 import { useGamification } from '@/lib/api/gamification';
 import { useGoals } from '@/lib/api/learning';
-import { appVersion, useMe, useParentCode } from '@/lib/api/queries';
+import { appVersion, supportOnly, useMe, useParentCode } from '@/lib/api/queries';
 import type { Profile } from '@/lib/api/types';
 import { useDecksToCheck } from '@/lib/api/vocabSocial';
 import { useAppearance } from '@/lib/appearance';
@@ -133,16 +133,18 @@ function ProfileScreen({ profile }: { profile: Profile }) {
         </Section>
       )}
 
-      <Section title={student ? 'Your groups' : 'Your classes'} footer={profile.groups.length === 0 ? (student ? 'You’re not in a SATMAKON group yet. When the office adds you to one, it shows up here.' : 'No groups on your schedule yet.') : undefined}>
-        {profile.groups.length === 0 ? (
-          <ListRow icon={Users} label="No groups" />
-        ) : (
-          profile.groups.map((group, i) => {
-            const title = parseClassName(group.name, group.discipline).title;
-            return <ListRow key={group.id} icon={Users} label={title} subtitle={normalCase(group.office)} separator={i > 0} onPress={() => (student ? router.push('/classes') : router.push({ pathname: '/group/[id]', params: { id: String(group.id) } }))} />;
-          })
-        )}
-      </Section>
+      {!supportOnly(profile) && (
+        <Section title={student ? 'Your groups' : 'Your classes'} footer={profile.groups.length === 0 ? (student ? 'You’re not in a SATMAKON group yet. When the office adds you to one, it shows up here.' : 'No groups on your schedule yet.') : undefined}>
+          {profile.groups.length === 0 ? (
+            <ListRow icon={Users} label="No groups" />
+          ) : (
+            profile.groups.map((group, i) => {
+              const title = parseClassName(group.name, group.discipline).title;
+              return <ListRow key={group.id} icon={Users} label={title} subtitle={normalCase(group.office)} separator={i > 0} onPress={() => (student ? router.push('/classes') : router.push({ pathname: '/group/[id]', params: { id: String(group.id) } }))} />;
+            })
+          )}
+        </Section>
+      )}
 
       <Section title="Appearance">
         <View style={{ padding: 12 }}>

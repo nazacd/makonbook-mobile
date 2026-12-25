@@ -1,4 +1,4 @@
-import { useMutation, useQuery, useQueryClient, type QueryClient } from '@tanstack/react-query';
+import { useMutationState, useMutation, useQuery, useQueryClient, type QueryClient } from '@tanstack/react-query';
 
 import { api, ApiError } from './client';
 import type { components } from './schema';
@@ -73,6 +73,11 @@ export type FlowPlace = Schemas['FoundationPlace'];
 export type FlowAction = Schemas['FoundationFlowAction'];
 export type LessonChange = Schemas['FoundationLessonChange'];
 export type Snapshot = Schemas['FoundationSnapshot'];
+export type LessonHomework = Schemas['FoundationHomework'];
+export type HomeworkProgress = Schemas['FoundationHomeworkProgress'];
+export type Mistake = Schemas['FoundationMistake'];
+export type MistakeSolution = Schemas['FoundationMistakeSolution'];
+export type Explained = Schemas['FoundationExplained'];
 /** An extra stop's three parts, as attempts (spec 42.5). */
 export type StopKind = Extract<PracticeKind, 'stop_review' | 'stop_fresh' | 'stop_level_check'>;
 
@@ -290,6 +295,116 @@ export function useAttemptCalls(id: string) {
   };
 }
 
+// --- Revising the homework's mistakes (spec 43.1) ----------------------------------
+//
+// A lesson's core homework is done in the app when every exercise is final,
+// every mistake (an exercise that ended wrong after its two tries) is revised
+// (its solution opened, and gone over with Mako where he is part of it) and
+// three similar problems of each are right (or none is left). An API from
+// before it sends no `progress.homework` and answers 404: nothing of it shows.
+
+const homeworkKey = (lessonId: string) => [...key, 'homework', lessonId] as const;
+
+/** A lesson's homework with its mistakes, each with where its revision stands. */
+export function useLessonHomework(lessonId: string, enabled = true) {
+  return useQuery({
+    queryKey: homeworkKey(lessonId),
+    enabled,
+    retry: (n, e) => n < 1 && e instanceof ApiError && e.transient,
+    queryFn: () => api.GET('/v1/me/foundation/lessons/{lessonId}/homework', { params: { path: { lessonId } } }),
+  });
+}
+
+/** Mistakes still to revise: 0 when there are none, or the API doesn't know them. */
+export const mistakesLeft = (p: HomeworkProgress | null | undefined): number => (p ? Math.max(0, p.mistakes - (p.done ?? Math.min(p.revised, p.similar_done))) : 0);
+
+/** A mistake as a call has just answered it, put into the homework here; the lesson's and the map's progress follow. */
+function putMistake(qc: QueryClient, lessonId: string, m: Mistake) {
+  qc.setQueryData<LessonHomework>(homeworkKey(lessonId), (h) => h && { ...h, mistakes: h.mistakes.map((x) => (x.item === m.item ? m : x)) });
+  void qc.invalidateQueries({ queryKey: homeworkKey(lessonId) });
+  void qc.invalidateQueries({ queryKey: lessonKey(lessonId) });
+  void qc.invalidateQueries({ queryKey: key, exact: true });
+}
+
+/** A mistake's solution, asked for when the student opens it (the first time counts towards its revision), then kept. */
+export function useMistakeSolution(lessonId: string, itemId: string, enabled: boolean) {
+  const qc = useQueryClient();
+  return useQuery({
+    queryKey: ['foundation-solution', lessonId, itemId],
+    enabled,
+    retry: false,
+    staleTime: Infinity,
+    queryFn: async () => {
+      const s = await api.POST('/v1/me/foundation/lessons/{lessonId}/homework/mistakes/{itemId}/solution', { params: { path: { lessonId, itemId } } });
+      putMistake(qc, lessonId, s.mistake);
+      return s;
+    },
+  });
+}
+
+/** Mako may take a minute: the server's own limit, and a little over it. */
+const MAKO_TIMEOUT_MS = 65_000;
+const makoKey = (lessonId: string, itemId: string) => ['foundation-mako', lessonId, itemId] as const;
+
+/**
+ * Mako going over a mistake: an explanation, kept by the server (asked again
+ * it comes back free), or null with why (the solution is then enough).
+ * `asking` is true wherever the question was sent from, also after leaving
+ * the screen and coming back, so it is never sent twice at once.
+ */
+export function useMakoOnMistake(lessonId: string, itemId: string) {
+  const qc = useQueryClient();
+  const mutationKey = makoKey(lessonId, itemId);
+  // The last question about this mistake, whichever screen or card asked it: closed and opened again, it still waits, or still says what went wrong.
+  const last = useMutationState({ filters: { mutationKey, exact: true }, select: (x) => x.state }).at(-1);
+  const asking = last?.status === 'pending';
+  const kept = useQuery<Explained>({ queryKey: mutationKey, enabled: false, staleTime: Infinity, gcTime: Infinity, queryFn: () => Promise.reject(new Error('asked with ask()')) });
+  const m = useMutation({
+    mutationKey,
+    mutationFn: () => api.POST('/v1/me/foundation/lessons/{lessonId}/homework/mistakes/{itemId}/mako', { params: { path: { lessonId, itemId } }, timeoutMs: MAKO_TIMEOUT_MS }),
+    // Here and not at the call: it must also land when the screen was left meanwhile.
+    onSuccess: (e) => {
+      qc.setQueryData(mutationKey, e);
+      putMistake(qc, lessonId, e.mistake);
+    },
+    // The day's messages are used up for every mistake, not only this one.
+    onError: (e) => {
+      const next = e instanceof ApiError && e.code === 'tutor_limit' ? extrasOf(e).next_at : undefined;
+      if (next) qc.setQueryData<LessonHomework>(homeworkKey(lessonId), (h) => h && { ...h, mako_next_at: next });
+    },
+  });
+  const ask = () => {
+    if (qc.isMutating({ mutationKey, exact: true }) === 0) m.mutate();
+  };
+  return { answer: kept.data ?? null, asking, error: last?.status === 'error' ? last.error : null, ask };
+}
+
+/** A mistake's next similar problem, as an attempt (or the one open); attempt null: none is left. */
+export function useSimilarProblem(lessonId: string) {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (itemId: string) => api.POST('/v1/me/foundation/lessons/{lessonId}/homework/mistakes/{itemId}/similar', { params: { path: { lessonId, itemId } } }),
+    onSuccess: (r) => {
+      if (r.attempt) qc.setQueryData(attemptKey(r.attempt.id), r.attempt);
+      putMistake(qc, lessonId, r.mistake);
+    },
+    onError: (e) => {
+      // Three are right already (done on another phone): show it as it is.
+      if (e instanceof ApiError && e.code === 'similar_done') void qc.invalidateQueries({ queryKey: homeworkKey(lessonId) });
+    },
+  });
+}
+
+/** What some error answers carry beside their code (`next_at`, the practice to finish first, how many are unmarked). */
+export type ErrorExtras = { next_at?: string; unmarked?: number; attempt_id?: string; kind?: string; place?: string };
+export const extrasOf = (e: unknown): ErrorExtras => (e instanceof ApiError ? ((e.body as { error?: ErrorExtras } | undefined)?.error ?? {}) : {});
+
+/** A similar problem's place, `<lesson>/<mistake>`, in its two halves. */
+export function similarPlace(place: string): { lessonId: string; itemId: string } {
+  const at = place.indexOf('/');
+  return at < 0 ? { lessonId: place, itemId: '' } : { lessonId: place.slice(0, at), itemId: place.slice(at + 1) };
+}
+
 // --- Teachers (Today and the group's page use these; kept in step with the web) ---
 
 const teacherKey = ['foundation-teacher'] as const;
@@ -423,6 +538,7 @@ export const KIND_NAME: Record<PracticeKind, string> = {
   stop_review: 'Review',
   stop_fresh: 'Fresh set',
   stop_level_check: 'New level check',
+  homework_similar: 'Similar problem',
 };
 
 /** A level check: a lesson's own, or an extra stop's new one (both need the pass mark; a wrong answer links to its step). */

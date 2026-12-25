@@ -69,6 +69,17 @@ export function useMe(enabled = true) {
   });
 }
 
+/** The Arena is open to them: not to a support teacher whose account the office made (the API's spec 36.6). An older API doesn't say: it is. */
+export const hasArena = (me: Pick<Profile, 'arena'> | undefined): boolean => (me?.arena as boolean | undefined) !== false;
+
+/**
+ * A support teacher whose account the office made: no Arena and no groups, so
+ * the pages about groups (Assign, Groups, Rating) aren't theirs. A HolliHop
+ * teacher whose groups have ended keeps those: there may be fines and old
+ * assignments on them.
+ */
+export const supportOnly = (me: Profile | undefined): boolean => me?.kind === 'teacher' && !hasArena(me) && me.groups?.length === 0;
+
 /** A student's parent code, for their parents (GET /v1/me/parent-code). */
 export function useParentCode(enabled: boolean) {
   return useQuery({

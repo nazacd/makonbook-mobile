@@ -1,9 +1,10 @@
 import { router, useLocalSearchParams } from 'expo-router';
-import { BookOpenText, ChevronRight, FileText, Plus } from 'lucide-react-native';
+import { BookOpenText, ChevronRight, FileText, NotebookPen, Plus } from 'lucide-react-native';
 import { useState } from 'react';
 import { ScrollView, View } from 'react-native';
 
 import { TeacherAssignmentRow } from '@/components/assignments/teacher';
+import { hasHomework } from '@/components/homework/GroupHomework';
 import { FlowLog, FlowPlaces, GroupFlowCard } from '@/components/foundation/teacher/Flow';
 import { Avatar } from '@/components/Avatar';
 import { Button } from '@/components/Button';
@@ -21,6 +22,7 @@ import { useColors } from '@/design/colors';
 import { useGroupRoadmap, useTeacherAssignments } from '@/lib/api/assignments';
 import { describeError } from '@/lib/api/errors';
 import { OLD_FOUNDATION_ID, useFoundationGroup, useFoundationMap, useGroupFlow, type GroupFoundation } from '@/lib/api/foundation';
+import { useGroupChecks } from '@/lib/api/homework';
 import { parkReasonLabel, useGroupParked } from '@/lib/api/learning';
 import { useMe } from '@/lib/api/queries';
 import { useNow } from '@/lib/clock';
@@ -52,6 +54,9 @@ export default function GroupScreen() {
   const flow = replaced ? (foundation.data.flow ?? null) : null;
   const tab: Tab = chosen ?? (asked === 'course' && flow ? 'course' : 'students');
   const roadmap = useGroupRoadmap(Number(id));
+  // Checks by a support teacher, or homework done in the app: neither with an API from before them.
+  const checks = useGroupChecks(Number(id), !!group);
+  const homework = (checks.data?.checks.length ?? 0) > 0 || (replaced && hasHomework(foundation.data));
   const oldOnly = replaced && !!roadmap.data && roadmap.data.courses.every((c) => c.id === OLD_FOUNDATION_ID);
   if (!group) {
     return (
@@ -78,6 +83,7 @@ export default function GroupScreen() {
         <Way icon={FileText} label="Mock tests" onPress={() => router.push({ pathname: '/practice/group/[id]', params: { id, name: title } })} />
         <Way icon={BookOpenText} label="Vocabulary" onPress={() => router.push({ pathname: '/vocab/group/[id]', params: { id, name: title } })} />
       </View>
+      {homework && <Way icon={NotebookPen} label="Homework" fill={false} onPress={() => router.push({ pathname: '/group-homework/[id]', params: { id } })} />}
       <SegmentedControl
         accessibilityLabel="Group sections"
         value={tab}
@@ -112,10 +118,10 @@ function CourseFlow({ groupId }: { groupId: number }) {
   );
 }
 
-function Way({ icon, label, onPress }: { icon: typeof FileText; label: string; onPress: () => void }) {
+function Way({ icon, label, fill = true, onPress }: { icon: typeof FileText; label: string; /** Shares its row. */ fill?: boolean; onPress: () => void }) {
   const colors = useColors();
   return (
-    <Tappable onPress={onPress} radius={14} style={{ flex: 1 }} surfaceStyle={{ flexDirection: 'row', alignItems: 'center', gap: 10, minHeight: 52, borderWidth: 1, borderColor: colors.line, backgroundColor: colors.surface, paddingHorizontal: 12 }} accessibilityRole="button" accessibilityLabel={`${label} of this group`}>
+    <Tappable onPress={onPress} radius={14} style={fill ? { flex: 1 } : undefined} surfaceStyle={{ flexDirection: 'row', alignItems: 'center', gap: 10, minHeight: 52, borderWidth: 1, borderColor: colors.line, backgroundColor: colors.surface, paddingHorizontal: 12 }} accessibilityRole="button" accessibilityLabel={`${label} of this group`}>
       <Icon as={icon} size={18} color={colors.accent} />
       <Text variant="subhead" weight="bold" style={{ color: colors.ink, flex: 1 }}>
         {label}

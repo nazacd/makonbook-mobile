@@ -94,9 +94,15 @@ export default function AttendanceScreen() {
 
   function confirmFinish(session: FetchedSession) {
     const pending = session.counts.pending;
+    const absent = pending + session.counts.absent;
+    // How many parents hear of an absence (with nobody here, only of those marked absent by hand); an API from before the messages doesn't say.
+    const tell = session.parents_to_tell as number | undefined;
+    const when = Date.now() < Date.parse(session.ends_at) ? '10 minutes after the lesson ends' : 'in 10 minutes';
+    const messages =
+      tell == null || absent === 0 ? '' : tell > 0 ? `The parents of ${tell} ${tell === 1 ? 'student' : 'students'} will be told about the absence, ${when}. ` : session.counts.present + session.counts.late === 0 ? 'Nobody is marked as here, so no messages will go out to parents. ' : 'No messages will go out to parents. ';
     confirm({
       title: 'Finish attendance?',
-      message: (pending > 0 ? `${pending} student${pending === 1 ? ' who hasn’t' : 's who haven’t'} checked in will be marked absent. ` : '') + 'You can still correct marks for 24 hours.',
+      message: (pending > 0 ? `${pending} student${pending === 1 ? ' who hasn’t' : 's who haven’t'} checked in will be marked absent. ` : '') + messages + 'You can still correct marks for 24 hours.',
       confirm: 'Finish',
       cancel: 'Keep open',
       onConfirm: () => {

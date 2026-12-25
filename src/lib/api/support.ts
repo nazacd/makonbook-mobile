@@ -79,6 +79,12 @@ export function usePlanner(enabled = true) {
   return useQuery({ queryKey: plannerKey(person), enabled, queryFn: () => api.GET('/v1/teacher/support') });
 }
 
+export function useReloadPlanner() {
+  const person = usePerson();
+  const queryClient = useQueryClient();
+  return () => void queryClient.invalidateQueries({ queryKey: plannerKey(person) });
+}
+
 function usePlannerWrite<T>(write: (input: T) => Promise<SupportPlanner>) {
   const person = usePerson();
   const queryClient = useQueryClient();

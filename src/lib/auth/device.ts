@@ -18,3 +18,6 @@ export async function getDeviceId(): Promise<string> {
   cached = id;
   return id;
 }
+
+/** Random, for one sign-in (lib/auth/session). */
+export const newMark = (): string => randomUUID();

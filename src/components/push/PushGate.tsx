@@ -6,7 +6,7 @@ import { AppState } from 'react-native';
 import { useAppConfig } from '@/lib/api/accounts';
 import { useNotifications } from '@/lib/api/assignments';
 import { api } from '@/lib/api/client';
-import { useMe } from '@/lib/api/queries';
+import { hasArena, useMe } from '@/lib/api/queries';
 import { flushLogouts } from '@/lib/auth/logouts';
 import { useAuth } from '@/lib/auth/session';
 import { useParentUnread } from '@/lib/parent/hooks';
@@ -28,7 +28,7 @@ import { hrefForLink } from '@/lib/push/route';
 //   - keeps the app icon's number at the unread count.
 
 /** Where a banner over the screen would cost someone: a timed test, a duel. There it goes to the shade quietly. */
-const BUSY = ['/practice/run', '/assessment', '/placement', '/training/drill', '/vocab/study', '/vocab/play', '/arena/duel', '/start/level'];
+const BUSY = ['/practice/run', '/assessment', '/placement', '/training/drill', '/vocab/study', '/vocab/play', '/arena/duel', '/start/level', '/homework-checks/'];
 
 /** Read by the foreground handler, which the package calls outside React. */
 let path = '/';
@@ -154,7 +154,7 @@ export function PushGate({ ready }: { /** The navigator is drawing routes (the s
           .then(() => queryClient.invalidateQueries({ queryKey: ['notifications'] }))
           .catch(() => {});
       }
-      const href = hrefForLink(tapped.data.link, me!.kind === 'teacher' ? 'teacher' : 'student') ?? '/notifications';
+      const href = hrefForLink(tapped.data.link, me!.kind === 'teacher' ? 'teacher' : 'student', { arena: hasArena(me) }) ?? '/notifications';
       settle();
       // After this render: the signed-in screens are there to push onto. (Not
       // cancelled on cleanup: settling re-runs this effect at once.)
@@ -165,7 +165,7 @@ export function PushGate({ ready }: { /** The navigator is drawing routes (the s
       const child = whose.startsWith('parent:') ? Number(whose.slice(7)) : NaN;
       if (!kids.split(',').some((k) => k.startsWith(`${child}:`))) return settle();
       select(child);
-      const href = hrefForLink(tapped.data.link, 'parent', child) ?? { pathname: '/parent/notifications' as const, params: { child: String(child) } };
+      const href = hrefForLink(tapped.data.link, 'parent', { child }) ?? { pathname: '/parent/notifications' as const, params: { child: String(child) } };
       settle();
       setTimeout(() => router.push(href), 0);
       return;

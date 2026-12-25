@@ -1,4 +1,4 @@
-import type { Group, MyAttendance } from '@/lib/api/types';
+import type { Group, MyAttendance, Schemas } from '@/lib/api/types';
 
 // Parents' shapes in the API (api/openapi.yaml, /v1/parent/*).
 
@@ -9,6 +9,9 @@ export type ChildView = { child: ParentChild; groups: Group[] };
 
 /** GET /v1/parent/attendance: the table the student sees. */
 export type ChildAttendance = MyAttendance;
+
+/** GET /v1/parent/homework-checks: one finished check with the child's mark. */
+export type ChildHomeworkCheck = Schemas['ParentHomeworkCheck'];
 
 export type ParentReport = {
   id: number;

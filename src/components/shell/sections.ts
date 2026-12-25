@@ -2,6 +2,7 @@ import type { Href } from 'expo-router';
 import { Armchair, Bell, BookOpenText, Bookmark, CalendarDays, ClipboardCheck, ClipboardList, Crown, Dumbbell, FileText, GraduationCap, Landmark, LibraryBig, LifeBuoy, LineChart, Map, Medal, NotebookPen, Palette, ScanLine, ScrollText, Swords, Target, Trophy, UserRound, UsersRound, Zap, type LucideIcon } from 'lucide-react-native';
 
 import type { Hue } from '@/design/colors';
+import { hasArena, supportOnly } from '@/lib/api/queries';
 import type { Profile } from '@/lib/api/types';
 
 // Every section of the app: its word, its icon and its colour, the same
@@ -26,6 +27,7 @@ const S = {
   levelChecks: { key: 'level-checks', label: 'Level checks', icon: LineChart, hue: 'violet', href: '/assigned/level-checks' },
   exams: { key: 'exams', label: 'Exams', icon: GraduationCap, hue: 'orange', href: '/assigned/exams' },
   // The school's own exams on paper (the API's spec 35), not the mock tests a teacher sets as "Exams" above.
+  homeworkChecks: { key: 'homework-checks', label: 'Homework checks', icon: NotebookPen, hue: 'green', href: '/homework-checks' },
   support: { key: 'support', label: 'Support lessons', icon: LifeBuoy, hue: 'teal', href: '/support' },
   rating: { key: 'rating', label: 'Rating', icon: Crown, hue: 'amber', href: '/rating' },
   termExams: { key: 'term-exams', label: 'Mid-term & final', icon: ScrollText, hue: 'accent', href: '/term-exams' },
@@ -52,18 +54,19 @@ const S = {
 export const SECTIONS: Record<keyof typeof S, Section> = S;
 
 /** The sections someone can open, in groups, for the sections sheet. */
-export function sectionsFor(me: Profile): SectionGroup[] {
+export function sectionsFor(me: Profile, { homeworkChecks = false }: { /** The API has them (an older one answers 404). */ homeworkChecks?: boolean } = {}): SectionGroup[] {
+  const arena = hasArena(me) ? [S.arena] : [];
   if (me.kind === 'teacher')
     return [
-      // Support lessons only for the teachers the office made support teachers.
-      { title: 'Teach', sections: [S.today, S.assign, S.groups, S.rating, ...(me.support ? [S.support] : [])] },
-      { title: 'More', sections: [S.arena, S.competitions, S.library, S.universities] },
+      // Homework checks and support lessons only for the teachers the office made support teachers.
+      { title: 'Teach', sections: [S.today, ...(supportOnly(me) ? [] : [S.assign, S.groups, S.rating]), ...(me.support ? [...(homeworkChecks ? [S.homeworkChecks] : []), S.support] : [])] },
+      { title: 'More', sections: [...arena, S.competitions, S.library, S.universities] },
     ];
   // In a group: work from teachers, classes and a code to scan.
   const enrolled = me.kind === 'student' && me.status !== 'registered';
   return [
     { title: 'Study & practice', sections: [S.roadmaps, ...(enrolled ? [S.homework, S.levelChecks, S.exams, S.termExams, S.support] : []), S.tests, S.bank, S.training, S.problems, S.words, S.library, S.universities] },
-    { title: 'Compete', sections: [S.arena, S.competitions] },
+    { title: 'Compete', sections: [...arena, S.competitions] },
     { title: 'You', sections: [S.progress, S.room, S.sat, ...(enrolled ? [S.rating, S.classes, S.scan] : [])] },
   ];
 }

@@ -1,4 +1,4 @@
-import { router } from 'expo-router';
+import { Redirect, router } from 'expo-router';
 import { Plus } from 'lucide-react-native';
 import { useState } from 'react';
 import { RefreshControl, ScrollView, View } from 'react-native';
@@ -16,7 +16,7 @@ import { TextField } from '@/components/TextField';
 import { useColors } from '@/design/colors';
 import { useTeacherAssignments, type Assignment, type AssignmentKind } from '@/lib/api/assignments';
 import { describeError } from '@/lib/api/errors';
-import { useMe } from '@/lib/api/queries';
+import { supportOnly, useMe } from '@/lib/api/queries';
 import { useNow } from '@/lib/clock';
 
 // Assign (teachers; the web's "/assignments"): everything set for their
@@ -37,6 +37,11 @@ const KINDS: [AssignmentKind | 'all', string][] = [
 ];
 
 export default function AssignTab() {
+  // Not for a support teacher without groups: a link to it lands on Today.
+  return supportOnly(useMe().data) ? <Redirect href="/" /> : <Assign />;
+}
+
+function Assign() {
   const colors = useColors();
   const insets = useSafeAreaInsets();
   const me = useMe().data;
