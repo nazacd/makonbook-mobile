@@ -90,7 +90,7 @@ export function useTeacherWeek(week: string | null = null, enabled = true) {
     enabled: enabled && person.startsWith('teacher-'),
     retry: false,
     refetchInterval: 5 * 60_000,
-    queryFn: () => readOrKept(person, `week/${week ?? 'now'}`, () => api.get<TeacherWeek>(`/v1/teacher/rating/week${week ? `?week=${week}` : ''}`)),
+    queryFn: () => readOrKept(person, `week/${week ?? 'now'}`, () => api.GET('/v1/teacher/rating/week', { params: { query: week ? { week } : {} } })),
   });
   return { q, on: q.data?.on === true, off: q.data ? !q.data.on : q.isError };
 }
@@ -107,7 +107,7 @@ export function useWeekSheet(group: number, week: string) {
     queryKey: sheetKey(person, group, week),
     enabled: week !== '',
     retry: false,
-    queryFn: () => readOrKept(person, `sheet/${group}/${week}`, () => api.get<WeekSheet>(`/v1/teacher/groups/${group}/week-ratings?week=${week}`)),
+    queryFn: () => readOrKept(person, `sheet/${group}/${week}`, () => api.GET('/v1/teacher/groups/{id}/week-ratings', { params: { path: { id: group }, query: { week } } })),
   });
 }
 
