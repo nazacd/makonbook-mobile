@@ -6,7 +6,7 @@ Demo passwords are not in this repository (it is public): type them into the
 consoles yourself.
 
 What is said here was read in the app's code and in the API's code and spec
-on 25 December 2026. What could not be checked is in "To confirm" at the end.
+on 25 December 2026.
 
 ## Texts
 
