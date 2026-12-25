@@ -29,14 +29,14 @@ export function useAiAnswer(): AiAnswer {
   return aiAnswer(useMe().data);
 }
 
-/** Saves the answer; it can be changed as often as they like. What depends on it (Mako, homework mistakes) is read again. */
+/** Saves the answer; it can be changed as often as they like. What depends on it (Mako, homework mistakes, importing a PDF) is read again. */
 export function useAnswerAi() {
   const queryClient = useQueryClient();
   return useMutation({
     mutationFn: (allowed: boolean) => api.PUT('/v1/me/ai-permission', { body: { allowed } }),
     onSuccess: (me) => {
       queryClient.setQueryData(meQueryKey, me);
-      for (const queryKey of [['tutor'], ['foundation']]) void queryClient.invalidateQueries({ queryKey });
+      for (const queryKey of [['tutor'], ['foundation'], ['teacher-homework']]) void queryClient.invalidateQueries({ queryKey });
     },
   });
 }

@@ -13,7 +13,7 @@ import { confirm } from '@/lib/confirm';
 import { drop, readAgain, tryAgain, type Upload } from '@/lib/sets/upload';
 import type { ErrorCode } from '@/lib/api/types';
 
-export const problemWords = (u: Upload) => (u.problem ? describeError(new ApiError(422, u.problem.code as ErrorCode, u.problem.message)) : '');
+export const problemWords = (u: Upload) => (u.problem?.code === 'ai_not_allowed' ? 'You chose not to send your text to an AI. You can change that in More, under “My text and AI”.' : u.problem ? describeError(new ApiError(422, u.problem.code as ErrorCode, u.problem.message)) : '');
 export const percentOf = (u: Upload) => (u.parts > 0 ? Math.round((u.have.length / u.parts) * 100) : 0);
 
 /** What happens to the file now, in a line. */

@@ -11,7 +11,7 @@ import { Notice } from '@/components/Notice';
 import { SegmentedControl } from '@/components/SegmentedControl';
 import { UploadRow } from '@/components/sets/UploadRow';
 import { usePdfPick } from '@/components/sets/usePdfPick';
-import { importOff, megabytes, SUBJECT } from '@/components/sets/words';
+import { canImport, importOff, megabytes, SUBJECT } from '@/components/sets/words';
 import { Skeleton } from '@/components/States';
 import { Text } from '@/components/Text';
 import { fieldTopRoom, TextField } from '@/components/TextField';
@@ -103,7 +103,8 @@ function Chosen({ draft, home, group, onSent, onOther, busy }: { draft: Draft; h
   const i = home.import;
   const [title, setTitle] = useState(() => titleOf(draft.name));
   const [subject, setSubject] = useState<Subject | null>(() => subjectOf(home, group));
-  const wrong = !i.on ? importOff(i) : !draft.pdf ? 'This file isn’t a PDF. Choose another one.' : draft.size > i.max_bytes ? `This PDF is ${megabytes(draft.size)}. The most is ${megabytes(i.max_bytes)}: send only the pages you need.` : null;
+  const open = canImport(i);
+  const wrong = !open ? importOff(i) : !draft.pdf ? 'This file isn’t a PDF. Choose another one.' : draft.size > i.max_bytes ? `This PDF is ${megabytes(draft.size)}. The most is ${megabytes(i.max_bytes)}: send only the pages you need.` : null;
   const go = () => {
     onSent(draft.key);
     send(person, draft, subject!, title.trim() || titleOf(draft.name) || 'Homework');
@@ -124,7 +125,7 @@ function Chosen({ draft, home, group, onSent, onOther, busy }: { draft: Draft; h
         </View>
       </View>
       {wrong ? (
-        <Notice tone={i.on ? 'error' : 'info'} message={wrong} />
+        <Notice tone={open ? 'error' : 'info'} message={wrong} />
       ) : (
         <>
           <View style={{ paddingTop: fieldTopRoom }}>
@@ -147,15 +148,15 @@ function Chosen({ draft, home, group, onSent, onOther, busy }: { draft: Draft; h
             )}
           </View>
           <Text variant="footnote" style={{ color: colors.ink2 }}>
-            {`Up to ${i.max_pages} pages, ${megabytes(i.max_bytes)}. An AI reads the questions, so don’t send pages with students’ names on them. It usually takes 3 to 10 minutes, and we’ll tell you when it is ready to check.${i.left_today <= 2 ? ` You can send ${i.left_today === 1 ? '1 more PDF' : `${i.left_today} more PDFs`} today.` : ''}`}
+            {`Up to ${i.max_pages} pages, ${megabytes(i.max_bytes)}. An AI reads the questions, so don’t send pages with students’ names on them. It usually takes 3 to 10 minutes, and we’ll tell you when it is ready to check.${i.on && i.left_today <= 2 ? ` You can send ${i.left_today === 1 ? '1 more PDF' : `${i.left_today} more PDFs`} today.` : ''}`}
           </Text>
         </>
       )}
       <View style={{ flex: 1 }} />
       <View style={{ gap: 8 }}>
         {!wrong && <Button label="Send it to be read" icon={Send} onPress={() => before(go, true)} disabled={!subject} />}
-        {i.on && <Button label="Choose another PDF" variant={wrong ? 'primary' : 'secondary'} onPress={onOther} loading={busy} />}
-        {!i.on && (
+        {open && <Button label="Choose another PDF" variant={wrong ? 'primary' : 'secondary'} onPress={onOther} loading={busy} />}
+        {!open && (
           <Button
             label="Back to homework"
             variant="secondary"

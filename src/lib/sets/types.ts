@@ -50,7 +50,7 @@ export type HomeworkGroup = {
   had_set_at: string | null;
 };
 
-export type ImportState = { on: boolean; why_off: 'off' | 'day_limit' | 'month_limit' | null; max_bytes: number; max_pages: number; per_day: number; left_today: number };
+export type ImportState = { on: boolean; /** `ai_not_allowed`: this teacher said their text may not go to the AI; they are asked again before a PDF is sent. */ why_off: 'off' | 'ai_not_allowed' | 'day_limit' | 'month_limit' | null; max_bytes: number; max_pages: number; per_day: number; left_today: number };
 export type GiveHomework = { import: ImportState; groups: HomeworkGroup[]; sets: PdfSet[] };
 
 export type UploadState = { key: string; part_size: number; parts: number; have: number[]; set: PdfSet | null };

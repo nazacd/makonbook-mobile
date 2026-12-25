@@ -10,7 +10,7 @@ import { LessonAnswer } from '@/components/sets/LessonAnswer';
 import { SetRow } from '@/components/sets/SetRow';
 import { UploadRow } from '@/components/sets/UploadRow';
 import { usePdfPick } from '@/components/sets/usePdfPick';
-import { importOff, questions, titleOfGroup } from '@/components/sets/words';
+import { canImport, importOff, questions, titleOfGroup } from '@/components/sets/words';
 import { ErrorState, Skeleton } from '@/components/States';
 import { Tappable } from '@/components/Tappable';
 import { Text } from '@/components/Text';
@@ -116,8 +116,8 @@ export default function GiveHomeworkScreen() {
               <Way
                 icon={FileUp}
                 label="Import a PDF"
-                text={i?.on ? 'We read the questions, you check them, and they stay in your saved sets.' : i ? importOff(i) : undefined}
-                onPress={i?.on ? () => void pick(group?.id) : undefined}
+                text={i ? (canImport(i) ? 'We read the questions, you check them, and they stay in your saved sets.' : importOff(i)) : undefined}
+                onPress={i && canImport(i) ? () => void pick(group?.id) : undefined}
                 busy={busy}
               />
               {listed.length === 0 && <Way icon={Library} label="All saved sets" onPress={() => router.push('/homework/sets')} />}

@@ -47,7 +47,7 @@ export function useReloadHomework() {
 }
 
 const PAGE = 50;
-/** A teacher's saved sets, last used first (as far as they are loaded: the server sends the newest first). */
+/** A teacher's saved sets, last used first. */
 export function useSets(q: string, archived: boolean) {
   const query = useInfiniteQuery({
     queryKey: [...root, 'sets', q, archived],
@@ -58,11 +58,9 @@ export function useSets(q: string, archived: boolean) {
   const seen = new Set<string>();
   const sets = (query.data?.pages ?? [])
     .flatMap((p) => p.sets)
-    .filter((s) => !seen.has(s.id) && seen.add(s.id))
-    .sort((a, b) => usedAt(b).localeCompare(usedAt(a)));
+    .filter((s) => !seen.has(s.id) && seen.add(s.id));
   return { query, sets, total: query.data?.pages.at(-1)?.total ?? 0 };
 }
-export const usedAt = (s: PdfSet) => s.given.last_at ?? s.created_at;
 
 const setKey = (id: string) => [...root, 'set', id] as const;
 export function useSet(id: string) {

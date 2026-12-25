@@ -37,6 +37,9 @@ export function lessonLine(g: HomeworkGroup): string {
   }
 }
 
+/** Whether a PDF can be chosen: also after a "no" to the AI, which is asked about again before anything is sent. */
+export const canImport = (i: ImportState) => i.on || i.why_off === 'ai_not_allowed';
+
 export function importOff(i: ImportState): string {
   switch (i.why_off) {
     case 'day_limit':
