@@ -1,3 +1,4 @@
+import { useMe } from '@/lib/api/queries';
 import { router } from 'expo-router';
 import { ChevronRight, Star } from 'lucide-react-native';
 import { useState } from 'react';
@@ -56,6 +57,7 @@ export default function GoalsSheet() {
 function GoalsForm({ goals }: { goals: Goals }) {
   const colors = useColors();
   const save = useSaveGoals();
+  const me = useMe();
   const dream = goals.university ?? null;
   const today = schoolDate(useNow());
   const [math, setMath] = useState(goals.target_math ?? 650);
@@ -72,6 +74,7 @@ function GoalsForm({ goals }: { goals: Goals }) {
       {
         onSuccess: () => {
           haptics.success();
+          if (me.data?.status === 'enrolled') void me.refetch();
           router.back();
         },
         onError: () => haptics.error(),
@@ -81,7 +84,9 @@ function GoalsForm({ goals }: { goals: Goals }) {
   return (
     <SheetScroll contentContainerStyle={{ paddingHorizontal: 20, paddingBottom: 32, gap: 16 }} keyboardShouldPersistTaps="handled">
       <Text variant="subhead" style={{ color: colors.ink2 }}>
-        Set a target and your test day: Home counts down and shows how far your mock tests are.
+        {me.data?.status === 'enrolled' && !me.data.onboarded
+          ? 'Set your SAT target and test day. Your group determines your roadmap.'
+          : 'Set your target and test day to track your progress on Home.'}
       </Text>
       <View>
         <ScoreStepper label="Math" value={math} onChange={setMath} />

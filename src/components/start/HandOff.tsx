@@ -1,4 +1,5 @@
-import { useEffect } from 'react';
+import { router } from 'expo-router';
+import { useEffect, useRef } from 'react';
 import { ActivityIndicator, View } from 'react-native';
 
 import { Text } from '@/components/Text';
@@ -30,6 +31,16 @@ export function StartHandOff() {
   const due = waiting && free && !gated && me.onboarded === false && !!answers;
   const stale = waiting && !!me && (!free || me.onboarded !== false);
   const { mutate, isIdle } = save;
+  // A school account already has its courses. Only ask for SAT targets.
+  const prompted = useRef<number | null>(null);
+  useEffect(() => {
+    if (!ready || gated || !me || me.kind !== 'student' || me.onboarded !== false || due || prompted.current === me.id) return;
+    const id = requestAnimationFrame(() => {
+      prompted.current = me.id;
+      router.push(free ? '/onboarding' : '/goals');
+    });
+    return () => cancelAnimationFrame(id);
+  }, [ready, gated, me, due, free]);
 
   useEffect(() => {
     if (stale) clear();

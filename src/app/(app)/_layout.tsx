@@ -54,9 +54,7 @@ export default function SignedInLayout() {
     );
   }
 
-  // Still on the default password (last 4 digits of the phone): the only
-  // screen is choose-password. Once it is changed that screen is guarded, and
-  // the router falls back to the first available screen, Classes.
+  // A temporary login verifies the school's phone, with an optional password change.
   const mustChange = me.data.must_change_password;
   // An account made without a phone number: nothing opens until it is proven,
   // so its only screen is the one that proves it.
@@ -190,7 +188,7 @@ export default function SignedInLayout() {
             name="choose-password"
             options={{
               ...headerOptions,
-              title: 'Choose a password',
+              title: 'Verify your phone',
               headerBackVisible: false,
               gestureEnabled: false,
               // Never a dead end: someone on the wrong account can leave.
