@@ -47,7 +47,7 @@ export function importOff(i: ImportState): string {
     case 'month_limit':
       return 'The school has used up this month’s PDFs. Your saved sets still work.';
     default:
-      return 'PDFs can’t be read right now. Your saved sets still work.';
+      return 'The school hasn’t switched on importing PDFs. Your saved sets still work.';
   }
 }
 
