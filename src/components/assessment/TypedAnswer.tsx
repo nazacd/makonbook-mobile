@@ -11,7 +11,7 @@ import type { AnswerKind } from '@/lib/sets/types';
 const FIELD: Partial<Record<AnswerKind, { part: InputPart; help: string }>> = {
   number: { part: { kind: 'number' }, help: 'One number, like -3/4, 0.25 or 2√3.' },
   expression: { part: { kind: 'expression' }, help: 'Type it as you write it, like (x+3)(x-3) or x^2 - 9.' },
-  list: { part: { kind: 'solutions' }, help: 'Separate the answers with ; like 2; -3. Any order is right.' },
+  list: { part: { kind: 'solutions' }, help: 'Separate the answers with ; like 2; -3. Keep the order if the question asks for one.' },
   equation: { part: { kind: 'line' }, help: 'Type the whole equation, like y = 2x + 3.' },
 };
 

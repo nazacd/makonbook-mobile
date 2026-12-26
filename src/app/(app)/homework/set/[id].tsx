@@ -1,6 +1,6 @@
 import { useMutation } from '@tanstack/react-query';
 import { router, useLocalSearchParams } from 'expo-router';
-import { Archive, ArchiveRestore, FileText, ListChecks, Pencil, RotateCcw, Trash2 } from 'lucide-react-native';
+import { Archive, ArchiveRestore, FileText, FileUp, ListChecks, Pencil, RotateCcw, Trash2 } from 'lucide-react-native';
 import { useEffect, useRef, useState } from 'react';
 import { ScrollView, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -12,6 +12,7 @@ import { Notice } from '@/components/Notice';
 import { ProgressBar } from '@/components/Progress';
 import { Section } from '@/components/Section';
 import { GiveSheet } from '@/components/sets/GiveSheet';
+import { usePdfPick } from '@/components/sets/usePdfPick';
 import { questions, SUBJECT, titleOfGroup } from '@/components/sets/words';
 import { ErrorState, Skeleton } from '@/components/States';
 import { Text } from '@/components/Text';
@@ -72,6 +73,7 @@ function Body({ s }: { s: PdfSet }) {
   const change = useChangeSet();
   const remove = useDeleteSet();
   const retry = useRetrySet();
+  const { pick, busy } = usePdfPick();
   const [giving, setGiving] = useState(false);
   const [renaming, setRenaming] = useState(false);
   const file = useMutation({ mutationFn: async () => openPage((await setFile(s.id)).url), onError: () => haptics.error() });
@@ -107,6 +109,8 @@ function Body({ s }: { s: PdfSet }) {
         <>
           <Notice tone="warning" title={s.problem?.message ?? 'We couldn’t read this PDF.'} message={s.problem?.what_to_do ?? 'Try another file.'} />
           {s.problem?.can_retry && <Button label="Try again" icon={RotateCcw} onPress={() => retry.mutate(s.id)} loading={retry.isPending} />}
+          {/* The same file would only fail again: a better one is a new import. */}
+          {s.problem && !s.problem.can_retry && <Button label="Choose another PDF" icon={FileUp} variant="secondary" onPress={() => void pick()} loading={busy} />}
         </>
       )}
       {readable && s.note && <Notice tone="info" message={s.note} />}

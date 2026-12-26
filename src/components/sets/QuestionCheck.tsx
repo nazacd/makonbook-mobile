@@ -19,6 +19,7 @@ import type { CheckAnswer, QuestionSaved, SetQuestion } from '@/lib/sets/types';
 import { Counts } from './Counts';
 import { CropSheet } from './CropSheet';
 import { EditSheet } from './EditSheet';
+import { ListOrder } from './ListOrder';
 import { Printed } from './Printed';
 import { answerOf, isMissing, isUnread, printedNumber, whyWords } from './words';
 
@@ -136,6 +137,7 @@ export function QuestionCheck({ set, q, images, busy, error, onAnswer, onSaved }
                 <Chip label="Another answer" onPress={() => setTyping(true)} />
               </View>
             )}
+            {!typing && pick === have && <ListOrder set={set} q={q} onSaved={onSaved} disabled={busy != null} />}
           </View>
         )}
         {!!q.explanation && <Explanation text={q.explanation} img={img} />}
@@ -174,7 +176,7 @@ export function QuestionCheck({ set, q, images, busy, error, onAnswer, onSaved }
 
 const HINT: Partial<Record<SetQuestion['answer_kind'], string>> = {
   expression: 'Like x^2 - 9 or (x+3)(x-3).',
-  list: 'Separate them with ; like 2; -3. Any order is right.',
+  list: 'Separate them with ; like 2; -3.',
   equation: 'Like y = 2x + 3.',
   text: 'A word or two. Capitals don’t matter.',
   number: 'Like 12, 3.5 or 7/2.',
