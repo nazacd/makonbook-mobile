@@ -1,4 +1,4 @@
-import { Archive, ChevronRight, CircleAlert, FileText, MoreHorizontal } from 'lucide-react-native';
+import { Archive, ChevronRight, CircleAlert, Clock, FileText, MoreHorizontal } from 'lucide-react-native';
 import { router } from 'expo-router';
 import { Pressable, View } from 'react-native';
 
@@ -34,7 +34,7 @@ export function SetRow({ set, now, onGive }: { set: PdfSet; now: number; onGive:
         accessibilityLabel={`${set.title}. ${setLine(set, now)}${set.state === 'check' ? `. ${questions(set.to_check)} to check` : ''}`}
         accessibilityHint={next}>
         <View style={{ width: 40, height: 40, borderRadius: 11, alignItems: 'center', justifyContent: 'center', backgroundColor: set.subject === 'math' ? colors.mathTint : colors.englishTint }}>
-          <Icon as={set.archived ? Archive : set.state === 'failed' ? CircleAlert : FileText} size={20} color={set.subject === 'math' ? colors.math : colors.english} />
+          <Icon as={set.archived ? Archive : set.state === 'failed' ? CircleAlert : set.progress?.waiting ? Clock : FileText} size={20} color={set.subject === 'math' ? colors.math : colors.english} />
         </View>
         <View style={{ flex: 1, gap: 3 }}>
           <Text variant="headline" numberOfLines={1} style={{ color: colors.ink }}>
@@ -43,7 +43,7 @@ export function SetRow({ set, now, onGive }: { set: PdfSet; now: number; onGive:
           <Text variant="footnote" numberOfLines={2} style={{ color: colors.ink2, fontVariant: ['tabular-nums'] }}>
             {setLine(set, now)}
           </Text>
-          {set.state === 'reading' && <ProgressBar value={(set.progress?.percent ?? 0) / 100} height={5} />}
+          {set.state === 'reading' && !set.progress?.waiting && <ProgressBar value={(set.progress?.percent ?? 0) / 100} height={5} />}
           {set.state === 'check' && (
             <View style={{ flexDirection: 'row' }}>
               <Chip tone="info" label={`${questions(set.to_check)} to check`} />

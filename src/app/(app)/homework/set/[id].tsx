@@ -1,11 +1,12 @@
 import { useMutation } from '@tanstack/react-query';
 import { router, useLocalSearchParams } from 'expo-router';
-import { Archive, ArchiveRestore, FileText, FileUp, ListChecks, Pencil, RotateCcw, Trash2 } from 'lucide-react-native';
+import { Archive, ArchiveRestore, Clock, FileText, FileUp, ListChecks, Pencil, RotateCcw, School, Trash2 } from 'lucide-react-native';
 import { useEffect, useRef, useState } from 'react';
 import { ScrollView, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { Button } from '@/components/Button';
+import { Icon } from '@/components/Icon';
 import { ListRow } from '@/components/ListRow';
 import { ModalSheet } from '@/components/ModalSheet';
 import { Notice } from '@/components/Notice';
@@ -77,6 +78,8 @@ function Body({ s }: { s: PdfSet }) {
   const [giving, setGiving] = useState(false);
   const [renaming, setRenaming] = useState(false);
   const file = useMutation({ mutationFn: async () => openPage((await setFile(s.id)).url), onError: () => haptics.error() });
+  /** It can't be read now, and goes on by itself: nothing to press. */
+  const waiting = s.state === 'reading' ? (s.progress?.waiting ?? null) : null;
   const readable = s.state === 'check' || s.state === 'ready';
   const facts = [SUBJECT[s.subject], readable && questions(s.questions), s.left_out > 0 && `${s.left_out} left out`, s.file?.pages && `${s.file.pages} ${s.file.pages === 1 ? 'page' : 'pages'}`].filter(Boolean).join(' · ');
   const del = () =>
@@ -94,7 +97,8 @@ function Body({ s }: { s: PdfSet }) {
         </Text>
       </View>
 
-      {s.state === 'reading' && (
+      {waiting && <Waiting for={waiting} text={s.progress!.text} percent={s.progress!.percent} />}
+      {s.state === 'reading' && !waiting && (
         <View accessibilityLiveRegion="polite" style={{ borderRadius: 16, borderWidth: 1, borderColor: colors.line, backgroundColor: colors.surface, padding: 16, gap: 10 }}>
           <Text variant="headline" style={{ color: colors.ink }}>
             {s.progress?.text ?? 'Reading your PDF'}
@@ -128,7 +132,7 @@ function Body({ s }: { s: PdfSet }) {
         {s.file && <ListRow icon={FileText} label="Open the PDF" separator={readable} onPress={() => file.mutate()} value={file.isPending ? '…' : undefined} />}
         <ListRow icon={Pencil} label="Rename" separator onPress={() => setRenaming(true)} />
         {readable && <ListRow icon={s.archived ? ArchiveRestore : Archive} label={s.archived ? 'Take out of the archive' : 'Archive'} separator onPress={() => change.mutate({ id: s.id, archived: !s.archived }, { onSuccess: () => haptics.success() })} />}
-        {s.given.times === 0 && s.state !== 'reading' && <ListRow icon={Trash2} label="Delete" destructive separator onPress={del} />}
+        {s.given.times === 0 && (s.state !== 'reading' || waiting) && <ListRow icon={Trash2} label="Delete" destructive separator onPress={del} />}
       </Section>
 
       {s.given.groups.length > 0 && (
@@ -141,6 +145,26 @@ function Body({ s }: { s: PdfSet }) {
       {giving && <GiveSheet gift={{ set: s.id, title: s.title, questions: s.questions, subject: s.subject }} onClose={() => setGiving(false)} />}
       {renaming && <Rename s={s} onClose={() => setRenaming(false)} />}
     </>
+  );
+}
+
+/** A reading that is held up: calm, in the server's words, with nothing to press. */
+function Waiting({ for: why, text, percent }: { for: 'busy' | 'school'; text: string; percent: number }) {
+  const colors = useColors();
+  const school = why === 'school';
+  return (
+    <View accessibilityLiveRegion="polite" style={{ flexDirection: 'row', gap: 14, borderRadius: 16, backgroundColor: colors.infoTint, padding: 16 }}>
+      <Icon as={school ? School : Clock} size={24} color={colors.info} />
+      <View style={{ flex: 1, gap: 8 }}>
+        <Text variant="body" weight="semiBold" style={{ color: colors.ink }}>
+          {text}
+        </Text>
+        <Text variant="subhead" style={{ color: colors.ink2 }}>
+          You can close the app. A notification comes when it is ready to check.
+        </Text>
+        {!school && percent > 0 && <ProgressBar value={percent / 100} height={6} accessibilityLabel={`${Math.round(percent)}% read`} />}
+      </View>
+    </View>
   );
 }
 

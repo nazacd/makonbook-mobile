@@ -17,6 +17,7 @@ export function deadline(iso: string): string {
 
 /** A set's second line. */
 export function setLine(s: PdfSet, now: number): string {
+  if (s.progress?.waiting) return s.progress.waiting === 'school' ? 'The school has to look at it first' : 'Takes longer than usual, goes on by itself';
   if (s.state === 'reading') return s.progress ? `${s.progress.text} · ${Math.round(s.progress.percent)}%` : 'Being read';
   if (s.state === 'failed') return 'Couldn’t be read';
   const used = s.given.times === 0 ? 'not given yet' : `given ${s.given.times === 1 ? 'once' : `${s.given.times} times`}${s.given.last_at ? `, last ${dueShort(s.given.last_at, now)}` : ''}`;
