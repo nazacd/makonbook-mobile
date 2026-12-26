@@ -84,6 +84,21 @@ export function requestAs<T>(token: string | null, method: Method, path: string,
   return send<T>(method, path, body, token);
 }
 
+/**
+ * A read of something an older API may not have, or that isn't for this
+ * person: 404 and 403 answer null. As data, not as an error: a query that
+ * failed goes back to "pending" each time another screen reads it, and what is
+ * drawn by it would come and go.
+ */
+export async function requestOrNone<T>(path: string): Promise<T | null> {
+  try {
+    return await request<T>('GET', path);
+  } catch (e) {
+    if (e instanceof ApiError && (e.status === 404 || e.status === 403)) return null;
+    throw e;
+  }
+}
+
 /** A body that isn't JSON: a picture's bytes, sent as they are. */
 export type RawBody = { bytes: ArrayBuffer | Uint8Array | Blob; contentType: string };
 

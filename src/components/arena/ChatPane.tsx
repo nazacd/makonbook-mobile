@@ -1,21 +1,24 @@
 import { useQueryClient } from '@tanstack/react-query';
 import { Image } from 'expo-image';
-import { Send } from 'lucide-react-native';
+import { PenLine, Send } from 'lucide-react-native';
 import { useEffect, useRef, useState } from 'react';
 import { FlatList, Pressable, ScrollView, View } from 'react-native';
 
 import { arenaKey, chatsKey, markRead, messagesKey, olderMessages, useArenaMe, useBlock, useDeleteMessage, useMessages, useReport, useSend, type ArenaMessage } from '@/lib/api/arena';
 import { ApiError } from '@/lib/api/client';
+import { aiAnswer, rulesAccepted } from '@/lib/api/consent';
 import { describeError } from '@/lib/api/errors';
+import { useMe } from '@/lib/api/queries';
 import { useNow } from '@/lib/clock';
 import { notify } from '@/lib/confirm';
 import { usePerson } from '@/lib/practice/hooks';
 
 import { AboveKeys } from './chat/AboveKeys';
+import { BeforeWriting } from './chat/BeforeWriting';
 import { Line } from './chat/Line';
 import { MessageSheet } from './chat/MessageSheet';
 import { untilText } from './chat/words';
-import { ART, AText, Muted } from './parts';
+import { ArBtn, ART, AText, Muted } from './parts';
 import { ArField } from './sheet';
 import { useArena } from './theme';
 
@@ -99,6 +102,19 @@ export function ChatPane({ channel, note }: { channel: string; note?: string }) 
           ? describeError(send.error)
           : null;
 
+  // The rules and the question about the AI come before the first message, once.
+  const profile = useMe().data;
+  const ai = aiAnswer(profile);
+  const ask = !rulesAccepted(profile) || ai === null;
+  const [before, setBefore] = useState<'write' | 'read' | null>(null);
+  const rulesLink = (
+    <Pressable onPress={() => setBefore('read')} hitSlop={{ top: 6, bottom: 6 }} accessibilityRole="button" accessibilityLabel="Chat rules" style={({ pressed }) => ({ alignSelf: 'flex-start', minHeight: 32, justifyContent: 'center', opacity: pressed ? 0.6 : 1 })}>
+      <AText size={12} weight="semiBold" soft>
+        Chat rules
+      </AText>
+    </Pressable>
+  );
+
   const failed = (what: string) => (e: unknown) => notify({ title: what, message: describeError(e) });
   const canSend = !!text.trim() && !send.isPending;
   const noteLine = !!note && (
@@ -110,7 +126,7 @@ export function ChatPane({ channel, note }: { channel: string; note?: string }) 
   );
 
   return (
-    <AboveKeys off={!!options}>
+    <AboveKeys off={!!options || !!before}>
       {messages.isPending || messages.isError || list.length === 0 ? (
         <ScrollView style={{ flex: 1 }} keyboardShouldPersistTaps="handled" keyboardDismissMode="on-drag" contentContainerStyle={{ flexGrow: 1, padding: 12 }}>
           {noteLine}
@@ -176,7 +192,22 @@ export function ChatPane({ channel, note }: { channel: string; note?: string }) 
           </AText>
         </View>
       )}
-      {!messages.isError && !mutedUntil && (
+      {!messages.isError && !mutedUntil && ai === false && (
+        <View style={{ borderTopWidth: 1, borderTopColor: c.line, paddingHorizontal: 12, paddingVertical: 12, gap: 8 }}>
+          <AText size={13} soft style={{ lineHeight: 18 }}>
+            Messages are checked by an AI before others read them, and you chose not to send yours. So writing is off. You can read along.
+          </AText>
+          <ArBtn small label="Change my answer" onPress={() => setBefore('write')} style={{ alignSelf: 'flex-start' }} />
+          {rulesLink}
+        </View>
+      )}
+      {!messages.isError && !mutedUntil && ai !== false && ask && (
+        <View style={{ borderTopWidth: 1, borderTopColor: c.line, padding: 12 }}>
+          <ArBtn label="Write a message" icon={PenLine} onPress={() => setBefore('write')} accessibilityLabel="Write a message. First the chat rules" />
+          {rulesLink}
+        </View>
+      )}
+      {!messages.isError && !mutedUntil && ai !== false && !ask && (
         <View style={{ borderTopWidth: 1, borderTopColor: c.line, padding: 8 }}>
           <View style={{ flexDirection: 'row', alignItems: 'flex-end', gap: 8 }}>
             {/* The keyboard's return adds a line; the button sends. */}
@@ -190,9 +221,11 @@ export function ChatPane({ channel, note }: { channel: string; note?: string }) 
               {sendError}
             </AText>
           )}
+          {rulesLink}
         </View>
       )}
 
+      {before && <BeforeWriting read={before === 'read'} onClose={() => setBefore(null)} />}
       {options && (
         <MessageSheet
           m={options}

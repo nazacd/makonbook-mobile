@@ -4,6 +4,7 @@ import { usePerson } from '@/lib/practice/hooks';
 import { readStream } from '@/lib/sse';
 
 import { api, ApiError } from './client';
+import { aiAnswer } from './consent';
 import { useMe } from './queries';
 import type { ErrorCode, Schemas } from './types';
 
@@ -28,12 +29,21 @@ export function useTutorStatus(enabled = true) {
   return useQuery({ queryKey: [...tutorKey(person), 'status'], enabled, staleTime: 60_000, retry: false, queryFn: () => api.GET('/v1/me/tutor') });
 }
 
+/**
+ * Whether Mako would be here, but the person chose not to let their text go to
+ * an AI: then his places say so. Not for a set where he isn't offered.
+ */
+export function useMakoOff(): boolean {
+  const me = useMe().data;
+  return me?.kind === 'student' && me.status !== 'registered' && aiAnswer(me) === false;
+}
+
 /** Whether Mako is offered to the person using the app: a student in the school's groups, on a server that has him. */
 export function useMakoHere(): boolean {
   const me = useMe().data;
   const student = me?.kind === 'student' && me.status !== 'registered';
   const status = useTutorStatus(student);
-  return student && !!status.data?.available;
+  return student && aiAnswer(me) !== false && !!status.data?.available;
 }
 
 /** Mako opened on a question (in a set, or not). */

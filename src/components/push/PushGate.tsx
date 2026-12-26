@@ -10,6 +10,8 @@ import { hasArena, useMe } from '@/lib/api/queries';
 import { flushLogouts } from '@/lib/auth/logouts';
 import { useAuth } from '@/lib/auth/session';
 import { useParentUnread } from '@/lib/parent/hooks';
+import { openForParent } from '@/lib/parent/open';
+import { isParentPage } from '@/lib/parent/pages';
 import { useParent } from '@/lib/parent/session';
 import { canPush, notifications } from '@/lib/push/native';
 import { ensureChannels, usePushPermission } from '@/lib/push/permission';
@@ -28,7 +30,7 @@ import { hrefForLink } from '@/lib/push/route';
 //   - keeps the app icon's number at the unread count.
 
 /** Where a banner over the screen would cost someone: a timed test, a duel. There it goes to the shade quietly. */
-const BUSY = ['/practice/run', '/assessment', '/placement', '/training/drill', '/vocab/study', '/vocab/play', '/arena/duel', '/start/level', '/homework-checks/'];
+const BUSY = ['/practice/run', '/assessment', '/placement', '/training/drill', '/vocab/study', '/vocab/play', '/arena/duel', '/start/level', '/homework-checks/', '/rate-week/', '/homework/check/'];
 
 /** Read by the foreground handler, which the package calls outside React. */
 let path = '/';
@@ -73,7 +75,7 @@ export function PushGate({ ready }: { /** The navigator is drawing routes (the s
     // What arrived is in the list now: the bell shows it without waiting for the next poll.
     const received = N.addNotificationReceivedListener(() => {
       void queryClient.invalidateQueries({ queryKey: ['notifications'] });
-      void queryClient.invalidateQueries({ predicate: (q) => q.queryKey[0] === 'parent' && q.queryKey[2] === 'notifications' });
+      void queryClient.invalidateQueries({ predicate: (q) => isParentPage(q.queryKey) });
     });
     return () => received.remove();
   }, [queryClient]);
@@ -165,9 +167,11 @@ export function PushGate({ ready }: { /** The navigator is drawing routes (the s
       const child = whose.startsWith('parent:') ? Number(whose.slice(7)) : NaN;
       if (!kids.split(',').some((k) => k.startsWith(`${child}:`))) return settle();
       select(child);
-      const href = hrefForLink(tapped.data.link, 'parent', { child }) ?? { pathname: '/parent/notifications' as const, params: { child: String(child) } };
+      const href = hrefForLink(tapped.data.link, 'parent', { child }) ?? '/parent/notifications';
       settle();
-      setTimeout(() => router.push(href), 0);
+      // The page may be open already, from before what it is told about.
+      void queryClient.invalidateQueries({ predicate: (q) => isParentPage(q.queryKey) });
+      setTimeout(() => openForParent(href), 0);
       return;
     }
     // Nobody is signed in here any more.

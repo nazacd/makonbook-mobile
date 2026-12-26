@@ -1,11 +1,9 @@
 import { useMutation, useQueries, useQuery, useQueryClient } from '@tanstack/react-query';
 
 import { useParent, type SavedChild } from './session';
-import type { MyRating } from '@/lib/api/rating';
 
-import { ApiError } from '@/lib/api/client';
 
-import type { ChildAttendance, ChildHomeworkCheck, ChildView, ParentReport } from './types';
+import type { ChildView, ParentReport } from './types';
 
 // Server state of one child, as their parent sees it. Keys start with
 // ['parent', client_id], so removing a child drops all of it.
@@ -15,15 +13,6 @@ export function useChildView(kid: SavedChild | undefined) {
   return useQuery({
     queryKey: ['parent', kid?.client_id, 'child'],
     queryFn: () => call<ChildView>(kid!, 'GET', '/v1/parent/child'),
-    enabled: !!kid,
-  });
-}
-
-export function useChildAttendance(kid: SavedChild | undefined) {
-  const { call } = useParent();
-  return useQuery({
-    queryKey: ['parent', kid?.client_id, 'attendance'],
-    queryFn: () => call<ChildAttendance>(kid!, 'GET', '/v1/parent/attendance'),
     enabled: !!kid,
   });
 }
@@ -47,17 +36,6 @@ export function useSendReport(kid: SavedChild | undefined) {
   });
 }
 
-/** The child's month of teachers' ratings and their term grades (the API's spec 29 and 30): the student's own page, for their parent. */
-export function useChildRating(kid: SavedChild | undefined, month: string | null) {
-  const { call } = useParent();
-  return useQuery({
-    queryKey: ['parent', kid?.client_id, 'rating', month],
-    queryFn: () => call<MyRating>(kid!, 'GET', `/v1/parent/rating${month ? `?month=${month}` : ''}`),
-    enabled: !!kid,
-    placeholderData: (prev) => prev,
-  });
-}
-
 // --- Notifications (the API's spec 39.6) ---
 
 /** One row of a parent's list, in the language asked for. */
@@ -74,17 +52,6 @@ export type ParentNotification = {
 type ParentNotifications = { items: ParentNotification[]; unread: number };
 
 const NOTIFICATIONS_EVERY = 5 * 60_000;
-
-/** The child's homework checks of the last 60 days, newest first (the API's spec 43.3); 404 from an API without them. */
-export function useChildHomework(kid: SavedChild | undefined) {
-  const { call } = useParent();
-  return useQuery({
-    queryKey: ['parent', kid?.client_id, 'homework'],
-    queryFn: () => call<{ checks: ChildHomeworkCheck[] }>(kid!, 'GET', '/v1/parent/homework-checks'),
-    enabled: !!kid,
-    retry: (n, e) => n < 2 && e instanceof ApiError && e.transient,
-  });
-}
 
 export function useChildNotifications(kid: SavedChild | undefined) {
   const { call, lang } = useParent();

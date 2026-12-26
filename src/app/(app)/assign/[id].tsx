@@ -1,5 +1,5 @@
 import { router, useLocalSearchParams } from 'expo-router';
-import { Check, Clock, Lock, LockOpen, Pencil, Trash2, X } from 'lucide-react-native';
+import { Check, Clock, LifeBuoy, Lock, LockOpen, Pencil, Trash2, X } from 'lucide-react-native';
 import { useState, type ReactNode } from 'react';
 import { Pressable, ScrollView, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -21,6 +21,7 @@ import { fieldTopRoom, TextField } from '@/components/TextField';
 import { useColors } from '@/design/colors';
 import * as haptics from '@/design/haptics';
 import { KIND, useAssignment, useAssignmentResults, useDeleteAssignment, useStudentWork, useUpdateAssignment, type AssignmentDetail, type AssignmentQuestion, type AssignmentResults, type QuestionStats, type StudentResult } from '@/lib/api/assignments';
+import { useBookings } from '@/lib/api/bookings';
 import { ApiError } from '@/lib/api/client';
 import { describeError } from '@/lib/api/errors';
 import { agoRelative, dueLong, dueRelative } from '@/lib/assignments/format';
@@ -432,6 +433,7 @@ function EditSheet({ d, onClose }: { d: AssignmentDetail; onClose: () => void })
 function WorkSheet({ assignment, student, img, onClose }: { assignment: AssignmentDetail; student: StudentResult; img: RichImages; onClose: () => void }) {
   const colors = useColors();
   const work = useStudentWork(assignment.id, student.client_id);
+  const bookings = useBookings().on;
   const name = normalCase(`${student.first_name} ${student.last_name}`);
   const t = standingText(student, assignment.kind === 'exam');
   const a = work.data?.assessment;
@@ -440,6 +442,17 @@ function WorkSheet({ assignment, student, img, onClose }: { assignment: Assignme
   const shown = a ? own : img;
   return (
     <Sheet title={name} subtitle={`${testName(assignment.title)} · ${t.score} · ${t.detail}${student.late ? ' · late' : ''}`} onClose={onClose}>
+      {bookings && (
+        <Button
+          label="Book support"
+          icon={LifeBuoy}
+          variant="tonal"
+          onPress={() => {
+            onClose();
+            router.push({ pathname: '/support-bookings/new', params: { group: String(assignment.group_id), students: String(student.client_id) } });
+          }}
+        />
+      )}
       {work.isPending ? (
         <>
           <Skeleton height={140} radius={16} />
@@ -469,6 +482,11 @@ function WorkSheet({ assignment, student, img, onClose }: { assignment: Assignme
                 </Text>
               </View>
               <QuestionView q={full} img={shown} given={item?.given ?? null} />
+              {!!item?.note && (
+                <Text variant="footnote" style={{ color: colors.ink2 }}>
+                  The student reads: {item.note}
+                </Text>
+              )}
             </View>
           );
         })

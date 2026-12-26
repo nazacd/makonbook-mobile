@@ -34,6 +34,9 @@ export const subjectsOf = (s: Subject[]): Subject[] => (s.length === 0 ? ['math'
 /** A request that is still to come: waiting for a time, or booked into a session. */
 export const isOpen = (r: SupportRequest) => r.status === 'waiting' || r.status === 'booked';
 
+/** The teacher who booked it for the student; null: they asked themselves (or an older API, which doesn't say). */
+export const bookedBy = (r: SupportRequest) => r.booked_by ?? null;
+
 // Students -------------------------------------------------------------------
 
 const mineKey = (person: string) => ['support', person, 'mine'] as const;

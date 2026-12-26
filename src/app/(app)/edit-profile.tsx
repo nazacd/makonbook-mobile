@@ -5,6 +5,7 @@ import { ScrollView, View } from 'react-native';
 
 import { Avatar } from '@/components/Avatar';
 import { Button } from '@/components/Button';
+import { useAiGate } from '@/components/consent/AiPermission';
 import { Notice } from '@/components/Notice';
 import { Text } from '@/components/Text';
 import { TextField } from '@/components/TextField';
@@ -12,10 +13,11 @@ import { useColors } from '@/design/colors';
 import * as haptics from '@/design/haptics';
 import { useRemovePhoto, useSaveProfile, useSetPhoto } from '@/lib/api/accounts';
 import { apiUrl } from '@/lib/api/client';
+import { namesWaiting } from '@/lib/api/consent';
 import { describeError } from '@/lib/api/errors';
 import { useMe } from '@/lib/api/queries';
 import type { Profile } from '@/lib/api/types';
-import { confirm } from '@/lib/confirm';
+import { confirm, notify } from '@/lib/confirm';
 import { canPickPhoto, pickPhoto } from '@/lib/photo';
 
 // Your own name and picture (the web's Edit profile and its photo editor).
@@ -26,6 +28,8 @@ export default function EditProfileScreen() {
   const colors = useColors();
   const profile = useMe().data as Profile;
   const save = useSaveProfile();
+  const waiting = namesWaiting(profile);
+  const gate = useAiGate();
   const setPhoto = useSetPhoto();
   const removePhoto = useRemovePhoto();
   const [first, setFirst] = useState(profile.first_name);
@@ -91,24 +95,30 @@ export default function EditProfileScreen() {
       </Text>
       <TextField label="First name" value={first} onChangeText={setFirst} autoComplete="given-name" textContentType="givenName" maxLength={60} error={first.trim() === '' ? 'Your first name can’t be empty.' : null} />
       <TextField label="Surname" value={last} onChangeText={setLast} autoComplete="family-name" textContentType="familyName" maxLength={60} error={last.trim() === '' ? 'Your surname can’t be empty.' : null} />
+      {(waiting.first_name || waiting.last_name) && <Notice tone="info" message={`${[waiting.first_name ?? profile.first_name, waiting.last_name ?? profile.last_name].join(' ')} waits for our team to look at it.`} />}
       {save.isError && <Notice tone="error" message={describeError(save.error)} />}
       <Button
         label="Save"
         onPress={() =>
-          save.mutate(
-            { first_name: first.trim(), last_name: last.trim() },
-            {
-              onSuccess: () => {
-                haptics.success();
-                router.back();
+          gate.before(() =>
+            save.mutate(
+              { first_name: first.trim(), last_name: last.trim() },
+              {
+                onSuccess: (now) => {
+                  haptics.success();
+                  router.back();
+                  const w = namesWaiting(now);
+                  if (w.first_name || w.last_name) notify({ title: 'Almost there', message: 'Our team will look at your new name first. Until then the old one stays.' });
+                },
+                onError: () => haptics.error(),
               },
-              onError: () => haptics.error(),
-            },
+            ),
           )
         }
         loading={save.isPending}
         disabled={!ok || !changed}
       />
+      {gate.sheet}
     </ScrollView>
   );
 }

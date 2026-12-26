@@ -1,5 +1,5 @@
 import { BookOpenCheck, CalendarCheck, Crown, MessageSquareText, ScrollText, UserCheck, type LucideIcon } from 'lucide-react-native';
-import { Stack, useLocalSearchParams } from 'expo-router';
+import { Stack } from 'expo-router';
 import { ScrollView } from 'react-native';
 
 import { NotificationSettingsList, type SettingsWords } from '@/components/push/NotificationSettings';
@@ -37,9 +37,7 @@ function words(t: Strings): SettingsWords {
 
 export default function ChildNotificationSettingsScreen() {
   const colors = useColors();
-  const { child } = useLocalSearchParams<{ child: string }>();
-  const { t, kids } = useParent();
-  const kid = kids.find((k) => String(k.client_id) === child);
+  const { t, selected: kid } = useParent();
   const settings = useChildNotificationSettings(kid);
   const save = useSaveChildNotificationSettings(kid);
   return (

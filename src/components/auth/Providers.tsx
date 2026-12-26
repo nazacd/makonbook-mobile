@@ -1,4 +1,4 @@
-import * as Linking from 'expo-linking';
+import { router } from 'expo-router';
 import { useState } from 'react';
 import { Platform, View } from 'react-native';
 
@@ -10,6 +10,7 @@ import { appleSignIn, googleStartUrl, telegramStartUrl, useAppConfig, type Apple
 import { ApiError } from '@/lib/api/client';
 import { describeError } from '@/lib/api/errors';
 import { useAuth } from '@/lib/auth/session';
+import { openSignIn } from '@/lib/browser';
 
 const APPLE_FAILED = 'Apple sign-in didn’t work this time. Try again, or use another way.';
 
@@ -21,7 +22,7 @@ export function useProviders() {
 }
 
 // Apple, Google and Telegram, whichever the server offers. Google and Telegram
-// open in the browser and come back into the app at /auth/google and
+// open in the system's sign-in sheet (lib/browser) and end at /auth/google and
 // /auth/telegram with a ticket; Apple, on iPhones, is the system's own sheet.
 // A new person gets a free account, someone known is signed in.
 export function Providers({ onProblem }: { /** What went wrong, for the screen to show; null when a new try starts. */ onProblem: (message: string | null) => void }) {
@@ -30,16 +31,17 @@ export function Providers({ onProblem }: { /** What went wrong, for the screen t
   const { apple, google, telegram, any } = useProviders();
   const [leaving, setLeaving] = useState<'google' | 'telegram' | null>(null);
 
-  // Leaves for the service's own page in the browser. It comes back into the
-  // app by link, with a ticket (see app/auth).
+  // Opens the service's own page over the app. It ends in a ticket, which the
+  // screens in app/auth trade for a session.
   async function leaveFor(provider: 'google' | 'telegram') {
     onProblem(null);
     setLeaving(provider);
     try {
-      await Linking.openURL(provider === 'google' ? googleStartUrl(config?.web_origin) : await telegramStartUrl('signin'));
+      const back = await openSignIn(provider === 'google' ? googleStartUrl(config?.web_origin) : await telegramStartUrl('signin'));
+      if (back) router.push({ pathname: provider === 'google' ? '/auth/google' : '/auth/telegram', params: back });
     } catch (e) {
       haptics.error();
-      onProblem(e instanceof ApiError ? describeError(e) : 'Couldn’t open the browser. Try another way to sign in.');
+      onProblem(e instanceof ApiError ? describeError(e) : 'Couldn’t open the sign-in page. Try another way to sign in.');
     } finally {
       setLeaving(null);
     }

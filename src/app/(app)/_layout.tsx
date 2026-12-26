@@ -76,6 +76,9 @@ export default function SignedInLayout() {
           <Stack.Screen name="assigned/[kind]" options={{ ...headerOptions, title: 'Homework' }} />
           <Stack.Screen name="rating" options={{ ...headerOptions, title: 'Rating' }} />
           <Stack.Screen name="support/index" options={{ ...headerOptions, title: 'Support lessons' }} />
+          <Stack.Screen name="support-bookings/index" options={{ ...headerOptions, title: 'Booked support' }} />
+          <Stack.Screen name="support-bookings/new" options={{ ...headerOptions, title: 'Book support' }} />
+          <Stack.Screen name="support-bookings/[id]" options={{ ...headerOptions, title: 'Support lesson' }} />
           <Stack.Screen name="term-exams/index" options={{ ...headerOptions, title: 'Mid-term & final' }} />
           <Stack.Screen name="term-exams/[seat]" options={{ ...headerOptions, title: 'Exam' }} />
           {/* The journey is its own night, edge to edge; its stops and lessons are ordinary pages. */}
@@ -101,8 +104,16 @@ export default function SignedInLayout() {
           {/* Teachers: an assignment's results, a new one (its own full screen), a group's hub. */}
           <Stack.Screen name="assign/[id]" options={{ ...headerOptions, title: 'Assignment' }} />
           <Stack.Screen name="assign/new" options={{ presentation: 'fullScreenModal', animation: 'slide_from_bottom' }} />
+          {/* Teachers' own homework: what can be given now, a PDF on its way, the saved sets; checking a set fills the screen. */}
+          <Stack.Screen name="homework/give" options={{ ...headerOptions, title: 'Give homework' }} />
+          <Stack.Screen name="homework/import" options={{ ...headerOptions, title: 'Import a PDF' }} />
+          <Stack.Screen name="homework/sets" options={{ ...headerOptions, title: 'Saved sets' }} />
+          <Stack.Screen name="homework/set/[id]" options={{ ...headerOptions, title: 'Saved set' }} />
+          <Stack.Screen name="homework/check/[id]" options={{ presentation: 'fullScreenModal', animation: 'slide_from_bottom' }} />
           <Stack.Screen name="group/[id]" options={{ ...headerOptions, title: 'Group' }} />
           <Stack.Screen name="group-homework/[id]" options={{ ...headerOptions, title: 'Homework' }} />
+          {/* A group's weekly rating: a card a student, full screen (the cards go sideways). */}
+          <Stack.Screen name="rate-week/[group]" options={{ presentation: 'fullScreenModal', animation: 'slide_from_bottom' }} />
           {/* Support teachers: today's homework checks; one fills the screen (its cards go sideways). */}
           <Stack.Screen name="homework-checks/index" options={{ ...headerOptions, title: 'Homework checks' }} />
           <Stack.Screen name="homework-checks/[id]" options={{ presentation: 'fullScreenModal', animation: 'slide_from_bottom' }} />

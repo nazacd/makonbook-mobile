@@ -31,6 +31,7 @@ type Filter = 'all' | 'unread';
 /** Each kind's icon, the web's own where it has one; a kind from a newer server gets the bell. */
 const KIND_ICON: Record<string, LucideIcon> = {
   assignment: BookOpenCheck,
+  homework: BookOpenCheck,
   rating: Crown,
   exam: ScrollText,
   support: LifeBuoy,

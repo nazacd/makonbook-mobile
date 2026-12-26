@@ -126,6 +126,8 @@ export function AnswerInput({
   autoFocus = false,
   paper = false,
   choices,
+  help,
+  max = 200,
 }: {
   parts: InputPart[];
   form?: AnswerForm;
@@ -140,13 +142,17 @@ export function AnswerInput({
   paper?: boolean;
   /** A multiple choice exercise's options (its `choices`). */
   choices?: Choice[];
+  /** In place of the kind's own help line (a homework of a teacher's own). */
+  help?: string;
+  /** The most characters. */
+  max?: number;
 }) {
   const set = (i: number, v: string) => onChange(parts.map((_, k) => (k === i ? v : (value[k] ?? ''))));
   return (
     <View style={{ gap: 14 }}>
       {parts.map((p, i) =>
         p.kind === 'self' ? null : (
-          <Field key={i} part={p} choices={choices} first={i === 0} form={form} value={value[i] ?? ''} onChange={(v) => set(i, v)} onEnter={onEnter} disabled={disabled} name={parts.length > 1 ? `${name}, ${p.label ?? `part ${i + 1}`}` : name} showLabel={parts.length > 1} autoFocus={autoFocus && i === 0} paper={paper} />
+          <Field key={i} own={help} max={max} part={p} choices={choices} first={i === 0} form={form} value={value[i] ?? ''} onChange={(v) => set(i, v)} onEnter={onEnter} disabled={disabled} name={parts.length > 1 ? `${name}, ${p.label ?? `part ${i + 1}`}` : name} showLabel={parts.length > 1} autoFocus={autoFocus && i === 0} paper={paper} />
         ),
       )}
     </View>
@@ -155,14 +161,14 @@ export function AnswerInput({
 
 type Choice = NonNullable<FoundationItem['choices']>[number];
 
-function Field({ part, choices, first, form, value, onChange, onEnter, disabled, name, showLabel, autoFocus, paper }: { part: InputPart; choices?: Choice[]; first: boolean; form?: AnswerForm; value: string; onChange: (v: string) => void; onEnter?: () => void; disabled: boolean; name: string; showLabel: boolean; autoFocus: boolean; paper: boolean }) {
+function Field({ own, max, part, choices, first, form, value, onChange, onEnter, disabled, name, showLabel, autoFocus, paper }: { own?: string; max: number; part: InputPart; choices?: Choice[]; first: boolean; form?: AnswerForm; value: string; onChange: (v: string) => void; onEnter?: () => void; disabled: boolean; name: string; showLabel: boolean; autoFocus: boolean; paper: boolean }) {
   const colors = useColors();
   const ref = useRef<TextInput>(null);
   const [focused, setFocused] = useState(false);
   // Where the caret is (kept from the field), and where a key just put it (given back to the field once).
   const [sel, setSel] = useState({ start: value.length, end: value.length });
   const [forced, setForced] = useState<{ start: number; end: number } | null>(null);
-  const help = helpOf(part.kind, form, first);
+  const help = own ?? helpOf(part.kind, form, first);
   const label = showLabel ? (part.label ?? 'Answer') : null;
   const scale = paper ? { allowFontScaling: false } : {};
 
@@ -254,7 +260,7 @@ function Field({ part, choices, first, form, value, onChange, onEnter, disabled,
     const end = Math.min(sel.end, value.length);
     const picked = value.slice(start, end);
     const text = k.wrap ? `${k.wrap[0]}${picked}${k.wrap[1]}` : k.text;
-    const next = (value.slice(0, start) + text + value.slice(end)).slice(0, 200);
+    const next = (value.slice(0, start) + text + value.slice(end)).slice(0, max);
     // The caret goes right after the key's text (or inside its brackets).
     const caret = Math.min(next.length, start + (k.wrap ? k.wrap[0].length + picked.length : text.length));
     onChange(next);
@@ -274,7 +280,7 @@ function Field({ part, choices, first, form, value, onChange, onEnter, disabled,
         ref={ref}
         value={value}
         onChangeText={(t) => {
-          const next = t.slice(0, 200);
+          const next = t.slice(0, max);
           // Where the caret is after typing (the end of what changed), in case no selection event follows (the web).
           let pre = 0;
           while (pre < next.length && pre < value.length && next[pre] === value[pre]) pre++;
@@ -296,7 +302,7 @@ function Field({ part, choices, first, form, value, onChange, onEnter, disabled,
         returnKeyType="go"
         autoFocus={autoFocus}
         editable={!disabled}
-        maxLength={200}
+        maxLength={max}
         autoCorrect={false}
         autoCapitalize="none"
         autoComplete="off"

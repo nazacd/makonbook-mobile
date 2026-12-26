@@ -54,12 +54,12 @@ const S = {
 export const SECTIONS: Record<keyof typeof S, Section> = S;
 
 /** The sections someone can open, in groups, for the sections sheet. */
-export function sectionsFor(me: Profile, { homeworkChecks = false }: { /** The API has them (an older one answers 404). */ homeworkChecks?: boolean } = {}): SectionGroup[] {
+export function sectionsFor(me: Profile, { homeworkChecks = false, bookings = false }: { /** The API has them (an older one answers 404). */ homeworkChecks?: boolean; /** They can book support lessons for their students. */ bookings?: boolean } = {}): SectionGroup[] {
   const arena = hasArena(me) ? [S.arena] : [];
   if (me.kind === 'teacher')
     return [
-      // Homework checks and support lessons only for the teachers the office made support teachers.
-      { title: 'Teach', sections: [S.today, ...(supportOnly(me) ? [] : [S.assign, S.groups, S.rating]), ...(me.support ? [...(homeworkChecks ? [S.homeworkChecks] : []), S.support] : [])] },
+      // Homework checks only for the teachers the office made support teachers; support lessons for them and for whoever can book one.
+      { title: 'Teach', sections: [S.today, ...(supportOnly(me) ? [] : [S.assign, S.groups, S.rating]), ...(me.support ? [...(homeworkChecks ? [S.homeworkChecks] : []), S.support] : bookings ? [S.support] : [])] },
       { title: 'More', sections: [...arena, S.competitions, S.library, S.universities] },
     ];
   // In a group: work from teachers, classes and a code to scan.

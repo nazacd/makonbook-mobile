@@ -10,6 +10,7 @@ import { SheetScroll } from '@/components/SheetScroll';
 import { Tappable } from '@/components/Tappable';
 import { Text } from '@/components/Text';
 import { useColors } from '@/design/colors';
+import { useBookings } from '@/lib/api/bookings';
 import { useHomeworkDay } from '@/lib/api/homework';
 import { useMe } from '@/lib/api/queries';
 
@@ -21,6 +22,7 @@ export default function SectionsSheet() {
   const insets = useSafeAreaInsets();
   const me = useMe().data;
   const homeworkChecks = useHomeworkDay(!!me?.support).isSuccess;
+  const bookings = useBookings().on;
   if (!me) return null;
 
   // The sheet closes first; a tab is switched to, a page is pushed over the tabs.
@@ -34,7 +36,7 @@ export default function SectionsSheet() {
     <View style={{ flex: 1 }}>
       <SheetHeader title="Everything" onClose={() => router.back()} />
       <SheetScroll contentContainerStyle={{ paddingHorizontal: 12, paddingBottom: insets.bottom + 24, gap: 8 }}>
-        {sectionsFor(me, { homeworkChecks }).map((group) => (
+        {sectionsFor(me, { homeworkChecks, bookings }).map((group) => (
           <View key={group.title} style={{ gap: 4 }}>
             <Text variant="micro" accessibilityRole="header" style={{ color: colors.ink3, paddingHorizontal: 8, paddingTop: 8 }}>
               {group.title}

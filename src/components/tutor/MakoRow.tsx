@@ -2,12 +2,14 @@ import { Shuffle } from 'lucide-react-native';
 import { useState } from 'react';
 import { Pressable, View } from 'react-native';
 
+import { useAiGate } from '@/components/consent/AiPermission';
 import { Icon } from '@/components/Icon';
 import { Mako } from '@/components/mascot/Mako';
 import { Text } from '@/components/Text';
 import { useColors } from '@/design/colors';
-import { useMakoHere } from '@/lib/api/tutor';
+import { useMakoHere, useMakoOff } from '@/lib/api/tutor';
 
+import { MakoOff } from './MakoOff';
 import { MakoPanel, type TutorTarget } from './MakoPanel';
 import { RemixInline, RemixPicker, useRemix } from './Remix';
 
@@ -22,13 +24,16 @@ export function MakoRow({ target, remix = true }: { target: TutorTarget; /** Fal
   const [asking, setAsking] = useState(false);
   const [picking, setPicking] = useState(false);
   const ctl = useRemix(target.questionId, target.assessmentId);
+  const off = useMakoOff();
+  const gate = useAiGate();
+  if (off) return <MakoOff />;
   if (!here) return null;
   const r = ctl.remix;
   return (
     <View style={{ gap: 10 }}>
       {ctl.state.status === 'idle' && !picking && (
         <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
-          <Pressable onPress={() => setAsking(true)} accessibilityRole="button" accessibilityLabel="Ask Mako about this question" style={({ pressed }) => ({ height: 40, flexDirection: 'row', alignItems: 'center', gap: 8, paddingLeft: 6, paddingRight: 14, borderRadius: 20, backgroundColor: colors.primary, opacity: pressed ? 0.85 : 1 })}>
+          <Pressable onPress={() => gate.before(() => setAsking(true), true)} accessibilityRole="button" accessibilityLabel="Ask Mako about this question" style={({ pressed }) => ({ height: 40, flexDirection: 'row', alignItems: 'center', gap: 8, paddingLeft: 6, paddingRight: 14, borderRadius: 20, backgroundColor: colors.primary, opacity: pressed ? 0.85 : 1 })}>
             <View style={{ width: 28, height: 28, borderRadius: 14, overflow: 'hidden', alignItems: 'center', backgroundColor: colors.accentTint }}>
               <Mako size={30} emotion="happy" still label="" />
             </View>
@@ -37,7 +42,7 @@ export function MakoRow({ target, remix = true }: { target: TutorTarget; /** Fal
             </Text>
           </Pressable>
           {remix && (
-            <Pressable onPress={() => setPicking(true)} accessibilityRole="button" accessibilityLabel="Remix this question" style={({ pressed }) => ({ height: 40, flexDirection: 'row', alignItems: 'center', gap: 6, paddingHorizontal: 14, borderRadius: 20, backgroundColor: colors.accentTint, opacity: pressed ? 0.85 : 1 })}>
+            <Pressable onPress={() => gate.before(() => setPicking(true), true)} accessibilityRole="button" accessibilityLabel="Remix this question" style={({ pressed }) => ({ height: 40, flexDirection: 'row', alignItems: 'center', gap: 6, paddingHorizontal: 14, borderRadius: 20, backgroundColor: colors.accentTint, opacity: pressed ? 0.85 : 1 })}>
               <Icon as={Shuffle} size={14} color={colors.accent} />
               <Text variant="footnote" weight="bold" style={{ color: colors.accent }}>
                 Remix it
@@ -55,6 +60,7 @@ export function MakoRow({ target, remix = true }: { target: TutorTarget; /** Fal
           }}
         />
       )}
+      {gate.sheet}
       <RemixInline ctl={ctl} onAsk={() => setAsking(true)} />
       {asking && (
         <MakoPanel

@@ -14,8 +14,14 @@ import { usePlanner } from '@/lib/api/support';
 import { useNow } from '@/lib/clock';
 import { schoolClock, schoolDate } from '@/lib/schedule';
 
-/** Today's support lessons and who is waiting for one, on the Today of a support teacher without groups; opens the planner. */
-export function SupportToday() {
+import { bookingsOf, problemOf } from './Booked';
+
+/**
+ * Today's support lessons and who is waiting for one, on the Today of a support
+ * teacher; opens the planner. `quiet` (one with groups, whose day is their
+ * lessons): only what a teacher booked for today, or what needs a new time.
+ */
+export function SupportToday({ quiet = false }: { quiet?: boolean }) {
   const colors = useColors();
   const now = useNow();
   const q = usePlanner();
@@ -24,7 +30,9 @@ export function SupportToday() {
   const sessions = (p?.sessions ?? []).filter((s) => schoolDate(Date.parse(s.starts_at)) === today);
   const next = p?.sessions.find((s) => schoolDate(Date.parse(s.starts_at)) > today);
   const waiting = p?.waiting.reduce((n, w) => n + w.requests.length, 0) ?? 0;
-  const rows = sessions.map((s) => ({ id: s.id, time: schoolClock(Date.parse(s.starts_at)), topic: s.topic.name, about: [s.room && roomText(s.room), `${s.taken} of ${s.capacity} places taken`].filter(Boolean).join(' · ') }));
+  const rows = sessions.map((s) => ({ id: s.id, time: schoolClock(Date.parse(s.starts_at)), topic: s.topic.name, about: [s.room && roomText(s.room), `${s.taken} of ${s.capacity} places taken`].filter(Boolean).join(' · '), booked: (bookingsOf(s) ?? []).map((b) => `Booked by ${b.teacher.name}${b.note ? `: ${b.note}` : ''}`) }));
+  const look = (p?.sessions ?? []).filter(problemOf).length;
+  if (quiet && look === 0 && !rows.some((r) => r.booked.length > 0)) return null;
   const nothing = next ? `Nothing today. Next: ${next.topic.name}, ${untilText(next.starts_at, now).replace(/^(Tomorrow|In)/, (w) => w.toLowerCase())}.` : 'Nothing planned.';
   const asking = waiting > 0 ? `${waiting} ${waiting === 1 ? 'student' : 'students'} waiting for a time` : null;
   return (
@@ -40,7 +48,7 @@ export function SupportToday() {
       ) : !p ? (
         <ErrorState title="Couldn’t load your support lessons" message={describeError(q.error)} onRetry={() => void q.refetch()} retrying={q.isFetching} />
       ) : (
-        <Card padding={14} onPress={() => router.push('/support')} accessibilityLabel={`${rows.length > 0 ? rows.map((r) => `${r.time}, ${r.topic}, ${r.about}`).join('. ') : nothing}${asking ? ` ${asking}.` : ''} Opens support lessons`}>
+        <Card padding={14} onPress={() => router.push('/support')} accessibilityLabel={`${rows.length > 0 ? rows.map((r) => [r.time, r.topic, r.about, ...r.booked].join(', ')).join('. ') : nothing}${asking ? ` ${asking}.` : ''} Opens support lessons`}>
           <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
             <View style={{ flex: 1, gap: 10 }}>
               {rows.map((r) => (
@@ -55,6 +63,11 @@ export function SupportToday() {
                     <Text variant="subhead" style={{ color: colors.ink2 }}>
                       {r.about}
                     </Text>
+                    {r.booked.map((text) => (
+                      <Text key={text} variant="subhead" numberOfLines={3} style={{ color: colors.accent }}>
+                        {text}
+                      </Text>
+                    ))}
                   </View>
                 </View>
               ))}
@@ -62,6 +75,11 @@ export function SupportToday() {
                 <Text variant="subhead" style={{ color: colors.ink2 }}>
                   {nothing}
                 </Text>
+              )}
+              {look > 0 && (
+                <View style={{ alignItems: 'flex-start' }}>
+                  <Chip label={look === 1 ? '1 lesson needs a new time' : `${look} lessons need a new time`} tone="watch" />
+                </View>
               )}
               {asking && (
                 <View style={{ alignItems: 'flex-start' }}>

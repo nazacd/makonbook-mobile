@@ -39,7 +39,7 @@ export function AppleSignIn({ onCredential, onFailed, disabled = false }: AppleS
         onFailed();
         return;
       }
-      await onCredential({ identityToken: credential.identityToken, firstName: credential.fullName?.givenName, lastName: credential.fullName?.familyName });
+      await onCredential({ identityToken: credential.identityToken, authorizationCode: credential.authorizationCode, firstName: credential.fullName?.givenName, lastName: credential.fullName?.familyName });
     } catch (e) {
       // Closing Apple's sheet is not an error.
       if ((e as { code?: string } | null)?.code !== 'ERR_REQUEST_CANCELED') onFailed();

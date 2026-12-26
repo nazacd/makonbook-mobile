@@ -3,12 +3,15 @@ import { useState } from 'react';
 import { ScrollView } from 'react-native';
 
 import { Button } from '@/components/Button';
+import { useAiGate } from '@/components/consent/AiPermission';
 import { Notice } from '@/components/Notice';
 import { TextField } from '@/components/TextField';
 import * as haptics from '@/design/haptics';
 import { ApiError } from '@/lib/api/client';
+import { namesWaiting } from '@/lib/api/consent';
 import { describeError } from '@/lib/api/errors';
 import { useMe, useSetUsername } from '@/lib/api/queries';
+import { notify } from '@/lib/confirm';
 
 // Same rules as the API (normalizeUsername in makonbook-api): starts with a
 // letter so it can't be mistaken for a phone number, and doesn't end in a dot.
@@ -26,7 +29,9 @@ function problemWith(value: string): string | null {
 
 export default function UsernameScreen() {
   const currentUsername = useMe().data?.username ?? '';
+  const waitingFor = namesWaiting(useMe().data).username;
   const save = useSetUsername();
+  const gate = useAiGate();
   const [value, setValue] = useState(currentUsername);
   const [serverError, setServerError] = useState<string | null>(null);
   const [problem, setProblem] = useState<string | null>(null);
@@ -39,10 +44,15 @@ export default function UsernameScreen() {
     if (!canSave) return;
     setServerError(null);
     setProblem(null);
+    gate.before(() => write());
+  }
+
+  function write() {
     save.mutate(normalized, {
-      onSuccess: () => {
+      onSuccess: ({ waiting }) => {
         haptics.success();
         router.back();
+        if (waiting) notify({ title: 'Almost there', message: 'Our team will look at your new username first. Until then the old one stays.' });
       },
       onError: (e) => {
         haptics.error();
@@ -88,9 +98,11 @@ export default function UsernameScreen() {
         autoFocus
       />
 
+      {waitingFor && <Notice tone="info" message={`@${waitingFor} waits for our team to look at it.`} />}
       {problem && <Notice tone="error" message={problem} />}
 
       <Button label="Save" onPress={submit} loading={save.isPending} disabled={!canSave && !save.isPending} />
+      {gate.sheet}
     </ScrollView>
   );
 }

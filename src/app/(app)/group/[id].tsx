@@ -1,7 +1,7 @@
 import { router, useLocalSearchParams } from 'expo-router';
-import { BookOpenText, ChevronRight, FileText, NotebookPen, Plus } from 'lucide-react-native';
+import { BookOpenText, ChevronRight, FileText, LifeBuoy, NotebookPen, Plus } from 'lucide-react-native';
 import { useState } from 'react';
-import { ScrollView, View } from 'react-native';
+import { Pressable, ScrollView, View } from 'react-native';
 
 import { TeacherAssignmentRow } from '@/components/assignments/teacher';
 import { hasHomework } from '@/components/homework/GroupHomework';
@@ -20,11 +20,13 @@ import { questionPlace } from '@/components/training/AskLater';
 import { Text } from '@/components/Text';
 import { useColors } from '@/design/colors';
 import { useGroupRoadmap, useTeacherAssignments } from '@/lib/api/assignments';
+import { useBookings } from '@/lib/api/bookings';
 import { describeError } from '@/lib/api/errors';
 import { OLD_FOUNDATION_ID, useFoundationGroup, useFoundationMap, useGroupFlow, type GroupFoundation } from '@/lib/api/foundation';
 import { useGroupChecks } from '@/lib/api/homework';
 import { parkReasonLabel, useGroupParked } from '@/lib/api/learning';
 import { useMe } from '@/lib/api/queries';
+import { useHomework } from '@/lib/api/sets';
 import { useNow } from '@/lib/clock';
 import { dayLetters, normalCase } from '@/lib/groups';
 import { formatDate, schoolDate } from '@/lib/schedule';
@@ -56,6 +58,7 @@ export default function GroupScreen() {
   const roadmap = useGroupRoadmap(Number(id));
   // Checks by a support teacher, or homework done in the app: neither with an API from before them.
   const checks = useGroupChecks(Number(id), !!group);
+  const own = useHomework();
   const homework = (checks.data?.checks.length ?? 0) > 0 || (replaced && hasHomework(foundation.data));
   const oldOnly = replaced && !!roadmap.data && roadmap.data.courses.every((c) => c.id === OLD_FOUNDATION_ID);
   if (!group) {
@@ -78,7 +81,9 @@ export default function GroupScreen() {
         </Text>
       </View>
       {flow && <GroupFlowCard groupId={group.id} />}
-      <Button label="New assignment" icon={Plus} variant={flow ? 'secondary' : 'primary'} onPress={() => router.push({ pathname: '/assign/new', params: { group: id } })} />
+      {/* Homework first, where it can be given: the saved sets, a PDF, and the ways there were. */}
+      {own.on && <Button label="Give homework" icon={NotebookPen} variant={flow ? 'secondary' : 'primary'} onPress={() => router.push({ pathname: '/homework/give', params: { group: id } })} />}
+      <Button label="New assignment" icon={Plus} variant={flow || own.on ? 'secondary' : 'primary'} onPress={() => router.push({ pathname: '/assign/new', params: { group: id } })} />
       <View style={{ flexDirection: 'row', gap: 10 }}>
         <Way icon={FileText} label="Mock tests" onPress={() => router.push({ pathname: '/practice/group/[id]', params: { id, name: title } })} />
         <Way icon={BookOpenText} label="Vocabulary" onPress={() => router.push({ pathname: '/vocab/group/[id]', params: { id, name: title } })} />
@@ -135,6 +140,8 @@ function Way({ icon, label, fill = true, onPress }: { icon: typeof FileText; lab
 function Students({ groupId, foundation }: { groupId: number; foundation: GroupFoundation | null }) {
   const colors = useColors();
   const roadmap = useGroupRoadmap(groupId);
+  // A support lesson for one of them, a press from their name.
+  const bookings = useBookings().on;
   if (roadmap.isPending) return <Skeleton height={240} radius={16} />;
   if (roadmap.isError) return <Notice tone="error" message={describeError(roadmap.error)} />;
   const students = roadmap.data.students;
@@ -145,7 +152,7 @@ function Students({ groupId, foundation }: { groupId: number; foundation: GroupF
       {students.map((s, i) => {
         const p = foundation ? course.get(s.client_id) : Object.values(s.courses)[0];
         return (
-          <View key={s.client_id} accessible accessibilityLabel={`${normalCase(`${s.first_name} ${s.last_name}`)}${p ? `: ${p.lessons_done} of ${p.lessons_total} lessons` : ''}`} style={{ flexDirection: 'row', alignItems: 'center', gap: 12, paddingVertical: 10, borderTopWidth: i ? 1 : 0, borderTopColor: colors.line }}>
+          <View key={s.client_id} accessible={!bookings} accessibilityLabel={`${normalCase(`${s.first_name} ${s.last_name}`)}${p ? `: ${p.lessons_done} of ${p.lessons_total} lessons` : ''}`} style={{ flexDirection: 'row', alignItems: 'center', gap: 12, paddingVertical: 10, borderTopWidth: i ? 1 : 0, borderTopColor: colors.line }}>
             <Avatar kind="student" firstName={s.first_name} lastName={s.last_name} id={s.client_id} size={36} />
             <View style={{ flex: 1, gap: 4 }}>
               <Text variant="subhead" weight="bold" numberOfLines={1} style={{ color: colors.ink }}>
@@ -166,6 +173,15 @@ function Students({ groupId, foundation }: { groupId: number; foundation: GroupF
                 </Text>
               )}
             </View>
+            {bookings && (
+              <Pressable
+                onPress={() => router.push({ pathname: '/support-bookings/new', params: { group: String(groupId), students: String(s.client_id) } })}
+                accessibilityRole="button"
+                accessibilityLabel={`Book support for ${normalCase(`${s.first_name} ${s.last_name}`)}`}
+                style={({ pressed }) => ({ width: 44, height: 44, borderRadius: 12, alignItems: 'center', justifyContent: 'center', backgroundColor: pressed ? colors.line : colors.surface2 })}>
+                <Icon as={LifeBuoy} size={19} color={colors.accent} />
+              </Pressable>
+            )}
           </View>
         );
       })}

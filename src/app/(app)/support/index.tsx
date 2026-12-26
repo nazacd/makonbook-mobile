@@ -3,6 +3,7 @@ import { CalendarPlus, Check, Clock, DoorOpen, Hourglass, Languages, LifeBuoy, M
 import { useState } from 'react';
 import { Linking, Pressable, RefreshControl, ScrollView, View } from 'react-native';
 
+import { BookingList } from '@/components/bookings/BookingList';
 import { Button } from '@/components/Button';
 import { Card } from '@/components/Card';
 import { Chip } from '@/components/Chip';
@@ -16,8 +17,9 @@ import { Text } from '@/components/Text';
 import { useColors } from '@/design/colors';
 import { ApiError } from '@/lib/api/client';
 import { describeError } from '@/lib/api/errors';
+import { useBookings } from '@/lib/api/bookings';
 import { useMe } from '@/lib/api/queries';
-import { isOpen, SUBJECT_LABEL, subjectsOf, useCancelSupportRequest, useRateSupport, useSupport, type SupportRequest, type SupportTeacherCard, type SupportTopic, type SupportView } from '@/lib/api/support';
+import { bookedBy, isOpen, SUBJECT_LABEL, subjectsOf, useCancelSupportRequest, useRateSupport, useSupport, type SupportRequest, type SupportTeacherCard, type SupportTopic, type SupportView } from '@/lib/api/support';
 import { useNow } from '@/lib/clock';
 import { relativeDay } from '@/lib/schedule';
 
@@ -28,10 +30,14 @@ import { relativeDay } from '@/lib/schedule';
 // place, and a way to give the place up), the ones before (to rate), and the
 // branch's support teachers. For students in the school's groups. Teachers
 // get their planner at the same address (components/support/teacher): the
-// ones the office made support teachers; the others are told so there.
+// ones the office made support teachers; the others see what they booked for
+// their students (components/bookings).
 export default function SupportScreen() {
   const me = useMe().data;
-  return me?.kind === 'teacher' ? <SupportPlanner /> : <StudentSupport />;
+  // A teacher who isn't a support teacher books one for their students, where the API can (else they are told whose page it is).
+  const { off } = useBookings();
+  if (me?.kind !== 'teacher') return <StudentSupport />;
+  return me.support || off ? <SupportPlanner /> : <BookingList />;
 }
 
 function StudentSupport() {
@@ -105,9 +111,11 @@ function Requests({ v }: { v: SupportView }) {
   const now = useNow();
   const open = v.requests.filter(isOpen).sort((a, b) => (a.session?.starts_at ?? '9').localeCompare(b.session?.starts_at ?? '9') || a.created_at.localeCompare(b.created_at));
   const past = v.requests.filter((r) => !isOpen(r));
+  // What a teacher booked for them takes none of their own requests.
+  const asked = open.filter((r) => !bookedBy(r)).length;
   return (
     <>
-      <Heading right={`${open.length} of ${v.open_limit} requests open`}>Your lessons</Heading>
+      <Heading right={`${asked} of ${v.open_limit} requests open`}>Your lessons</Heading>
       {open.length === 0 ? (
         <Card>
           <View style={{ flexDirection: 'row', alignItems: 'center', gap: 14 }}>
@@ -145,6 +153,7 @@ function OpenRequest({ r, now }: { r: SupportRequest; now: number }) {
   const [reason, setReason] = useState('');
   const s = r.session;
   const first = r.teacher.name.split(' ')[0];
+  const by = bookedBy(r);
   const on = !!s && now >= Date.parse(s.starts_at);
   return (
     <Card>
@@ -163,6 +172,11 @@ function OpenRequest({ r, now }: { r: SupportRequest; now: number }) {
           <Text variant="footnote" style={{ color: colors.ink2 }}>
             {SUBJECT_LABEL[r.topic.subject]} with {r.teacher.name}
           </Text>
+          {by && (
+            <Text variant="footnote" weight="bold" style={{ color: colors.accent }}>
+              Booked by {by.name}
+            </Text>
+          )}
           <View style={{ alignSelf: 'flex-start', marginTop: 6 }}>{s ? on ? <Chip label="On now" tone="primary" /> : <Chip label={untilText(s.starts_at, now)} tone="info" /> : <Chip label="Waiting for a time" tone="watch" />}</View>
         </View>
       </View>
@@ -215,11 +229,11 @@ function OpenRequest({ r, now }: { r: SupportRequest; now: number }) {
       {cancelling ? (
         <View style={{ gap: 10, marginTop: 14, padding: 12, borderRadius: 12, backgroundColor: colors.surface2 }}>
           <Text variant="subhead" weight="bold" style={{ color: colors.ink }}>
-            {s ? 'Cancel your place?' : 'Take back the request?'}
+            {by ? 'Can’t come?' : s ? 'Cancel your place?' : 'Take back the request?'}
           </Text>
           {!!s && (
             <Text variant="footnote" style={{ color: colors.ink2 }}>
-              {first} is told, and your seat goes to someone else.
+              {by ? `${first} and ${by.name.split(' ')[0]} are told. You can ask for another time.` : `${first} is told, and your seat goes to someone else.`}
             </Text>
           )}
           <NoteInput label={`Why (optional, ${first} reads it)`} placeholder={`Why (optional, ${first} reads it)`} value={reason} onChangeText={setReason} maxLength={300} />
@@ -230,7 +244,7 @@ function OpenRequest({ r, now }: { r: SupportRequest; now: number }) {
           )}
           <View style={{ flexDirection: 'row', gap: 10 }}>
             <Button label="Keep it" variant="secondary" onPress={() => setCancelling(false)} style={{ flex: 1 }} />
-            <Button label={s ? 'Cancel my place' : 'Take it back'} variant="destructive" loading={cancel.isPending} onPress={() => cancel.mutate({ id: r.id, reason: reason.trim() })} style={{ flex: 1 }} />
+            <Button label={by ? 'I can’t come' : s ? 'Cancel my place' : 'Take it back'} variant="destructive" loading={cancel.isPending} onPress={() => cancel.mutate({ id: r.id, reason: reason.trim() })} style={{ flex: 1 }} />
           </View>
         </View>
       ) : (
@@ -238,7 +252,7 @@ function OpenRequest({ r, now }: { r: SupportRequest; now: number }) {
           {r.can_cancel ? (
             <Pressable onPress={() => setCancelling(true)} hitSlop={8} accessibilityRole="button" style={{ minHeight: 36, justifyContent: 'center', alignSelf: 'flex-start' }}>
               <Text variant="footnote" weight="bold" style={{ color: colors.bad }}>
-                {s ? 'Cancel my place' : 'Take back the request'}
+                {by ? 'I can’t come' : s ? 'Cancel my place' : 'Take back the request'}
               </Text>
             </Pressable>
           ) : (
@@ -275,7 +289,9 @@ function PastRequest({ r, now }: { r: SupportRequest; now: number }) {
   const p = PAST_LABEL[r.status] ?? PAST_LABEL.cancelled!;
   const first = r.teacher.name.split(' ')[0];
   const when = r.session ? sittingWhen(r.session.starts_at, r.session.ends_at) : `Asked ${relativeDay(Date.parse(r.created_at), now)}`;
-  const who = r.cancelled_by === 'student' ? 'by you' : r.cancelled_by === 'teacher' ? `by ${first}` : r.cancelled_by === 'admin' ? 'by the office' : '';
+  const extra = r.cancelled_by_who;
+  const by = bookedBy(r);
+  const who = extra === 'teacher' && by ? `by ${by.name.split(' ')[0]}` : r.cancelled_by === 'student' ? 'by you' : r.cancelled_by === 'teacher' ? `by ${first}` : r.cancelled_by === 'admin' ? 'by the office' : '';
   return (
     <View style={{ paddingHorizontal: 14, paddingVertical: 12, gap: 6 }}>
       <View style={{ flexDirection: 'row', alignItems: 'flex-start', gap: 10 }}>
@@ -285,6 +301,7 @@ function PastRequest({ r, now }: { r: SupportRequest; now: number }) {
           </Text>
           <Text variant="footnote" style={{ color: colors.ink2 }}>
             {r.teacher.name}, {when}
+            {by ? `. Booked by ${by.name}` : ''}
           </Text>
         </View>
         <Chip label={p.label} tone={p.tone} />
@@ -332,7 +349,7 @@ function Teachers({ v }: { v: SupportView }) {
   return (
     <>
       <Heading>Support teachers</Heading>
-      {v.teachers.length === 0 ? <EmptyState icon={LifeBuoy} title="No support teachers yet" message="Your branch hasn’t named its support teachers yet. Ask at the office." /> : v.teachers.map((t) => <TeacherCard key={t.id} t={t} topics={v.topics} />)}
+      {v.teachers.length === 0 ? <EmptyState icon={LifeBuoy} title="No support teachers yet" message="Your branch hasn’t named its support teachers yet. Ask at the office." /> : [...v.teachers].sort((a, b) => Number(!!b.yours) - Number(!!a.yours)).map((t) => <TeacherCard key={t.id} t={t} topics={v.topics} />)}
     </>
   );
 }
@@ -340,6 +357,7 @@ function Teachers({ v }: { v: SupportView }) {
 function TeacherCard({ t, topics }: { t: SupportTeacherCard; topics: SupportTopic[] }) {
   const colors = useColors();
   const [more, setMore] = useState(false);
+  const { yours, yours_with: withWhom = [] } = t;
   const topicName = new Map(topics.map((x) => [x.id, x.name]));
   return (
     <Card>
@@ -349,6 +367,11 @@ function TeacherCard({ t, topics }: { t: SupportTeacherCard; topics: SupportTopi
           <Text variant="headline" accessibilityRole="header" style={{ color: colors.ink }}>
             {t.name}
           </Text>
+          {yours && (
+            <Text variant="footnote" weight="bold" style={{ color: colors.accent }}>
+              {withWhom.length > 0 ? `Works with ${withWhom.map((p) => p.name).join(' and ')}` : 'Works with your teacher'}
+            </Text>
+          )}
           {!!t.headline && (
             <Text variant="footnote" style={{ color: colors.ink2 }}>
               {t.headline}

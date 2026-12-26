@@ -5,6 +5,7 @@ import { ScrollView, View, type TextInput } from 'react-native';
 import { Providers, useProviders } from '@/components/auth/Providers';
 import { Button } from '@/components/Button';
 import { Notice } from '@/components/Notice';
+import { PrivacyLink } from '@/components/PrivacyLink';
 import { Text } from '@/components/Text';
 import { TextField } from '@/components/TextField';
 import { useColors } from '@/design/colors';
@@ -138,6 +139,8 @@ export default function SignInScreen() {
         {parent.kids.length === 0 && (
           <Button label="Ota-onalar uchun" variant="plain" onPress={() => router.replace('/parent-code')} accessibilityHint="Farzandingizning 5 xonali kodi bilan kirish" />
         )}
+        {/* Google, Telegram and Apple make a new account here too. */}
+        <PrivacyLink />
       </View>
     </ScrollView>
   );

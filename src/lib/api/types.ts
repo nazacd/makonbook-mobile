@@ -29,6 +29,8 @@ export type ServerErrorCode =
   | 'already_answered' | 'blocked' | 'cup_full' | 'cup_started' | 'in_match' | 'invalid_arena' | 'muted' | 'no_cup' | 'no_questions' | 'no_room'
   | 'not_accepting' | 'not_cup_creator' | 'not_friends' | 'not_judged' | 'not_your_match' | 'question_closed' | 'slow_down' | 'too_many_cups' | 'wrong_password'
   | 'name_not_allowed' | 'phone_required'
+  // A teacher's booking of a support lesson: named in the calls' own answers, not in the contract's list.
+  | 'support_slot_taken' | 'support_students_busy' | 'support_full' | 'no_support_teacher'
   // The courses' lesson flow (spec 42.3): refused teacher actions, the retired one-tap position, another course's group.
   | 'place_not_ready' | 'place_not_learning' | 'extra_stop_not_here' | 'nothing_to_undo' | 'flow_changed' | 'position_retired' | 'not_course_group';
 

@@ -1,8 +1,10 @@
 import { useState, type ReactNode } from 'react';
 import { Pressable, ScrollView, View } from 'react-native';
 
+import { useAiGate } from '@/components/consent/AiPermission';
 import { useArenaMe, useMakeCup, type CupFormat, type Subject } from '@/lib/api/arena';
 import { ApiError } from '@/lib/api/client';
+import { notify } from '@/lib/confirm';
 
 import { ArBtn, ArSwitch, AText, Mono, Seg } from '../parts';
 import { Stepper, usePrefs } from '../Setup';
@@ -34,6 +36,7 @@ const DAYS_AHEAD = 14;
 export function MakeCup({ onClose }: { onClose: () => void }) {
   const { c } = useArena();
   const make = useMakeCup();
+  const gate = useAiGate();
   const [prefs] = usePrefs();
   const teacher = useArenaMe().data?.player.teacher ?? false;
   const [name, setName] = useState('');
@@ -72,6 +75,8 @@ export function MakeCup({ onClose }: { onClose: () => void }) {
         onSuccess: (cup) => {
           onClose();
           openCup(cup.id);
+          // Their names aren't sent to an AI: a person looks at this one first.
+          if (cup.name !== name.trim() && /^Cup [A-Z0-9-]+$/.test(cup.name)) notify({ title: 'Your cup is ready', message: `It is called ${cup.name} until our team has looked at the name you chose.` });
         },
       },
     );
@@ -98,7 +103,8 @@ export function MakeCup({ onClose }: { onClose: () => void }) {
               </AText>
             </View>
           )}
-          <ArBtn solid label={make.isPending ? 'Checking the name' : 'Make the cup'} busy={make.isPending} disabled={!name.trim() || short} onPress={create} />
+          <ArBtn solid label={make.isPending ? 'Checking the name' : 'Make the cup'} busy={make.isPending} disabled={!name.trim() || short} onPress={() => gate.before(create)} />
+          {gate.sheet}
         </View>
       }>
       <FieldLabel>Name</FieldLabel>

@@ -147,7 +147,7 @@ A launch pad first, reading second (after the SATASHKENT app's; the user's decis
 
 - **Me** leads with the person: the picture at 104 dp with a small camera badge on its edge (it opens Edit profile), the name as a title, the username under it, then one or two chips (the school's own or a free account; the level). Under it the parent code as a card: five digits at 38 with wide spacing, a tinted Share pill beside them, one line of explanation. Everything else is lists (`Section`, `ListRow`): inset grouped boxes with hairlines on iOS, tonal groups with accent subheaders on Android. Values sit at the row's end; the appearance control is a segmented control inside its group; Sign out and Delete are a group of their own in `bad`, with the version under it.
 - **Dashboard layout** is a sheet of rows, each a card of Home by name: its tile in its hue, its name and a line, then three small buttons (up, down, a minus in `bad`). What is not shown sits under its own small heading, dimmed, with a plus in `good`. No dragging: the arrows are easier to hit and to read aloud. A plain "Back to the usual layout" shows once anything was changed.
-- **Parents** read the same cards as students, in their language: the child's picture and name under the small words for parent mode, the next class as a card (the time at 34, the day beside it), each group as a card in its subject's tint whose foot is attendance (the figure in `good`, `watch` or `bad`, a bar, a line saying how many lessons), then one list for everything else. A group's attendance opens as a card with the figure at 52 and three small counts, and the lessons in groups by month.
+- **Parents** have an app of their own inside the app, for people who may not be used to apps: four pages, each understood in five seconds. One main thing a page, first and largest (Home's sentence, the grade at 52, the month's sentence, the call button); text no smaller than 15, mostly 17; whole short sentences, no short forms, no charts, no percent on the first look; every colour with a word and a sign; at most one press to anything more. Amber is the strongest colour (something to keep an eye on), never red. Buttons are full-width and say what they do.
 
 ## Words
 
@@ -201,7 +201,26 @@ A launch pad first, reading second (after the SATASHKENT app's; the user's decis
 - **One hand, a noisy room, about a minute** (24 Dec 2026): a card a student fills the screen with the name, the photo or initials, and one coloured line of what the app knows (done, partly, not started, or "check the notebook"). The two buttons sit where the thumb is, 76 high, red left and green right, the same sides as the swipe; Return is between them, smaller.
 - The card turns green or red at its edge as it moves and says the word in its corner; a light tap when it is far enough, and a mark lands only past that point or with a flick. With Reduce Motion the card fades in its place. Colour never stands alone: a tick or a cross and the word go with it.
 - **The connection is quiet until it matters**: "No connection, 4 to send" beside the count, in amber, and nothing else changes until Finish, whose place says what it waits for.
-- **A student's mistake is work left, not a fault**: amber and purple, the next step filled and the others outlined, "That happens" after a wrong one. A parent's screen says which lesson and whether it was done, in amber or green, and asks them to keep an eye on it; it has no counts.
+- **A student's mistake is work left, not a fault**: amber and purple, the next step filled and the others outlined, "That happens" after a wrong one. A parent's diary says at each lesson whether it was done, in amber or green, and Home asks them to keep an eye on it.
+
+## The weekly rating
+
+- **Fifteen students in about three minutes, standing, with one hand.** One student a screen: the name on top, the five things below it as six large buttons each, and Next at the bottom, 60 high. On a short phone everything shrinks a little so that all five are in sight without scrolling.
+- **A proposal never looks like a choice**: a suggested score is tinted with a dashed edge and its reason in a few words on the right; a chosen one is filled. Last week's score stands small beside the name of the row.
+- What is missing is amber until Next is pressed on it, then its row turns red and says "Choose a score". Rated is a number, not a colour.
+
+## Booking a support lesson
+
+- **What fits is already chosen**, and one line over the button reads it back: who, what about, when. Everything else on the page is only there to change it.
+- A clash is said by name and lesson, in the quiet ink, with the way out beside it; the time stays in sight, dashed. No red: nobody did anything wrong.
+- What happened to a booking (a lesson moved, the support teacher can't) is amber with one main button, "Choose a new time". For the support teacher the same, "Move".
+
+## Teachers' own homework
+
+- **It is done standing in a corridor**: one thing a screen, the main button at the bottom and saying exactly what it does ("Give to Foundation Math", "Right: B"), a line over it that sums everything up. What has a good default is folded away.
+- **A group without homework is a fact, not a fault**: "No homework yet" in the quiet ink, never red or amber, with the same button as every other group. "Given on paper" and "No homework this time" weigh as much as giving one.
+- **A question to check looks as students get it**; why it needs a look is one blue line above it. Where an answer comes from (the PDF, our solution) stands small under the choice. The PDF's print is white in the dark too.
+- Amber only for "Had this homework": a reminder before giving, never a stop.
 
 ## The Arena
 

@@ -15,7 +15,7 @@ import { Text } from '@/components/Text';
 import { useColors } from '@/design/colors';
 import * as haptics from '@/design/haptics';
 import { describeError } from '@/lib/api/errors';
-import { isOpen, SUBJECT_LABEL, subjectsOf, useAskSupport, useSupport } from '@/lib/api/support';
+import { bookedBy, isOpen, SUBJECT_LABEL, subjectsOf, useAskSupport, useSupport } from '@/lib/api/support';
 import { notify } from '@/lib/confirm';
 
 // "Ask for help" (a sheet from a support teacher's card; the web's AskModal):
@@ -45,7 +45,7 @@ export default function AskSupportSheet() {
   }
   const first = teacher.name.split(' ')[0];
   const join = teacher.sessions.find((s) => s.topic_id === topic && s.seats_left > 0);
-  const full = v.requests.filter(isOpen).length >= v.open_limit;
+  const full = v.requests.filter((r) => isOpen(r) && !bookedBy(r)).length >= v.open_limit;
   const send = () =>
     ask.mutate(
       { teacher_id: teacher.id, topic_id: topic, note: note.trim() },

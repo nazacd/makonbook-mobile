@@ -1,5 +1,5 @@
-import { router, Stack, useLocalSearchParams } from 'expo-router';
-import { Bell, BookOpenCheck, Crown, MessageSquareText, ScrollText, Settings2, UserCheck, type LucideIcon } from 'lucide-react-native';
+import { router, Stack } from 'expo-router';
+import { Bell, BookOpenCheck, MessageSquareText, ScrollText, Settings2, Star, UserCheck, type LucideIcon } from 'lucide-react-native';
 import { useEffect, useRef, useState } from 'react';
 import { Pressable, RefreshControl, ScrollView, View } from 'react-native';
 
@@ -11,6 +11,7 @@ import { Text } from '@/components/Text';
 import { useColors, withAlpha } from '@/design/colors';
 import { useChildNotifications, useReadChildNotifications, type ParentNotification } from '@/lib/parent/hooks';
 import { dateTimeIn, describeParentError } from '@/lib/parent/i18n';
+import { openForParent } from '@/lib/parent/open';
 import { useParent } from '@/lib/parent/session';
 import { hrefForLink } from '@/lib/push/route';
 
@@ -19,13 +20,11 @@ import { hrefForLink } from '@/lib/push/route';
 // done, the office's answer. In the parent's language. What was unread stays marked while the
 // screen is open; leaving it marks everything read on this phone.
 
-const ICON: Record<string, LucideIcon> = { attendance: UserCheck, rating: Crown, exam: ScrollText, office: MessageSquareText, homework: BookOpenCheck };
+const ICON: Record<string, LucideIcon> = { attendance: UserCheck, rating: Star, exam: ScrollText, office: MessageSquareText, homework: BookOpenCheck };
 
 export default function ChildNotificationsScreen() {
   const colors = useColors();
-  const { child } = useLocalSearchParams<{ child: string }>();
-  const { t, lang, kids } = useParent();
-  const kid = kids.find((k) => String(k.client_id) === child);
+  const { t, lang, selected: kid } = useParent();
   const list = useChildNotifications(kid);
   const read = useReadChildNotifications(kid);
   const [pulling, setPulling] = useState(false);
@@ -48,7 +47,7 @@ export default function ChildNotificationsScreen() {
   const open = (n: ParentNotification) => {
     const href = kid ? hrefForLink(n.link, 'parent', { child: kid.client_id }) : null;
     // Its own list is where we are already.
-    if (href && !(typeof href === 'object' && href.pathname === '/parent/notifications')) router.push(href);
+    if (href && href !== '/parent/notifications') openForParent(href);
   };
 
   return (
@@ -73,7 +72,7 @@ export default function ChildNotificationsScreen() {
           title: t.notifications,
           headerRight: () => (
             <Pressable
-              onPress={() => router.push({ pathname: '/parent/notification-settings', params: { child: child ?? '' } })}
+              onPress={() => router.push('/parent/notification-settings')}
               hitSlop={8}
               accessibilityRole="button"
               accessibilityLabel={t.notificationSettings}
@@ -93,7 +92,7 @@ export default function ChildNotificationsScreen() {
           ))}
         </View>
       ) : list.isError && !list.data ? (
-        <ErrorState title={t.loadFailed} message={describeParentError(t, list.error)} onRetry={() => void list.refetch()} retrying={list.isFetching} />
+        <ErrorState title={t.loadFailed} message={describeParentError(t, list.error)} onRetry={() => void list.refetch()} retrying={list.isFetching} retryLabel={t.tryAgain} />
       ) : items.length === 0 ? (
         <View style={{ paddingTop: 28, paddingHorizontal: 12 }}>
           <EmptyState picture="emptyNotifications" title={t.noNotifications} message={t.noNotificationsBody} />
@@ -108,15 +107,15 @@ export default function ChildNotificationsScreen() {
                 <Icon as={ICON[n.kind] ?? Bell} size={17} color={colors.accent} />
               </View>
               <View style={{ flex: 1 }}>
-                <Text variant="subhead" weight={n.read ? 'medium' : 'bold'} style={{ color: colors.ink }}>
+                <Text variant="headline" weight={n.read ? 'semiBold' : 'bold'} style={{ color: colors.ink }}>
                   {n.title}
                 </Text>
                 {!!n.body && (
-                  <Text variant="footnote" style={{ color: colors.ink2, marginTop: 2 }}>
+                  <Text variant="body" style={{ color: colors.ink2, marginTop: 2 }}>
                     {n.body}
                   </Text>
                 )}
-                <Text variant="caption" weight="medium" style={{ color: colors.ink3, marginTop: 4 }}>
+                <Text variant="callout" style={{ color: colors.ink3, marginTop: 4 }}>
                   {when}
                 </Text>
               </View>

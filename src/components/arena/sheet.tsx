@@ -21,7 +21,7 @@ export function ArSheet({ title, onClose, children, footer }: { title: string; o
     <ModalSheet onClose={onClose} backgroundColor={c.surface} maxHeight="92%" paddingBottom={Math.max(insets.bottom, 12) + 8}>
       <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12, paddingLeft: 20, paddingRight: 10, paddingTop: 6, paddingBottom: 8 }}>
         <View style={{ flex: 1 }} accessibilityRole="header">
-          <Serif size={22} numberOfLines={1}>
+          <Serif size={22} numberOfLines={2}>
             {title}
           </Serif>
         </View>

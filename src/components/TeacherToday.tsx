@@ -9,11 +9,14 @@ import { Card } from '@/components/Card';
 import { Chip } from '@/components/Chip';
 import type { ChipTone } from '@/components/Chip.types';
 import { HomeHeader } from '@/components/home/HomeHeader';
+import { BookingToday } from '@/components/bookings/BookingToday';
 import { ChecksToday } from '@/components/homework/CheckRow';
 import { useTabBottomPadding, useTabTopPadding } from '@/components/shell/AppTabs';
 import { Icon } from '@/components/Icon';
 import { Notice } from '@/components/Notice';
 import { EmptyState, ErrorState, Skeleton } from '@/components/States';
+import { WeekToday } from '@/components/rating/week/WeekToday';
+import { HomeworkToday } from '@/components/sets/HomeworkToday';
 import { SupportToday } from '@/components/support/teacher/Today';
 import { Text } from '@/components/Text';
 import { PushOffer } from '@/components/push/PushOffer';
@@ -26,6 +29,8 @@ import { ApiError } from '@/lib/api/client';
 import { describeError } from '@/lib/api/errors';
 import { useFoundationToday } from '@/lib/api/foundation';
 import { useReloadDay } from '@/lib/api/homework';
+import { useReloadHomework } from '@/lib/api/sets';
+import { useReloadWeek } from '@/lib/api/week';
 import { useReloadPlanner } from '@/lib/api/support';
 import { supportOnly } from '@/lib/api/queries';
 import type { Profile, TeacherLesson } from '@/lib/api/types';
@@ -77,6 +82,8 @@ export function TeacherToday({ profile }: { profile: Profile }) {
   const open = useOpenSession();
   const reloadChecks = useReloadDay();
   const reloadPlanner = useReloadPlanner();
+  const reloadWeek = useReloadWeek();
+  const reloadHomework = useReloadHomework();
   const relative = relativeDay(offset);
   // The course's groups with a lesson today (404 while the course is off: none).
   const course = useFoundationToday(offset === 0);
@@ -119,7 +126,9 @@ export function TeacherToday({ profile }: { profile: Profile }) {
           onRefresh={() => {
             void lessons.refetch();
             if (profile.support) reloadChecks();
-            if (own) reloadPlanner();
+            if (own || profile.support) reloadPlanner();
+            reloadWeek();
+            reloadHomework();
           }}
           tintColor={colors.ink2}
           colors={[colors.accent]}
@@ -151,7 +160,10 @@ export function TeacherToday({ profile }: { profile: Profile }) {
 
       {/* A support teacher's checks of the day come first: they open 15 minutes before a lesson. */}
       {offset === 0 && (profile.support || own) && <ChecksToday always={own} />}
-      {own && <SupportToday />}
+      {own ? <SupportToday /> : offset === 0 && profile.support && <SupportToday quiet />}
+      {offset === 0 && !own && <BookingToday />}
+      {offset === 0 && !own && <WeekToday />}
+      {offset === 0 && !own && <HomeworkToday />}
 
       {own ? null : lessons.isPending ? (
         <View className="gap-6">

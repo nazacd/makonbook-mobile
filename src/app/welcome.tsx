@@ -5,6 +5,7 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { Wordmark } from '@/components/brand/Logo';
 import { Button } from '@/components/Button';
+import { PrivacyLink } from '@/components/PrivacyLink';
 import { Text } from '@/components/Text';
 import { art } from '@/design/assets';
 import { useColors } from '@/design/colors';
@@ -65,6 +66,7 @@ export default function WelcomeScreen() {
                 />
               )}
             </View>
+            <PrivacyLink />
           </View>
         </View>
       </SafeAreaView>

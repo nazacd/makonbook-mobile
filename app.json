@@ -2,7 +2,7 @@
   "expo": {
     "name": "SATMAKON",
     "slug": "makonbook-mobile",
-    "version": "1.1.0",
+    "version": "1.2.0",
     "icon": "./assets/app-icon.png",
     "orientation": "portrait",
     "scheme": "makonbookmobile",
@@ -14,6 +14,17 @@
       "usesAppleSignIn": true,
       "config": {
         "usesNonExemptEncryption": false
+      },
+      "infoPlist": {
+        "CFBundleDocumentTypes": [
+          {
+            "CFBundleTypeName": "PDF",
+            "CFBundleTypeRole": "Viewer",
+            "LSHandlerRank": "Alternate",
+            "LSItemContentTypes": ["com.adobe.pdf"]
+          }
+        ],
+        "LSSupportsOpeningDocumentsInPlace": false
       }
     },
     "android": {
@@ -25,6 +36,13 @@
       },
       "predictiveBackGestureEnabled": false,
       "package": "com.nazacd.makonbookmobile",
+      "intentFilters": [
+        {
+          "action": "VIEW",
+          "category": ["DEFAULT"],
+          "data": [{ "scheme": "content", "mimeType": "application/pdf" }]
+        }
+      ],
       "blockedPermissions": [
         "android.permission.SYSTEM_ALERT_WINDOW",
         "android.permission.READ_EXTERNAL_STORAGE",
@@ -53,7 +71,19 @@
         }
       ],
       "expo-asset",
-      "expo-secure-store",
+      [
+        "expo-secure-store",
+        {
+          "faceIDPermission": false
+        }
+      ],
+      [
+        "expo-image-picker",
+        {
+          "photosPermission": "SATMAKON opens your photos so you can choose a picture for your profile. Only the one you choose is sent.",
+          "microphonePermission": false
+        }
+      ],
       [
         "expo-camera",
         {
@@ -79,6 +109,18 @@
       ],
       "expo-image",
       "expo-apple-authentication",
+      "expo-document-picker",
+      [
+        "expo-sharing",
+        {
+          "ios": { "enabled": false },
+          "android": {
+            "enabled": true,
+            "singleShareMimeTypes": ["application/pdf"],
+            "multipleShareMimeTypes": ["application/pdf"]
+          }
+        }
+      ],
       "./plugins/with-scene-lifecycle",
       [
         "expo-audio",

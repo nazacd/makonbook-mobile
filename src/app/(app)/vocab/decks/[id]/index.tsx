@@ -4,6 +4,7 @@ import { useState } from 'react';
 import { ScrollView, View } from 'react-native';
 
 import { Button } from '@/components/Button';
+import { useAiGate } from '@/components/consent/AiPermission';
 import { Icon } from '@/components/Icon';
 import { Notice } from '@/components/Notice';
 import { EmptyState, ErrorState, Skeleton } from '@/components/States';
@@ -30,6 +31,7 @@ export default function DeckScreen() {
   const teacher = useMe().data?.kind === 'teacher';
   const query = useDeckDetail(id);
   const action = useDeckAction();
+  const gate = useAiGate();
   const [sheet, setSheet] = useState<'report' | 'hide' | null>(null);
   const deck = query.data?.deck;
 
@@ -96,7 +98,7 @@ export default function DeckScreen() {
         {deck.mine ? (
           <>
             <Button label="Edit words" icon={Pencil} onPress={() => router.push({ pathname: '/vocab/decks/[id]/edit', params: { id: deck.id } })} />
-            {!deck.hidden && <Button label={deck.published ? 'Stop sharing' : 'Share with everyone'} icon={deck.published ? Lock : Globe2} variant="tonal" onPress={() => run(deck.published ? 'unpublish' : 'publish')} loading={action.isPending} />}
+            {!deck.hidden && <Button label={deck.published ? 'Stop sharing' : 'Share with everyone'} icon={deck.published ? Lock : Globe2} variant="tonal" onPress={() => (deck.published ? run('unpublish') : gate.before(() => run('publish')))} loading={action.isPending} />}
             <Button
               label="Delete"
               icon={Trash2}
@@ -187,6 +189,7 @@ export default function DeckScreen() {
           ))
         )}
       </View>
+      {gate.sheet}
       {sheet && <ReasonSheet id={deck.id} hide={sheet === 'hide'} onClose={() => setSheet(null)} />}
     </ScrollView>
   );

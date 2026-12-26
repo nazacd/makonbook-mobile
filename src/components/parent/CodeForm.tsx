@@ -1,11 +1,12 @@
 import { useEffect, useRef, useState } from 'react';
-import { UserRound } from 'lucide-react-native';
-import { Keyboard, Platform, ScrollView, StyleSheet, TextInput, View } from 'react-native';
+import { Phone, UserRound } from 'lucide-react-native';
+import { Keyboard, Linking, Platform, ScrollView, StyleSheet, TextInput, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { Button } from '@/components/Button';
 import { Icon } from '@/components/Icon';
 import { Notice } from '@/components/Notice';
+import { PrivacyLink } from '@/components/PrivacyLink';
 import { Text } from '@/components/Text';
 import { useColors } from '@/design/colors';
 import * as haptics from '@/design/haptics';
@@ -27,6 +28,8 @@ export function CodeForm({ onDone }: { onDone?: (kid: SavedChild) => void }) {
   const [busy, setBusy] = useState(false);
   const [wrong, setWrong] = useState(false);
   const [problem, setProblem] = useState<string | null>(null);
+  /** The office lets no new phones in for some hours: the school's number, when there is one, to call. */
+  const [paused, setPaused] = useState<{ school: string | null } | null>(null);
   const keyboard = useKeyboardHeight();
 
   async function submit(value: string) {
@@ -34,6 +37,7 @@ export function CodeForm({ onDone }: { onDone?: (kid: SavedChild) => void }) {
     setBusy(true);
     setWrong(false);
     setProblem(null);
+    setPaused(null);
     try {
       const kid = await addChild(value);
       haptics.success();
@@ -44,6 +48,7 @@ export function CodeForm({ onDone }: { onDone?: (kid: SavedChild) => void }) {
         setWrong(true);
         setCode('');
       } else {
+        if (e instanceof ApiError && e.code === 'parent_sign_in_paused') setPaused({ school: (e.body as { error?: { school?: { phone?: string | null } } } | undefined)?.error?.school?.phone ?? null });
         setProblem(e instanceof TooManyChildrenError ? t.tooManyChildren : describeParentError(t, e));
       }
       setBusy(false);
@@ -82,7 +87,9 @@ export function CodeForm({ onDone }: { onDone?: (kid: SavedChild) => void }) {
             {t.codeIntro}
           </Text>
         </View>
-        {problem && <Notice tone="error" message={problem} />}
+        {problem && <Notice tone={paused ? 'warning' : 'error'} message={problem} />}
+        {paused?.school && <Button label={t.callSchool} icon={Phone} variant="secondary" onPress={() => void Linking.openURL(`tel:${paused.school}`).catch(() => {})} />}
+        <PrivacyLink label={t.privacy} />
       </ScrollView>
       <View style={{ paddingHorizontal: 20, paddingTop: 12, paddingBottom: (keyboard ? 0 : insets.bottom) + 12, borderTopWidth: 1, borderTopColor: colors.line }}>
         <Button label={t.enter} onPress={() => submit(code)} loading={busy} disabled={code.length !== LENGTH && !busy} />

@@ -7,6 +7,9 @@ function minutes(seconds: number | undefined): string {
   return h === 1 ? '1 hour' : `${h} hours`;
 }
 
+/** The server's own words, as a sentence. */
+const sentence = (text: string) => (text ? text.charAt(0).toUpperCase() + text.slice(1) + (/[.!?]$/.test(text) ? '' : '.') : 'Something went wrong. Please try again.');
+
 // Words for errors any screen can hit, the same as the web app's api/errors.ts
 // where the two overlap. Screens handle the codes that belong to one of their
 // fields (wrong_password next to the password field, and so on) themselves and
@@ -97,6 +100,8 @@ export function describeError(error: unknown): string {
       return 'This check isn’t open yet. It opens 15 minutes before the lesson.';
     case 'check_closed':
       return 'This check is over, so it can’t be changed now.';
+    case 'ai_not_allowed':
+      return 'You chose not to send your text to an AI, so this is off. You can change that in Me.';
     case 'tutor_limit':
       return 'You’ve asked Mako a lot today. He’ll be back tomorrow.';
     case 'tutor_busy':
@@ -126,11 +131,39 @@ export function describeError(error: unknown): string {
     case 'room_item_locked':
       return 'That item isn’t unlocked yet.';
 
+    // Teachers' own homework from a PDF
+    case 'invalid_homework':
+    case 'invalid_assignment':
+      return sentence(error.message);
+    case 'import_off':
+      return 'The school hasn’t switched on importing PDFs. Your saved sets still work.';
+    case 'import_day_limit':
+      return 'You have sent the most PDFs for one day. Try again tomorrow. Your saved sets still work.';
+    case 'import_month_limit':
+      // The month is used up, or this file is too long for what is left of it: the server says which.
+      return error.message ? sentence(error.message) : 'The school has used up this month’s PDFs. Your saved sets still work.';
+    case 'set_used':
+      return 'This set was given to a group, so it can’t be deleted. You can archive it.';
+    case 'set_state':
+      return 'This set is being read right now. Try again when it is ready.';
+    case 'set_not_ready':
+      return 'Some questions still need a look before you can give it.';
+    case 'no_lesson':
+      return 'The group had no lesson on that day.';
+    case 'marker_unavailable':
+      return 'We can’t check typed maths right now. Your answers are saved. Try again in a minute.';
+
     // Term exams, support lessons, the teachers' rating and the Arena's chat: the web's wording.
     case 'appeal_answered':
       return 'This re-check has been answered already.';
     case 'appeal_closed':
       return 'A re-check is asked for once, within a few days of the results, and this one can’t be asked for now.';
+    case 'invalid_telegram_username':
+      return 'A Telegram username has 5 to 32 letters, numbers and _.';
+    case 'telegram_username_taken':
+      return 'Another teacher has this Telegram username. Check the spelling. If it is yours, tell the office.';
+    case 'telegram_username_changed':
+      return 'Another username was saved a moment ago, maybe on your other phone. Look at it before you confirm.';
     case 'exam_not_over':
       return 'The answer sheet opens when the exam is over.';
     case 'exam_not_published':
@@ -149,6 +182,10 @@ export function describeError(error: unknown): string {
       return 'This is for the teachers the office made support teachers.';
     case 'rating_closed':
       return 'This lesson’s time to be rated is over.';
+    case 'no_support_teacher':
+      return 'You don’t have a support teacher yet. Please ask the office.';
+    case 'support_not_available':
+      return 'This support teacher can’t be booked right now. Please ask the office.';
     case 'support_clash':
       return 'You have another session at that time.';
     case 'support_closed':

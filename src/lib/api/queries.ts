@@ -105,9 +105,10 @@ export function useChangePassword() {
 export function useSetUsername() {
   const queryClient = useQueryClient();
   return useMutation({
-    mutationFn: (username: string) => api.put<{ username: string }>('/v1/auth/username', { username }),
-    onSuccess: ({ username }) => {
-      queryClient.setQueryData<Profile>(meQueryKey, (me) => me && { ...me, username });
+    mutationFn: (username: string) => api.put<{ username: string; /** A person looks at it first (no AI may): the old one stays until then. */ waiting?: boolean }>('/v1/auth/username', { username }),
+    onSuccess: ({ username, waiting }) => {
+      if (waiting) void queryClient.invalidateQueries({ queryKey: meQueryKey, exact: true });
+      else queryClient.setQueryData<Profile>(meQueryKey, (me) => me && { ...me, username });
     },
   });
 }

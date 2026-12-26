@@ -1,6 +1,7 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 
 import { getDeviceId } from '@/lib/auth/device';
+import { PRIVACY_URL } from '@/lib/config';
 
 import { api, API_URL, request, type RawBody } from './client';
 import { meQueryKey } from './queries';
@@ -33,6 +34,11 @@ export function useAppConfig() {
   });
 }
 
+/** Where the privacy policy is: the server's word, or the page the stores have too. */
+export function usePrivacyUrl(): string {
+  return useAppConfig().data?.privacy_url || PRIVACY_URL;
+}
+
 /** Signed up on the web without a phone number yet: everything is locked until it's proven. */
 export const needsPhone = (me: Profile | undefined) => !!me && me.kind === 'student' && me.status === 'registered' && !me.phone;
 
@@ -51,7 +57,7 @@ export async function checkEmailCode(email: string, code: string): Promise<Email
   return { status: 'new', email_ticket: r.email_ticket };
 }
 
-export async function signUp(body: { email_ticket: string; first_name: string; last_name: string; password: string }) {
+export async function signUp(body: { email_ticket: string; first_name: string; last_name: string; password: string; /** The answer given before there is an account (lib/api/consent): after "no" the name waits for a person. */ ai_permission?: boolean }) {
   return api.POST('/v1/auth/signup', { body: { ...body, device_id: await getDeviceId() } });
 }
 
@@ -98,13 +104,14 @@ export function verifyPhoneByTelegram(ticket: string) {
 // --- Apple (iPhones) ---
 
 /** What iOS hands the app after Apple's own sheet. The names come only the first time someone uses Apple here. */
-export type AppleCredential = { identityToken: string; firstName?: string | null; lastName?: string | null };
+export type AppleCredential = { identityToken: string; /** Lets the server end Apple's side of it when the account is deleted. */ authorizationCode?: string | null; firstName?: string | null; lastName?: string | null };
 
 /** Signs in with Apple's identity token: the account that has this Apple account or its email, else a new one. */
 export async function appleSignIn(credential: AppleCredential) {
   return api.POST('/v1/auth/apple', {
     body: {
       identity_token: credential.identityToken,
+      authorization_code: credential.authorizationCode ?? undefined,
       first_name: credential.firstName ?? undefined,
       last_name: credential.lastName ?? undefined,
       device_id: await getDeviceId(),

@@ -4,6 +4,7 @@ import { ActivityIndicator, Pressable, View } from 'react-native';
 
 import { Button } from '@/components/Button';
 import { Chip } from '@/components/Chip';
+import { useAiGate } from '@/components/consent/AiPermission';
 import { Icon } from '@/components/Icon';
 import { fieldsOf } from '@/components/lesson/AnswerInput';
 import { AnswerBox, AnswerOf, BlockCard, Lines, Problem } from '@/components/lesson/Blocks';
@@ -12,10 +13,13 @@ import { Mako } from '@/components/mascot/Mako';
 import { RichContent } from '@/components/practice/RichContent';
 import { Skeleton } from '@/components/States';
 import { Text } from '@/components/Text';
+import { MakoOff } from '@/components/tutor/MakoOff';
+import { ReportAnswer } from '@/components/tutor/ReportAnswer';
 import { useColors } from '@/design/colors';
 import { ApiError } from '@/lib/api/client';
 import { describeError } from '@/lib/api/errors';
 import { extrasOf, useMakoOnMistake, useMistakeSolution, useSimilarProblem, type ExampleLine, type FoundationItem, type FoundationSet, type LessonHomework, type Mistake, type MistakeSolution, type SolutionLine } from '@/lib/api/foundation';
+import { useMakoOff } from '@/lib/api/tutor';
 import { useNow } from '@/lib/clock';
 import { addDays, formatDate, schoolDate } from '@/lib/schedule';
 
@@ -66,6 +70,7 @@ export function FinishOther({ id, replace = false }: { id: string; replace?: boo
 }
 
 export function MistakeCard({ h, m, n, open, onToggle }: { h: LessonHomework; m: Mistake; n: number; open: boolean; onToggle: () => void }) {
+  const off = useMakoOff();
   const colors = useColors();
   const it = h.items[m.item];
   const set = h.sets[it?.set ?? ''] as FoundationSet | undefined;
@@ -104,8 +109,13 @@ export function MistakeCard({ h, m, n, open, onToggle }: { h: LessonHomework; m:
           </View>
           <Typed it={it} parts={m.parts} />
           <Solution lessonId={h.lesson} m={m} />
-          {h.progress.mako_required && <MakoStep lessonId={h.lesson} m={m} next={m.solution_opened} until={h.mako_next_at ?? null} />}
-          <Similar lessonId={h.lesson} m={m} next={m.solution_opened && (!h.progress.mako_required || m.explained || m.asked)} />
+          {off ? (
+            // Not a step for them: the mistake is revised without him.
+            <MakoOff line={h.progress.mako_required ? 'Mako is off. This step is done with him: switch him on to finish it here.' : 'Mako is off. You don’t need him for this: the solution is enough.'} />
+          ) : (
+            h.progress.mako_required && <MakoStep lessonId={h.lesson} m={m} next={m.solution_opened} until={h.mako_next_at ?? null} />
+          )}
+          <Similar lessonId={h.lesson} m={m} next={m.solution_opened && (off || !h.progress.mako_required || m.explained || m.asked)} />
         </View>
       )}
     </View>
@@ -234,6 +244,7 @@ function MakoStep({ lessonId, m, next, until }: { lessonId: string; m: Mistake; 
   const colors = useColors();
   const now = useNow();
   const { answer, asking, error, ask } = useMakoOnMistake(lessonId, m.item);
+  const gate = useAiGate();
   const [hidden, setHidden] = useState(false);
   const code = error instanceof ApiError ? error.code : null;
   const nextAt = until ?? (code === 'tutor_limit' ? extrasOf(error).next_at : undefined);
@@ -258,6 +269,7 @@ function MakoStep({ lessonId, m, next, until }: { lessonId: string; m: Mistake; 
           <Text variant="caption" style={{ color: colors.ink3 }}>
             Mako is an AI and can make mistakes.
           </Text>
+          {answer?.thread_id && <ReportAnswer answer={{ thread_id: answer.thread_id }} />}
         </>
       ) : couldnt ? (
         <Text variant="subhead" style={{ color: colors.ink2 }}>
@@ -268,8 +280,9 @@ function MakoStep({ lessonId, m, next, until }: { lessonId: string; m: Mistake; 
       ) : error && code !== 'tutor_limit' ? (
         <Trouble text={code === 'timeout' ? 'Mako is taking longer than usual. Ask again in a minute: what he writes is kept.' : describeError(error)} />
       ) : null}
-      {!asking && !resting && (!text || hidden) && <Button label={hidden || m.explained ? 'See what he said' : couldnt ? 'Ask him again' : 'Ask Mako'} variant={m.explained || m.asked ? 'plain' : look(next)} onPress={() => (hidden ? setHidden(false) : ask())} style={{ alignSelf: 'flex-start' }} />}
+      {!asking && !resting && (!text || hidden) && <Button label={hidden || m.explained ? 'See what he said' : couldnt ? 'Ask him again' : 'Ask Mako'} variant={m.explained || m.asked ? 'plain' : look(next)} onPress={() => (hidden ? setHidden(false) : gate.before(ask, true))} style={{ alignSelf: 'flex-start' }} />}
       {!asking && text && !hidden && <Button label="Hide" variant="plain" onPress={() => setHidden(true)} style={{ alignSelf: 'flex-start' }} />}
+      {gate.sheet}
     </Step>
   );
 }

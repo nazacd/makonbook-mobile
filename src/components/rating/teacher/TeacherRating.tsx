@@ -1,12 +1,14 @@
-import { CircleCheck, Users } from 'lucide-react-native';
+import { ArrowLeft, CircleCheck, Users } from 'lucide-react-native';
 import { useState } from 'react';
 import { ScrollView, View } from 'react-native';
 
+import { Button } from '@/components/Button';
 import { Card } from '@/components/Card';
 import { Chip } from '@/components/Chip';
 import { ConnectionLine } from '@/components/ConnectionLine';
 import { Icon } from '@/components/Icon';
 import { RatingBoard } from '@/components/rating/Board';
+import { WeekTab } from '@/components/rating/week/WeekTab';
 import { SegmentedControl } from '@/components/SegmentedControl';
 import { EmptyState, ErrorState, Skeleton } from '@/components/States';
 import { Text } from '@/components/Text';
@@ -15,6 +17,8 @@ import { fonts } from '@/design/typography';
 import { describeError } from '@/lib/api/errors';
 import { monthName, useMissedRatings, useRatingBoard, uzs, type MissedRating, type RatingRules } from '@/lib/api/rating';
 import type { Profile } from '@/lib/api/types';
+import { useTeacherWeek } from '@/lib/api/week';
+import { weekWords } from '@/lib/rating/week';
 import { useNow } from '@/lib/clock';
 import { parseClassName, teacherTitle } from '@/lib/groups';
 import { formatDate, schoolDate } from '@/lib/schedule';
@@ -32,12 +36,15 @@ type Tab = 'rate' | 'board' | 'missed';
 export function TeacherRating({ me }: { me: Profile }) {
   const colors = useColors();
   const [tab, setTab] = useState<Tab>('rate');
+  // Rated by the week or by the lesson: the API says (an older one doesn't know the week: by the lesson).
+  const week = useTeacherWeek();
+  const [oneLesson, setOneLesson] = useState(false);
   const toPay = useMissedRatings(null).data?.items.filter((i) => i.status === 'open').length;
   const top = (
     <View style={{ gap: 14 }}>
       <ConnectionLine />
       <Text variant="subhead" style={{ color: colors.ink2 }}>
-        Rate each lesson on five things. A month of ratings is a student’s figure and their place on the board.
+        {week.on ? 'Rate each student once a week on five things. The weeks make a student’s month and their place on the board.' : 'Rate each lesson on five things. A month of ratings is a student’s figure and their place on the board.'}
       </Text>
       <SegmentedControl<Tab>
         accessibilityLabel="Rating"
@@ -51,11 +58,22 @@ export function TeacherRating({ me }: { me: Profile }) {
       />
     </View>
   );
-  if (tab === 'rate' && me.groups.length > 0) return <RateTab groups={me.groups} top={top} />;
+  if (tab === 'rate' && me.groups.length > 0 && (week.off || (week.on && oneLesson)))
+    return (
+      <RateTab
+        groups={me.groups}
+        top={
+          <>
+            {top}
+            {week.on && <Button label="Back to the week" icon={ArrowLeft} variant="plain" onPress={() => setOneLesson(false)} style={{ alignSelf: 'flex-start' }} />}
+          </>
+        }
+      />
+    );
   return (
     <ScrollView style={{ flex: 1, backgroundColor: colors.bg }} contentInsetAdjustmentBehavior="automatic" contentContainerStyle={{ paddingHorizontal: 16, paddingTop: 12, paddingBottom: 48, gap: 14 }}>
       {top}
-      {tab === 'board' ? <BoardTab /> : tab === 'missed' ? <MissedTab /> : <EmptyState icon={Users} title="No groups yet" message="Your groups appear here once the office puts you on their schedule." />}
+      {tab === 'board' ? <BoardTab /> : tab === 'missed' ? <MissedTab /> : me.groups.length > 0 ? week.on ? <WeekTab onLesson={() => setOneLesson(true)} /> : <Skeleton height={220} radius={16} /> : <EmptyState icon={Users} title="No groups yet" message="Your groups appear here once the office puts you on their schedule." />}
     </ScrollView>
   );
 }
@@ -91,6 +109,14 @@ function Heading({ children }: { children: string }) {
 
 /** When a lesson's ratings are due, in words. */
 const deadline = (rules: RatingRules) => (rules.edit_days === 0 ? 'on the lesson’s own day, before midnight' : `within ${rules.edit_days} ${rules.edit_days === 1 ? 'day' : 'days'} of the lesson`);
+
+/** "Week of 4 to 10 Jan" for a week's fine; null for a lesson's. */
+const weekOfItem = ({ week, until }: MissedRating) => (week && until ? `Week of ${weekWords(week, until)}` : null);
+/** Whether the month is rated by the week: from the Monday the office chose. */
+const weekly = (d: { month: string; rules: RatingRules }) => {
+  const from = d.rules.weekly_from;
+  return !!from && d.month >= from.slice(0, 7);
+};
 
 function BoardTab() {
   const colors = useColors();
@@ -154,7 +180,7 @@ function MissedTab() {
       ) : (
         <View style={{ gap: 14, opacity: q.isPlaceholderData ? 0.5 : 1 }}>
           <Text variant="footnote" style={{ color: colors.ink2 }}>
-            In the groups the office switched on, the first {d.rules.required_per_week} lessons of each week must be rated {deadline(d.rules)}. Each student left without a rating is a fine of {uzs(d.rules.fine_uzs)}; teachers who share a lesson share its fines. The office can waive one.
+            {weekly(d) ? 'In the groups the office switched on, each student is rated once a week, by Sunday, 23:59.' : `In the groups the office switched on, the first ${d.rules.required_per_week} lessons of each week must be rated ${deadline(d.rules)}.`} Each student left without a rating is a fine of {uzs(d.rules.fine_uzs)}. {weekly(d) ? 'Only the main teacher pays for a missed week: the one with the most of the group’s lessons that week.' : 'Teachers who share a lesson share its fines.'} The office can waive one.
           </Text>
           {d.items.length === 0 ? (
             <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12, borderRadius: 12, backgroundColor: colors.goodTint, paddingHorizontal: 14, paddingVertical: 12 }}>
@@ -179,7 +205,7 @@ function MissedTab() {
                       <View style={{ flexDirection: 'row', alignItems: 'flex-start', gap: 12 }}>
                         <View style={{ flex: 1 }}>
                           <Text variant="subhead" weight="bold" style={{ color: colors.ink }}>
-                            {formatDate(first.date)}
+                            {weekOfItem(first) ?? formatDate(first.date)}
                           </Text>
                           <Text variant="caption" weight="medium" numberOfLines={1} style={{ color: colors.ink2 }}>
                             {teacherTitle(parseClassName(first.group_name))}
