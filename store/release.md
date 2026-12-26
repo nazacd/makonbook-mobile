@@ -105,7 +105,7 @@ Android from the alpha track, iOS from TestFlight (step 5 puts both there):
   opens the phone's dialer and "Telegram" the chat; two children, one press to
   change between them;
 - as a teacher: More, "What parents see": the phone number is right, and the
-  Telegram username appears for a parent.
+  Telegram username appears for a parent only after "Yes, this is me".
 
 ## 5. Submit
 

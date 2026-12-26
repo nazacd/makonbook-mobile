@@ -51,7 +51,7 @@ Who can see your information
 
 • You, on every phone where you are signed in.
 • Your teachers and support teachers, for the students they teach or help. They see how often you used Mako in work they set, not what you wrote to him.
-• If you are a teacher at SAT MAKON: the parents of your students see your name, photo, subject and the phone number the school has for you, so that they can call you. They see your Telegram username only if you add it in More, under "What parents see"; you can remove it there at any time.
+• If you are a teacher at SAT MAKON: the parents of your students see your name, photo, subject and the phone number the school has for you, so that they can call you. They see your Telegram username only if you add it in More, under "What parents see", and confirm that it is yours; you can remove it there at any time.
 • SAT MAKON office staff.
 • People who have your parent code, as described above.
 • Other people in the app: in the Arena they see your username (or your first name and an initial), your photo, your ratings and matches, whether you are online, and your messages. On competition, rating and vocabulary boards they see your first name and an initial, and on the vocabulary board your photo; there, students of your own groups see your full name. Decks you share can be read by everyone signed in.

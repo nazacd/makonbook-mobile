@@ -25,10 +25,11 @@ const at = (date: string, time: string) => new Date(`${date}T${time}:00+05:00`).
 function lessonsOn(l: Legacy, date: string): PLesson[] {
   const out: PLesson[] = [];
   for (const g of l.groups) {
-    const slot = g.schedule.find((s) => s.weekdays.includes(weekday(date)) && (!s.begin_date || date >= s.begin_date) && (!s.end_date || date <= s.end_date));
+    const slots = g.schedule.filter((s) => s.weekdays.includes(weekday(date)) && (!s.begin_date || date >= s.begin_date) && (!s.end_date || date <= s.end_date)).sort((a, b) => a.begin_time.localeCompare(b.begin_time));
     const said = l.attendance.find((x) => x.group_id === g.id)?.days.find((d) => d.date === date)?.state;
-    if (!slot && !said) continue;
-    out.push(lesson(l, { id: g.id, name: g.name }, g.discipline, date, slot, said));
+    // Two lessons on one day are two: both have the day's attendance, the first has the homework.
+    if (slots.length > 0) slots.forEach((slot, i) => out.push(lesson(l, { id: g.id, name: g.name }, g.discipline, date, slot, said, i === 0)));
+    else if (said) out.push(lesson(l, { id: g.id, name: g.name }, g.discipline, date, undefined, said));
   }
   // A group they have left: only what was written down.
   for (const a of l.attendance) {
@@ -38,19 +39,19 @@ function lessonsOn(l: Legacy, date: string): PLesson[] {
   return out.sort((a, b) => (a.begin ?? '').localeCompare(b.begin ?? ''));
 }
 
-function lesson(l: Legacy, group: { id: number; name: string }, discipline: string, date: string, slot: Group['schedule'][number] | undefined, said: 'present' | 'late' | 'absent' | undefined): PLesson {
+function lesson(l: Legacy, group: { id: number; name: string }, discipline: string, date: string, slot: Group['schedule'][number] | undefined, said: 'present' | 'late' | 'absent' | undefined, first = true): PLesson {
   const starts = slot ? at(date, slot.begin_time) : null;
   const ends = slot ? at(date, slot.end_time) : null;
-  const check = l.checks.find((c) => c.group.id === group.id && c.day === date);
+  const check = !first ? undefined : l.checks.find((c) => c.group.id === group.id && c.day === date);
   // Over for an hour and nobody wrote it down: neutral, not an absence.
   const state = said ?? (starts && Date.parse(starts) > l.now ? 'planned' : ends && Date.parse(ends) + 3_600_000 > l.now ? 'waiting' : 'not_recorded');
   return { group, subject: subjectOf(group.name, discipline), date, begin: slot?.begin_time ?? null, end: slot?.end_time ?? null, starts_at: starts, ends_at: ends, room: slot?.classroom ? roomNumber(slot.classroom) : '', state, homework: check && state !== 'absent' ? (check.done ? 'done' : 'not_done') : null };
 }
 
-const weeksOf = (l: Legacy): PWeek[] => (l.rating?.weeks ?? []).map((w) => ({ week: w.week, until: w.until, given_on: null, group: { id: w.group_id, name: w.group_name }, subject: subjectOf(w.group_name), grade: w.grade, from: w.from, homework: w.homework, progress: w.progress, activity: w.activity, attendance: w.attendance, behavior: w.behavior, comment: w.comment, teacher_name: w.teacher_name }));
+const weeksOf = (l: Legacy): PWeek[] => (l.rating?.weeks ?? []).map((w) => ({ week: w.week, until: w.until, given_on: w.until, group: { id: w.group_id, name: w.group_name }, subject: subjectOf(w.group_name), grade: w.grade, from: w.from, homework: w.homework, progress: w.progress, activity: w.activity, attendance: w.attendance, behavior: w.behavior, comment: w.comment, teacher_name: w.teacher_name }));
 
 const examsOf = (l: Legacy): PExam[] =>
-  (l.rating?.term_grades ?? []).map((t) => ({ exam_id: null, kind: t.term, title: t.title ?? '', date: t.awarded_on, group: { id: t.group_id, name: t.group_name }, subject: subjectOf(t.group_name), status: 'checked', score: t.score, maximum: t.maximum, percent: t.percent, grade: Math.round((t.percent / 20) * 10) / 10 }));
+  (l.rating?.term_grades ?? []).map((t) => ({ exam_id: null, kind: t.term, title: t.title ?? '', date: t.awarded_on, group: { id: t.group_id, name: t.group_name }, subject: subjectOf(t.group_name), status: 'checked', score: t.score, maximum: t.maximum, percent: t.percent, grade: Math.round((t.percent / 20) * 10) / 10, counts: true }));
 
 const LOW = 3;
 
@@ -78,7 +79,7 @@ export function gradesOf(l: Legacy): PGrades {
   const exams = examsOf(l);
   const left = [...weeks, ...exams].map((x) => x.group).filter((g, i, all) => !l.groups.some((x) => x.id === g.id) && all.findIndex((x) => x.id === g.id) === i);
   const one = (group: { id: number; name: string }, discipline: string, now: boolean) => ({ subject: subjectOf(group.name, discipline), group: { id: group.id, name: group.name }, now, course: null, weeks: weeks.filter((w) => w.group.id === group.id), exams: exams.filter((e) => e.group.id === group.id), earlier: [] });
-  return { subjects: [...l.groups.map((g) => one(g, g.discipline, true)), ...left.map((g) => one(g, '', false))], month: null };
+  return { today: schoolDate(l.now), subjects: [...l.groups.map((g) => one(g, g.discipline, true)), ...left.map((g) => one(g, '', false))], month: null };
 }
 
 export function diaryOf(l: Legacy, asked: string | null): PDiary {

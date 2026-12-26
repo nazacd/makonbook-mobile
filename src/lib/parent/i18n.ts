@@ -51,6 +51,7 @@ const uz = {
   teacherSays: (name: string) => `${name} yozdi:`,
   fromLessons: 'Darslardagi baholardan hisoblangan.',
   exams: 'Imtihonlar',
+  notCounted: 'Bu eng past natija. U kurs bahosiga qo‘shilmagan.',
   earlierCourse: (until: string) => `Oldingi kurs, ${until} gacha`,
   earlierGroup: 'Oldingi guruh',
   showAll: (n: number) => `Hammasini ko‘rsatish (${n})`,
@@ -103,6 +104,7 @@ const uz = {
 
   errNetwork: 'Internet aloqasi yo‘q. Ulanishni tekshirib, qayta urinib ko‘ring.',
   errTimeout: 'Server javob bermadi. Qayta urinib ko‘ring.',
+  errPaused: (until: string | null) => `Hozir yangi telefondan kirib bo‘lmaydi. Iltimos, ${until ? `${dateTimeIn('uz', until)} dan keyin` : 'birozdan keyin'} qayta urinib ko‘ring yoki maktabga qo‘ng‘iroq qiling.`,
   errRateLimited: (min: number) => `Juda ko‘p urinish. ${min} daqiqadan keyin qayta urinib ko‘ring.`,
   errServer: 'Serverda muammo. Birozdan keyin qayta urinib ko‘ring.',
   errOther: 'Nimadir xato ketdi. Qayta urinib ko‘ring.',
@@ -185,6 +187,7 @@ const ru: Strings = {
   teacherSays: (name: string) => `Пишет ${name}:`,
   fromLessons: 'Посчитано по оценкам за уроки.',
   exams: 'Экзамены',
+  notCounted: 'Это самый низкий результат. В оценку за курс он не входит.',
   earlierCourse: (until: string) => `Прошлый курс, до ${until}`,
   earlierGroup: 'Прошлая группа',
   showAll: (n: number) => `Показать все (${n})`,
@@ -237,6 +240,7 @@ const ru: Strings = {
 
   errNetwork: 'Нет соединения с интернетом. Проверьте подключение и попробуйте ещё раз.',
   errTimeout: 'Сервер не ответил. Попробуйте ещё раз.',
+  errPaused: (until: string | null) => `Сейчас нельзя войти с нового телефона. Пожалуйста, попробуйте ещё раз ${until ? `после ${dateTimeIn('ru', until)}` : 'немного позже'} или позвоните в школу.`,
   errRateLimited: (min: number) => `Слишком много попыток. Попробуйте ещё раз через ${min} мин.`,
   errServer: 'Проблема на сервере. Попробуйте чуть позже.',
   errOther: 'Что-то пошло не так. Попробуйте ещё раз.',
@@ -280,6 +284,8 @@ export function describeParentError(t: Strings, error: unknown): string {
   if (error.code === 'network') return t.errNetwork;
   if (error.code === 'timeout') return t.errTimeout;
   if (error.code === 'rate_limited') return t.errRateLimited(Math.max(1, Math.ceil((error.retryAfter ?? 900) / 60)));
+  // The office lets only phones and networks used before sign in, for some hours.
+  if (error.code === 'parent_sign_in_paused') return t.errPaused((error.body as { error?: { until?: string } } | undefined)?.error?.until ?? null);
   if (error.status >= 500) return t.errServer;
   return error.requestId ? `${t.errOther} (${error.requestId})` : t.errOther;
 }

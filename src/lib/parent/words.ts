@@ -1,7 +1,7 @@
 import { lessonName } from '@/lib/bookings/slots';
 import { addDays } from '@/lib/schedule';
 
-import { dayMonth, longWeekday, monthName, type Lang } from './i18n';
+import { dayMonth, longWeekday, monthName, weekIn, type Lang } from './i18n';
 import type { FiveKey, PCourse, PDiary, PExam, PLesson, PPart, PWeek, Subject } from './pages';
 
 // Everything the four pages say, as whole short sentences in Uzbek and
@@ -99,8 +99,8 @@ const ruTimes = (n: number) => `${n} ${plural(n, 'раз', 'раза', 'раз')
 
 /** What a lesson's state is called where there is no room for a sentence. */
 export const STATE: Record<Lang, Record<PLesson['state'], string>> = {
-  uz: { planned: 'Bo‘ladi', waiting: 'Boshlandi', present: 'Keldi', late: 'Kechikdi', absent: 'Kelmadi', not_recorded: 'Belgilanmagan' },
-  ru: { planned: 'Будет', waiting: 'Начался', present: 'На уроке', late: 'Опоздание', absent: 'Пропуск урока', not_recorded: 'Не отмечено' },
+  uz: { planned: 'Bo‘ladi', waiting: 'Boshlandi', present: 'Keldi', late: 'Kechikdi', absent: 'Kelmadi', not_recorded: 'Davomat belgilanmagan' },
+  ru: { planned: 'Будет', waiting: 'Начался', present: 'На уроке', late: 'Опоздание', absent: 'Пропуск урока', not_recorded: 'Посещение не отмечено' },
 };
 
 /** "Bugun", "Kecha", "Ertaga", else "22-dekabr, seshanba". */
@@ -192,8 +192,21 @@ export const FIVE: { key: FiveKey; uz: string; ru: string }[] = [
 /** The month in words: the one thing the diary's page says first. */
 export function monthSentence(lang: Lang, d: PDiary): string {
   const { lessons, came } = d.summary;
-  if (lessons === 0) return lang === 'uz' ? 'Bu oyda hali dars belgilanmagan.' : 'В этом месяце уроки пока не отмечены.';
-  return lang === 'uz' ? (came === lessons ? `${lessons} ta darsning hammasiga keldi.` : `${lessons} ta darsdan ${came} tasiga keldi.`) : came === lessons ? `Ребёнок был на всех уроках: ${lessons}.` : `Ребёнок был на ${came} ${plural(came, 'уроке', 'уроках', 'уроках')} из ${lessons}.`;
+  if (lessons === 0) return lang === 'uz' ? 'Bu oyda davomat hali belgilanmagan.' : 'В этом месяце посещение пока не отмечено.';
+  // Few of the lessons were written down: say so, or "all" would mean them all.
+  const unknown = d.days.flatMap((x) => x.lessons).filter((x) => x.state === 'not_recorded').length;
+  if (unknown >= lessons) return lang === 'uz' ? `Davomati belgilangan ${lessons} ta darsdan ${came} tasiga keldi.` : `Посещение отмечено на ${lessons} ${plural(lessons, 'уроке', 'уроках', 'уроках')}, ребёнок был на ${came}.`;
+  if (came === lessons && lessons > 1) return lang === 'uz' ? `${lessons} ta darsning hammasiga keldi.` : `Ребёнок был на всех уроках: ${lessons}.`;
+  return lang === 'uz' ? `${lessons} ta darsdan ${came} tasiga keldi.` : `Ребёнок был на ${came} ${plural(came, 'уроке', 'уроках', 'уроках')} из ${lessons}.`;
+}
+
+/** A run of days nobody wrote down, in one quiet line: "3–17-oktabr: 8 ta dars. Davomat belgilanmagan." */
+export const quietDays = (lang: Lang, from: string, until: string, lessons: number) => `${weekIn(lang, from, until)}: ${lang === 'uz' ? `${lessons} ta dars` : ruLessons(lessons)}. ${STATE[lang].not_recorded}.`;
+
+/** The grade shown is of a course that is over, while the new one has nothing yet. Null: the present course's. */
+export function endedCourse(lang: Lang, c: PCourse, today: string): string | null {
+  if (c.so_far || c.grade == null || !c.to || c.to >= today) return null;
+  return lang === 'uz' ? `Bu ${dayMonth(lang, c.to)}da tugagan kursning bahosi.` : `Это оценка за курс, который закончился ${dayMonth(lang, c.to)}.`;
 }
 
 /** What else there is to say of the month, a line each; nothing when all was well. */

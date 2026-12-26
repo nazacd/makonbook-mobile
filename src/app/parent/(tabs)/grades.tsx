@@ -12,7 +12,7 @@ import { useColors } from '@/design/colors';
 import { dayMonth, weekIn } from '@/lib/parent/i18n';
 import { useParentGrades, type PCourse, type PExam, type PSubject, type PWeek } from '@/lib/parent/pages';
 import { useParent } from '@/lib/parent/session';
-import { examName, examResult, FIVE, gradeWord, madeOf, num, partName, partShare, placeSentence, subjectName } from '@/lib/parent/words';
+import { endedCourse, examName, examResult, FIVE, gradeWord, madeOf, num, partName, partShare, placeSentence, subjectName } from '@/lib/parent/words';
 
 /** What a link is about. */
 type Link = { child?: string; group?: string; week?: string; day?: string; exam?: string };
@@ -37,7 +37,7 @@ export default function ParentGrades() {
         ) : (
           <>
             {d.subjects.map((s) => (
-              <SubjectGrades key={s.group.id} s={s} twice={d.subjects.filter((x) => x.now === s.now && subjectName(lang, x) === subjectName(lang, s)).length > 1} link={mine.group == null || mine.group === String(s.group.id) ? mine : {}} />
+              <SubjectGrades key={s.group.id} s={s} today={d.today} twice={d.subjects.filter((x) => x.now === s.now && subjectName(lang, x) === subjectName(lang, s)).length > 1} link={mine.group == null || mine.group === String(s.group.id) ? mine : {}} />
             ))}
             {d.month && (
               <Box>
@@ -55,13 +55,14 @@ export default function ParentGrades() {
   );
 }
 
-function SubjectGrades({ s, twice, link }: { s: PSubject; /** Another group of the same subject: its name tells them apart. */ twice: boolean; link: Link }) {
+function SubjectGrades({ s, today, twice, link }: { s: PSubject; today: string; /** Another group of the same subject: its name tells them apart. */ twice: boolean; link: Link }) {
   const colors = useColors();
   const { t, lang } = useParent();
   const [from, setFrom] = useState(false);
   const isWeek = (w: PWeek) => (link.week != null ? w.week === link.week : link.exam == null && link.day != null && link.day >= w.week && link.day <= w.until);
   const isExam = (x: PExam) => link.exam != null && x.exam_id === link.exam;
   const c = s.course;
+  const ended = c && endedCourse(lang, c, today);
   return (
     <View style={{ gap: 12 }}>
       <Heading note={!s.now ? t.earlierGroup : twice ? s.group.name : undefined}>{subjectName(lang, s)}</Heading>
@@ -79,9 +80,9 @@ function SubjectGrades({ s, twice, link }: { s: PSubject; /** Another group of t
                 </Text>
                 <Grade lang={lang} grade={c.grade} big />
               </View>
-              {c.so_far && (
+              {(c.so_far || ended) && (
                 <Text variant="body" style={{ color: colors.ink2 }}>
-                  {t.soFar}
+                  {ended ?? t.soFar}
                 </Text>
               )}
               {c.parts.length > 0 && (
@@ -223,7 +224,7 @@ function WeekRow({ w, start }: { w: PWeek; start: boolean }) {
 
 function ExamRow({ x }: { x: PExam }) {
   const colors = useColors();
-  const { lang } = useParent();
+  const { t, lang } = useParent();
   return (
     <View accessible style={{ borderRadius: 18, borderWidth: 1, borderColor: colors.line, backgroundColor: colors.surface, padding: 14, gap: 3 }}>
       <Text variant="headline" style={{ color: colors.ink }}>
@@ -233,6 +234,11 @@ function ExamRow({ x }: { x: PExam }) {
         {dayMonth(lang, x.date)}. {examResult(lang, x)}.
       </Text>
       {x.grade != null && <Grade lang={lang} grade={x.grade} />}
+      {!x.counts && (
+        <Text variant="callout" style={{ color: colors.ink2 }}>
+          {t.notCounted}
+        </Text>
+      )}
     </View>
   );
 }

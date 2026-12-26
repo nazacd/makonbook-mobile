@@ -158,6 +158,12 @@ export function describeError(error: unknown): string {
       return 'This re-check has been answered already.';
     case 'appeal_closed':
       return 'A re-check is asked for once, within a few days of the results, and this one can’t be asked for now.';
+    case 'invalid_telegram_username':
+      return 'A Telegram username has 5 to 32 letters, numbers and _.';
+    case 'telegram_username_taken':
+      return 'Another teacher has this Telegram username. Check the spelling. If it is yours, tell the office.';
+    case 'telegram_username_changed':
+      return 'Another username was saved a moment ago, maybe on your other phone. Look at it before you confirm.';
     case 'exam_not_over':
       return 'The answer sheet opens when the exam is over.';
     case 'exam_not_published':

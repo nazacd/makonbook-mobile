@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
-import { UserRound } from 'lucide-react-native';
-import { Keyboard, Platform, ScrollView, StyleSheet, TextInput, View } from 'react-native';
+import { Phone, UserRound } from 'lucide-react-native';
+import { Keyboard, Linking, Platform, ScrollView, StyleSheet, TextInput, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { Button } from '@/components/Button';
@@ -12,6 +12,7 @@ import { useColors } from '@/design/colors';
 import * as haptics from '@/design/haptics';
 import { ApiError } from '@/lib/api/client';
 import { describeParentError } from '@/lib/parent/i18n';
+import { useParentTeachers } from '@/lib/parent/pages';
 import { TooManyChildrenError, useParent, type SavedChild } from '@/lib/parent/session';
 
 const LENGTH = 5;
@@ -23,11 +24,14 @@ const BOXES = Array.from({ length: LENGTH }, (_, i) => i);
 export function CodeForm({ onDone }: { onDone?: (kid: SavedChild) => void }) {
   const colors = useColors();
   const insets = useSafeAreaInsets();
-  const { t, addChild } = useParent();
+  const { t, addChild, selected } = useParent();
   const [code, setCode] = useState('');
   const [busy, setBusy] = useState(false);
   const [wrong, setWrong] = useState(false);
   const [problem, setProblem] = useState<string | null>(null);
+  const [paused, setPaused] = useState(false);
+  // Known only on a phone that already follows a child.
+  const school = useParentTeachers(selected).data?.school.phone;
   const keyboard = useKeyboardHeight();
 
   async function submit(value: string) {
@@ -35,6 +39,7 @@ export function CodeForm({ onDone }: { onDone?: (kid: SavedChild) => void }) {
     setBusy(true);
     setWrong(false);
     setProblem(null);
+    setPaused(false);
     try {
       const kid = await addChild(value);
       haptics.success();
@@ -45,6 +50,7 @@ export function CodeForm({ onDone }: { onDone?: (kid: SavedChild) => void }) {
         setWrong(true);
         setCode('');
       } else {
+        setPaused(e instanceof ApiError && e.code === 'parent_sign_in_paused');
         setProblem(e instanceof TooManyChildrenError ? t.tooManyChildren : describeParentError(t, e));
       }
       setBusy(false);
@@ -83,7 +89,8 @@ export function CodeForm({ onDone }: { onDone?: (kid: SavedChild) => void }) {
             {t.codeIntro}
           </Text>
         </View>
-        {problem && <Notice tone="error" message={problem} />}
+        {problem && <Notice tone={paused ? 'warning' : 'error'} message={problem} />}
+        {paused && school && <Button label={t.callSchool} icon={Phone} variant="secondary" onPress={() => void Linking.openURL(`tel:${school}`).catch(() => {})} />}
         <PrivacyLink label={t.privacy} />
       </ScrollView>
       <View style={{ paddingHorizontal: 20, paddingTop: 12, paddingBottom: (keyboard ? 0 : insets.bottom) + 12, borderTopWidth: 1, borderTopColor: colors.line }}>
