@@ -8,8 +8,7 @@ import { ApiError, request, requestOrNone } from './client';
 import { supportOnly, useMe } from './queries';
 
 // Teachers' own homework: the groups and what they were given, the sets read
-// from a teacher's PDFs, checking and giving them. Not in api/openapi.yaml
-// yet, so the calls are typed by hand (lib/sets/types). An older API answers
+// from a teacher's PDFs, checking and giving them. An older API answers
 // 404, and someone who teaches no group 403: then none of it shows.
 
 const base = '/v1/teacher/homework';

@@ -35,14 +35,14 @@ export function PdfGate({ ready }: { /** The navigator is drawing routes. */ rea
     if (person) void resumeUploads(person);
   }, [person]);
 
-  // A PDF has arrived: its set is in the lists.
+  // A PDF has arrived: its set is in the lists. Or the server takes none now: the lists say so.
   const told = useRef(new Set<string>());
   useEffect(
     () =>
       subscribeUploads(() => {
         for (const u of uploadsNow())
-          if (u.phase === 'done' && !told.current.has(u.key)) {
-            told.current.add(u.key);
+          if ((u.phase === 'done' || (u.phase === 'failed' && /^import_/.test(u.problem?.code ?? ''))) && !told.current.has(u.key + u.phase)) {
+            told.current.add(u.key + u.phase);
             void queryClient.invalidateQueries({ queryKey: ['teacher-homework'] });
           }
       }),
