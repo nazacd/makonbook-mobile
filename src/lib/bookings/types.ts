@@ -1,91 +1,39 @@
-import type { Subject } from '@/lib/api/support';
+import type { ResponseOf } from '@/lib/api/client';
+import type { paths } from '@/lib/api/schema';
+import type { Schemas } from '@/lib/api/types';
 
-// A teacher books a support session for their own students (the API's section
-// on bookings). Written by hand from the settled contract until its branch is
-// in api/openapi.yaml.
+// A teacher books a support session for their own students (the API's spec
+// 36.7): the contract's shapes under the names the screens use.
 
-export type Person = { id: number; name: string };
-export type TopicRef = { id: number | null; subject: Subject; name: string };
-export type BookingTopic = { id: number; subject: Subject; name: string; description: string; minutes: number; capacity: number };
+export type Person = Schemas['SupportPerson'];
+/** One in a teacher's own words has an id too, once it was booked, but isn't among the office's topics. */
+export type TopicRef = Schemas['SupportTopicRef'];
 
-/** What keeps a student from a time. */
-export type Busy = { kind: 'lesson' | 'support'; name: string; starts_at: string; ends_at: string };
-export type BookingStudent = Person & { photo_url: string | null; chosen: boolean; busy: Busy[] };
-/** A free time. `busy`: every student of the list who can't then, ticked or not. */
-export type Slot = { starts_at: string; ends_at: string; suits: boolean; busy: number[] };
-/** A session the support teacher planned that these students may join. */
-export type JoinSlot = { session_id: string; topic: TopicRef; starts_at: string; ends_at: string; room: string; places: number; taken: number; same_topic: boolean; suits: boolean; busy: number[] };
-
-export type WhyNot = 'no_support_teacher' | 'support_off' | 'no_hours' | 'no_free_time';
-export type AttachedTeacher = Person & { photo_url: string | null; headline: string; subjects: Subject[]; languages: string; room: string; online: boolean; notice_hours: number };
-
+/** What keeps a student from a time. `sure` false: they may have it (an extra lesson of their group). */
+export type Busy = Schemas['SupportBusy'];
+export type BookingStudent = Schemas['SupportBookStudent'];
+/** A free time. `busy`: every student of the list who can't then, ticked or not; `maybe`: those who may have a lesson, which stops nothing. */
+export type Slot = Schemas['SupportFreeSlot'];
 /** GET …/options: everything for the booking page in one call. */
-export type BookingOptions = {
-  support_teacher: AttachedTeacher | null;
-  why_not: WhyNot | null;
-  message: string | null;
-  /** Null: the topic says it, or own words must. */
-  subject: Subject | null;
-  topics: BookingTopic[];
-  /** The three booked last; one in the teacher's own words has no id. */
-  recent: (Omit<BookingTopic, 'id'> & { id: number | null })[];
-  topic: number | null;
-  minutes: number;
-  until: string;
-  students: BookingStudent[];
-  slots: Slot[];
-  join: JoinSlot[];
-};
+export type BookingOptions = Schemas['SupportBookOptions'];
+/** A session the support teacher planned that these students may join; `places` are those left. */
+export type JoinSlot = BookingOptions['join'][number];
+export type WhyNot = NonNullable<BookingOptions['why_not']>;
 
-export type Problem = { code: 'lesson' | 'support_lesson' | 'homework_check' | 'hours' | 'support_off' | 'detached'; message: string; students: Person[] };
-export type Canceller = 'student' | 'support_teacher' | 'teacher' | 'office';
-
+export type Problem = Schemas['SupportProblem'];
 /** One teacher's students in one support session. */
-export type Booking = {
-  id: string;
-  status: 'booked' | 'held' | 'cancelled';
-  session_id: string | null;
-  starts_at: string;
-  ends_at: string;
-  topic: TopicRef;
-  support_teacher: Person;
-  room: string;
-  meeting_link: string;
-  /** For the support teacher only. */
-  note: string;
-  /** The support teacher's, for the students. */
-  session_note: string;
-  only_mine: boolean;
-  students: (Person & { status: 'booked' | 'done' | 'missed' | 'cancelled'; cancelled_by: Canceller | null; cancel_reason: string })[];
-  /** Students of other people in the same session. */
-  others: number;
-  can_change: boolean;
-  can_cancel: boolean;
-  /** Something changed after the booking; the lesson still stands until somebody moves or cancels it. */
-  problem: Problem | null;
-  cancelled_by: Canceller | null;
-  cancel_reason: string;
-  created_at: string;
-};
-export type Bookings = { support_teacher: AttachedTeacher | null; why_not: WhyNot | null; message: string | null; coming: Booking[]; past: Booking[] };
+export type Booking = Schemas['SupportBooking'];
+export type Canceller = NonNullable<Booking['cancelled_by']>;
+/** The teacher's bookings: `coming` whole, `past` in pages. */
+export type Bookings = ResponseOf<'/v1/teacher/support-bookings', 'get'>;
 
-type TopicInput = { topic_id?: number; topic_text?: string; subject?: Subject };
-export type BookInput = TopicInput & { key: string; student_ids: number[]; starts_at?: string; session_id?: string; note: string; only_mine: boolean };
+type Body<O> = O extends { requestBody: { content: { 'application/json': infer B } } } ? B : never;
+export type BookInput = Body<paths['/v1/teacher/support-bookings']['post']>;
 /** Only what changes. */
-export type BookingChange = TopicInput & { student_ids?: number[]; starts_at?: string; session_id?: string; note?: string; reason?: string };
+export type BookingChange = Body<paths['/v1/teacher/support-bookings/{id}']['put']>;
 
 /** What a refused booking brings along. */
-export type Refused = { nearest?: Slot[]; clashes?: { student: Person; busy: Busy }[]; places?: number };
+export type Refused = Pick<Schemas['SupportSlotError']['error'], 'nearest' | 'clashes' | 'places'>;
 
 /** The support teacher moves a session of theirs in one step. */
-export type MoveOptions = { minutes: number; until: string; students: BookingStudent[]; slots: Slot[] };
-
-// What the support lessons' own answers have since; an older API sends none of it.
-/** On a student's request. */
-export type RequestExtras = { booked_by?: Person | null; cancelled_by_who?: Canceller | null };
-/** On a support teacher's card, for a student. */
-export type CardExtras = { yours?: boolean; yours_with?: Person[] };
-/** On a session in the support teacher's planner. */
-export type SessionExtras = { bookings?: { id: string; teacher: Person; note: string; problem: Problem | null }[] };
-/** On a student of such a session. */
-export type SessionStudentExtras = { booked_by?: Person | null };
+export type MoveOptions = ResponseOf<'/v1/teacher/support/sessions/{id}/slots', 'get'>;

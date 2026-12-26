@@ -72,6 +72,7 @@ export function BookingCard({ b, now, whole = false }: { b: Booking; now: number
               </Pressable>
             )}
             {b.others > 0 && <Line icon={Users} text={`${b.others === 1 ? '1 more student' : `${b.others} more students`} in the same lesson`} />}
+            {b.only_mine && b.status === 'booked' && <Line icon={Users} text="Only your students: nobody else can join" />}
             {!!b.note && <Line icon={MessageSquareText} text={`Your note for ${b.support_teacher.name.split(' ')[0]}: ${b.note}`} />}
             {!!b.session_note && <Line icon={MessageSquareText} text={`For the students: ${b.session_note}`} />}
           </View>

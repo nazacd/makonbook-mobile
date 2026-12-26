@@ -10,7 +10,7 @@ import { Notice } from '@/components/Notice';
 import { EmptyState, ErrorState, Skeleton } from '@/components/States';
 import { Text } from '@/components/Text';
 import { useColors } from '@/design/colors';
-import { needsLook, useBookings } from '@/lib/api/bookings';
+import { needsLook, useBookings, useEarlierBookings } from '@/lib/api/bookings';
 import { describeError } from '@/lib/api/errors';
 import { useNow } from '@/lib/clock';
 import type { Booking } from '@/lib/bookings/types';
@@ -31,6 +31,10 @@ export function BookingList() {
   const words = d?.why_not ? whyNotWords(d.why_not, d.message, d.support_teacher?.name) : null;
   const look = (d?.coming ?? []).filter(needsLook);
   const coming = (d?.coming ?? []).filter((b) => !needsLook(b));
+  const total = d?.past_total ?? 0;
+  const [earlier, setEarlier] = useState(false);
+  const more = useEarlierBookings(total, earlier);
+  const past = [...(d?.past ?? []), ...(more.data?.pages ?? []).flatMap((p) => p.past)].filter((b, i, all) => all.findIndex((x) => x.id === b.id) === i);
   const first = d?.support_teacher?.name.split(' ')[0];
   return (
     <View style={{ flex: 1, backgroundColor: colors.bg }}>
@@ -70,7 +74,11 @@ export function BookingList() {
               ) : (
                 <EmptyState icon={LifeBuoy} title="Nothing booked" message={`${first ? `${first} is your support teacher. ` : ''}Book a lesson for a student who needs more help: from here, or from their group’s list.`} />
               ))}
-            <Part title="Before" list={d.past} now={now} />
+            <Part title="Before" list={past} now={now} />
+            {more.isError && <Notice tone="error" message={describeError(more.error)} />}
+            {past.length < total && (!earlier || more.isError || more.isFetching || more.hasNextPage) && (
+              <Button label={`Show earlier ones (${total - past.length})`} variant="secondary" loading={more.isFetching} onPress={() => (earlier ? void (more.isError && !more.data ? more.refetch() : more.fetchNextPage()) : setEarlier(true))} />
+            )}
           </>
         )}
       </ScrollView>
