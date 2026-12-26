@@ -98,7 +98,14 @@ Android from the alpha track, iOS from TestFlight (step 5 puts both there):
   with share → SATMAKON ("Open in" or "Copy to"), each with the app closed and
   with it open; switch the internet off while it is being sent, close the app,
   open it again: it goes on. As a student: the PDF must only get a kind "no";
-- choose a profile photo; a homework check; the parent's screens.
+- choose a profile photo; a homework check;
+- as a parent, with the 5-digit code: the four pages in Uzbek and Russian, with
+  the phone's largest text too; a notification for a lesson, a week and an exam
+  opens the right page and line, also with the app closed; "Qo‘ng‘iroq qilish"
+  opens the phone's dialer and "Telegram" the chat; two children, one press to
+  change between them;
+- as a teacher: More, "What parents see": the phone number is right, and the
+  Telegram username appears for a parent.
 
 ## 5. Submit
 

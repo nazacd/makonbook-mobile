@@ -59,7 +59,7 @@ For SAT MAKON students
 • Lesson ratings and exam results
 
 For parents
-Enter your child's parent code to follow their classes, attendance, homework, lesson ratings and exam results, in Uzbek or Russian, and to write to the SAT MAKON office. No account needed.
+Enter your child's 5-digit parent code and see, in simple words in Uzbek or Russian: how today went and when the next lesson is; grades out of 5; a diary with attendance and homework for every lesson; and the teachers, to call or message. You can also write to the school. No account needed.
 
 For teachers
 Take attendance with a rotating QR code, set work, rate lessons, check homework and follow each group's results.
@@ -82,7 +82,7 @@ A new SATMAKON:
 • Homework and lessons from your teachers
 • Mako, the AI tutor, for students in our groups
 • Notifications about your classes, homework and results
-• Parents see homework, ratings and exam results
+• A simpler app for parents: today, grades, diary and teachers
 • A new look, light and dark
 ```
 

@@ -11,6 +11,7 @@ import { Icon } from '@/components/Icon';
 import { AiPermissionSheet } from '@/components/consent/AiPermission';
 import { answerWord } from '@/components/consent/words';
 import { ListRow } from '@/components/ListRow';
+import { WhatParentsSee } from '@/components/parent/TeacherCard';
 import { Section } from '@/components/Section';
 import { SegmentedControl } from '@/components/SegmentedControl';
 import { useTabBottomPadding, useTabTopPadding } from '@/components/shell/AppTabs';
@@ -129,6 +130,8 @@ function ProfileScreen({ profile }: { profile: Profile }) {
         {profile.email ? <ListRow icon={Mail} label="Email" value={profile.email} separator /> : null}
       </Section>
 
+      {!student && <WhatParentsSee me={profile} />}
+
       {student ? (
         <Section title="Your study">
           <ListRow icon={Medal} label="Your progress" onPress={() => router.push('/progress')} />
@@ -229,7 +232,7 @@ function ParentCode({ code, failed }: { code: string | null; failed: boolean }) 
         </Pressable>
       </View>
       <Text variant="footnote" style={{ color: colors.ink2, marginTop: 6 }}>
-        Your parents enter it in SATMAKON on their own phone, under “Ota-onalar uchun”, to see your classes and attendance.
+        Your parents enter it in SATMAKON on their own phone, under “Ota-onalar uchun”, to see your lessons, homework and grades.
       </Text>
     </Card>
   );

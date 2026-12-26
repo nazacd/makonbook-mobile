@@ -1,4 +1,4 @@
-import { Stack, useLocalSearchParams } from 'expo-router';
+import { Stack } from 'expo-router';
 import { Check, Clock } from 'lucide-react-native';
 import { useEffect, useState } from 'react';
 import { Platform, ScrollView, StyleSheet, TextInput, View } from 'react-native';
@@ -29,9 +29,7 @@ const MAX = 2000;
 export default function ReportScreen() {
   const colors = useColors();
   const insets = useSafeAreaInsets();
-  const { child } = useLocalSearchParams<{ child: string }>();
-  const { t, lang, kids } = useParent();
-  const kid = kids.find((k) => String(k.client_id) === child);
+  const { t, lang, selected: kid } = useParent();
   const groups = useChildView(kid).data?.groups ?? [];
   const reports = useChildReports(kid);
   const send = useSendReport(kid);

@@ -4,7 +4,7 @@ import { assignedHref, kindOfSlug } from '@/components/assignments/AssignmentCar
 import { FOUNDATION_ID } from '@/lib/api/foundation';
 
 // A notification's `link` is a path of the web app ("/homework",
-// "/term-exams/41"), or the phone's own for a parent ("/parent/report"): the
+// "/term-exams/41"), or the phone's own for a parent ("/parent/attendance/7?day=…"): the
 // server keeps one address for both. This is the one place that turns it into
 // a screen of this app, for the list and for a tapped push alike.
 //
@@ -28,20 +28,24 @@ export function hrefForLink(link: string | null | undefined, role: Role, { child
 
   if (role === 'parent') {
     if (head !== 'parent' || child == null) return null;
-    const kid = String(child);
+    // Which line of the page it is about; an old link has none. `child` says whose it is: another child's page marks nothing.
+    const q = (name: string) => new RegExp(`[?&]${name}=([\\w-]+)`).exec(link)?.[1];
+    const about = (o: Record<string, string | undefined>) => ({ child: String(child), day: undefined, group: undefined, week: undefined, exam: undefined, ...o });
     switch (second) {
       case undefined:
         return '/parent';
       case 'attendance':
-        return third && /^-?\d+$/.test(third) ? { pathname: '/parent/attendance/[groupId]', params: { groupId: third, child: kid } } : '/parent';
-      case 'report':
-        return { pathname: '/parent/report', params: { child: kid } };
-      case 'rating':
-        return { pathname: '/parent/rating', params: { child: kid } };
+        return { pathname: '/parent/diary', params: about({ day: q('day'), group: third && /^-?\d+$/.test(third) ? third : q('group') }) };
       case 'homework':
-        return { pathname: '/parent/homework', params: { child: kid } };
+        return { pathname: '/parent/diary', params: about({ day: q('day'), group: q('group') }) };
+      case 'rating':
+        return { pathname: '/parent/grades', params: about({ day: q('day'), week: q('week'), exam: q('exam'), group: q('group') }) };
+      case 'teachers':
+        return '/parent/teachers';
+      case 'report':
+        return '/parent/report';
       case 'notifications':
-        return { pathname: '/parent/notifications', params: { child: kid } };
+        return '/parent/notifications';
     }
     return null;
   }

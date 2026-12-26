@@ -43,7 +43,7 @@ Days of use. We note on which days an account was used, once a day, to know how 
 
 Parents
 
-A student’s own screen in the app shows a parent code. Anyone who enters it in the app can see that student’s groups, schedule, attendance, homework checks, lesson ratings and exam results on their own phone, without being able to change anything. Share it only with your parents, and tell us if someone else has it. Parents have no account. They can send a message to the SAT MAKON office from the app; we receive the message, the group it is about and its language, and it also reaches our office staff in Telegram.
+A student’s own screen in the app shows a parent code. Anyone who enters it in the app can see that student’s groups, schedule, attendance, homework checks, grades and exam results on their own phone, without being able to change anything. They also see who teaches the student: the teacher’s name, photo, subject, phone number and, if the teacher has added it, Telegram username. Of a support teacher they see only the name and photo. Share it only with your parents, and tell us if someone else has it. Parents have no account. They can send a message to the SAT MAKON office from the app; we receive the message, the group it is about and its language, and it also reaches our office staff in Telegram.
 
 For students of the school we also hold the phone numbers of their parents or guardians, from the school’s records. We may use them to tell a parent, by text message or in our Telegram bot, that homework was not done or a lesson was missed.
 
@@ -51,6 +51,7 @@ Who can see your information
 
 • You, on every phone where you are signed in.
 • Your teachers and support teachers, for the students they teach or help. They see how often you used Mako in work they set, not what you wrote to him.
+• If you are a teacher at SAT MAKON: the parents of your students see your name, photo, subject and the phone number the school has for you, so that they can call you. They see your Telegram username only if you add it in More, under "What parents see"; you can remove it there at any time.
 • SAT MAKON office staff.
 • People who have your parent code, as described above.
 • Other people in the app: in the Arena they see your username (or your first name and an initial), your photo, your ratings and matches, whether you are online, and your messages. On competition, rating and vocabulary boards they see your first name and an initial, and on the vocabulary board your photo; there, students of your own groups see your full name. Decks you share can be read by everyone signed in.

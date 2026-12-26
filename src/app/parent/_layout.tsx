@@ -6,7 +6,8 @@ import { useColors } from '@/design/colors';
 import { useHeaderOptions, useSheetOptions } from '@/design/navigation';
 import { useParent } from '@/lib/parent/session';
 
-// A parent's screens: read only, for the children added on this phone. Shown
+// A parent's screens: four pages with a bar under them ((tabs)), and what opens
+// over them from the top or a button. Read only, for the children added on this phone. Shown
 // only while at least one child is saved and no student is signed in (the
 // root layout's guards).
 export default function ParentLayout() {
@@ -17,10 +18,8 @@ export default function ParentLayout() {
   const sheetOptions = { ...useSheetOptions(), headerRight: closeSheet };
   return (
     <Stack screenOptions={{ headerShown: false, contentStyle: { backgroundColor: colors.bg } }}>
-      <Stack.Screen name="index" />
-      <Stack.Screen name="attendance/[groupId]" options={headerOptions} />
-      <Stack.Screen name="rating" options={headerOptions} />
-      <Stack.Screen name="homework" options={headerOptions} />
+      <Stack.Screen name="(tabs)" />
+      <Stack.Screen name="settings" options={headerOptions} />
       <Stack.Screen name="notifications" options={headerOptions} />
       <Stack.Screen name="notification-settings" options={headerOptions} />
       <Stack.Screen name="report" options={sheetOptions} />
