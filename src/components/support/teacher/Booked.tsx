@@ -19,8 +19,8 @@ import * as haptics from '@/design/haptics';
 import { refusedWith, useMoveOptions, useMoveSession } from '@/lib/api/bookings';
 import { describeError } from '@/lib/api/errors';
 import type { SupportSession } from '@/lib/api/support';
-import { clashes, ranked } from '@/lib/bookings/slots';
-import type { SessionExtras, Slot } from '@/lib/bookings/types';
+import { clashes, doubts, ranked } from '@/lib/bookings/slots';
+import type { Slot } from '@/lib/bookings/types';
 
 import { ReasonSheet } from './sheets';
 
@@ -28,7 +28,7 @@ import { ReasonSheet } from './sheets';
 // their note, a session something happened to, and moving one in one step.
 
 /** The bookings in a session; undefined with an API that has none of it. */
-export const bookingsOf = (s: SupportSession) => (s as SupportSession & SessionExtras).bookings;
+export const bookingsOf = (s: SupportSession): SupportSession['bookings'] | undefined => s.bookings;
 export const problemOf = (s: SupportSession) => (s.status === 'scheduled' ? (bookingsOf(s)?.find((b) => b.problem)?.problem ?? null) : null);
 
 /** "Booked by Sarvar Karimov", with their note, which only the support teacher reads. */
@@ -183,7 +183,7 @@ export function MoveSheet({ s, onClose }: { s: SupportSession; onClose: () => vo
       ) : (
         <SlotPicker slots={o.slots} ids={ids} value={slot} onChange={setPick} />
       )}
-      {bad.map((c) => (
+      {[...bad, ...(slot && o ? doubts(slot, ids, o.students) : [])].map((c) => (
         <Text key={c.student.id} variant="footnote" style={{ color: colors.ink2 }}>
           {c.text}
         </Text>

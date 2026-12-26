@@ -5,7 +5,7 @@ import { Chip } from '@/components/Chip';
 import { Text } from '@/components/Text';
 import { useColors } from '@/design/colors';
 import * as haptics from '@/design/haptics';
-import { busyOf } from '@/lib/bookings/slots';
+import { busyOf, maybeOf } from '@/lib/bookings/slots';
 import type { Slot } from '@/lib/bookings/types';
 import { useNow } from '@/lib/clock';
 import { addDays, formatDate, schoolClock, schoolDate } from '@/lib/schedule';
@@ -35,6 +35,7 @@ export function SlotPicker({ slots, ids, value, onChange }: { slots: Slot[]; /**
           .map((s) => {
             const on = s.starts_at === value?.starts_at;
             const busy = busyOf(s, ids).length;
+            const maybe = busy ? 0 : maybeOf(s, ids).length;
             const time = schoolClock(Date.parse(s.starts_at));
             return (
               <Pressable
@@ -45,14 +46,14 @@ export function SlotPicker({ slots, ids, value, onChange }: { slots: Slot[]; /**
                 }}
                 accessibilityRole="radio"
                 accessibilityState={{ checked: on }}
-                accessibilityLabel={`${time}${busy ? `, ${busy === 1 ? 'one student is' : `${busy} students are`} busy` : ''}`}
+                accessibilityLabel={`${time}${busy ? `, ${busy === 1 ? 'one student is' : `${busy} students are`} busy` : maybe ? `, ${maybe === 1 ? 'one student' : `${maybe} students`} may have a lesson` : ''}`}
                 style={{ minWidth: 72, minHeight: 44, alignItems: 'center', justifyContent: 'center', borderRadius: 12, borderWidth: on ? 2 : 1, borderStyle: busy && !on ? 'dashed' : 'solid', borderColor: on ? colors.accent : colors.lineStrong, backgroundColor: on ? colors.accentTint : 'transparent', paddingHorizontal: 10 }}>
                 <Text variant="subhead" weight="bold" style={{ color: on ? colors.accent : busy ? colors.ink3 : colors.ink, fontVariant: ['tabular-nums'] }}>
                   {time}
                 </Text>
-                {busy > 0 && (
+                {busy + maybe > 0 && (
                   <Text variant="micro" style={{ color: colors.ink3, textTransform: 'none', letterSpacing: 0 }}>
-                    {busy} busy
+                    {busy ? `${busy} busy` : `${maybe} maybe`}
                   </Text>
                 )}
               </Pressable>

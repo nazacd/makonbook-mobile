@@ -25,8 +25,9 @@ import { describeError } from '@/lib/api/errors';
 import { refusedWith, useBook, useBooking, useBookingOptions, useChangeBooking } from '@/lib/api/bookings';
 import { useMe } from '@/lib/api/queries';
 import { SUBJECT_LABEL, type Subject } from '@/lib/api/support';
-import { busyOf, clashes, firstNames, overlaps, ranked } from '@/lib/bookings/slots';
+import { busyOf, clashes, doubts, firstNames, overlaps, ranked } from '@/lib/bookings/slots';
 import type { Booking, BookingOptions, JoinSlot, Slot } from '@/lib/bookings/types';
+import { schoolClock } from '@/lib/schedule';
 
 // "Book support" (a teacher; the API's section on bookings): their own
 // students, a free time of their support teacher, a topic, one button. The
@@ -42,9 +43,9 @@ export default function BookSupport() {
   const asked = (params.students ?? '').split(',').map(Number).filter(Boolean);
   const [groupId, setGroup] = useState<number | null>(() => Number(params.group) || (groups.length === 1 && !params.booking ? groups[0]!.id : null));
   const old = useBooking(params.booking ?? '');
-  const [topicAsked, setTopicAsked] = useState<number | undefined>(undefined);
+  const [length, setLength] = useState<{ topic?: number; ownWords?: boolean }>({});
   const enough = !!params.booking || groupId != null || asked.length > 0;
-  const q = useBookingOptions({ group: groupId ?? undefined, students: asked, topic: topicAsked, booking: params.booking }, enough);
+  const q = useBookingOptions({ group: groupId ?? undefined, students: asked, ...length, booking: params.booking }, enough);
   const colors = useColors();
 
   if (!enough)
@@ -76,10 +77,10 @@ export default function BookSupport() {
         )}
       </ScrollView>
     );
-  return <Form key={groupId ?? 0} o={q.data} old={params.booking ? old.data : undefined} stale={q.isPlaceholderData} onTopicMinutes={setTopicAsked} onAgain={() => void q.refetch()} onGroup={!params.group && !params.booking && asked.length === 0 && groups.length > 1 ? () => setGroup(null) : undefined} />;
+  return <Form key={groupId ?? 0} o={q.data} old={params.booking ? old.data : undefined} stale={q.isPlaceholderData} onLength={setLength} onAgain={() => void q.refetch()} onGroup={!params.group && !params.booking && asked.length === 0 && groups.length > 1 ? () => setGroup(null) : undefined} />;
 }
 
-function Form({ o, old, stale, onTopicMinutes, onAgain, onGroup }: { o: BookingOptions; old?: Booking; /** The times are being read for another length. */ stale: boolean; onTopicMinutes: (topic: number) => void; onAgain: () => void; onGroup?: () => void }) {
+function Form({ o, old, stale, onLength, onAgain, onGroup }: { o: BookingOptions; old?: Booking; /** The times are being read for another length. */ stale: boolean; onLength: (of: { topic?: number; ownWords?: boolean }) => void; onAgain: () => void; onGroup?: () => void }) {
   const colors = useColors();
   const insets = useSafeAreaInsets();
   const book = useBook();
@@ -92,7 +93,7 @@ function Form({ o, old, stale, onTopicMinutes, onAgain, onGroup }: { o: BookingO
   const [slotPick, setSlot] = useState<Slot | null>(null);
   const [join, setJoin] = useState<JoinSlot | null>(null);
   const [note, setNote] = useState(old?.note ?? '');
-  const [onlyMine, setOnlyMine] = useState(false);
+  const [onlyMine, setOnlyMine] = useState(old?.only_mine ?? false);
   const [why, setWhy] = useState('');
   // The same press sent again (a lost connection) is the same booking; anything changed is a new one.
   const [last, setLast] = useState<{ key: string; what: string } | null>(null);
@@ -107,16 +108,19 @@ function Form({ o, old, stale, onTopicMinutes, onAgain, onGroup }: { o: BookingO
     setTicked(ids.includes(id) ? ids.filter((x) => x !== id) : [...ids, id]);
   };
 
-  const topic: Topic = topicPick ?? (old?.topic.id == null && old ? { text: old.topic.name } : o.topic != null ? { id: o.topic } : null);
-  const named = topic && 'id' in topic ? o.topics.find((t) => t.id === topic.id) : undefined;
+  const topic: Topic = topicPick ?? (o.topic != null ? { id: o.topic } : null);
+  // Own words booked before have an id as well, but only `recent` and the booking know them.
+  const known: { id: number; name: string }[] = [...o.topics, ...o.recent, ...(old ? [old.topic] : [])];
+  const named = topic && 'id' in topic ? known.find((t) => t.id === topic.id) : undefined;
   const topicName = topic ? ('text' in topic ? topic.text.trim() : (named?.name ?? '')) : '';
   const pickTopic = (t: Topic) => {
     haptics.selection();
     setTopic(t);
     setJoin(null);
-    const minutes = t && 'id' in t ? o.topics.find((x) => x.id === t.id)?.minutes : undefined;
+    if (!t) return;
+    const minutes = 'id' in t ? [...o.topics, ...o.recent].find((x) => x.id === t.id)?.minutes : o.own_words_minutes;
     // Another length has other free times.
-    if (minutes && minutes !== o.minutes && t && 'id' in t) onTopicMinutes(t.id);
+    if (minutes && minutes !== o.minutes) onLength('id' in t ? { topic: t.id } : { ownWords: true });
   };
 
   // The one chosen, as it is now in the list; else the booking's own time while nothing is wrong with it; else the best.
@@ -126,16 +130,17 @@ function Form({ o, old, stale, onTopicMinutes, onAgain, onGroup }: { o: BookingO
   const slot = (slotPick && (o.slots.find((s) => s.starts_at === slotPick.starts_at) ?? slotPick)) || own || best;
   const when = join ?? slot;
   const bad = when ? clashes(when, ids, o.students) : [];
-  const joins = o.join.filter((j) => (topic && 'id' in topic ? j.topic.id === topic.id : j.same_topic) && j.places - j.taken >= ids.length && busyOf(j, ids).length === 0).slice(0, 2);
+  const maybe = when ? doubts(when, ids, o.students) : [];
+  const joins = o.join.filter((j) => (topic && 'id' in topic ? j.topic.id === topic.id : j.same_topic) && j.places >= ids.length && busyOf(j, ids).length === 0).slice(0, 2);
 
   const kept = (old?.students ?? []).filter((s) => s.status === 'booked');
   const out = old?.status === 'booked' ? kept.filter((s) => !ids.includes(s.id)) : [];
   const topicBody = topic && 'text' in topic ? { topic_text: topicName, ...(o.subject == null && subject ? { subject } : {}) } : topic ? { topic_id: topic.id } : {};
-  const sameTopic = !!old && (topic && 'id' in topic ? topic.id === old.topic.id : topicName === old.topic.name && old.topic.id == null);
+  const sameTopic = !!old && !!topic && ('id' in topic ? topic.id === old.topic.id : topicName === old.topic.name);
   // One that was cancelled is booked again for the same students, unless others are ticked.
   const before = old?.status === 'booked' ? kept : (old?.students ?? []);
   const sameStudents = !!old && before.length === ids.length && before.every((s) => ids.includes(s.id));
-  const nothing = !!old && old.status === 'booked' && !join && slot?.starts_at === old.starts_at && sameTopic && sameStudents && note.trim() === old.note;
+  const nothing = !!old && old.status === 'booked' && !join && slot?.starts_at === old.starts_at && sameTopic && sameStudents && note.trim() === old.note && onlyMine === old.only_mine;
   const textBad = !!topic && 'text' in topic && (topicName.length < 3 || (o.subject == null && !subject));
   const ready = ids.length > 0 && !!when && !!topic && !textBad && bad.length === 0 && !stale && !nothing;
 
@@ -154,7 +159,7 @@ function Form({ o, old, stale, onTopicMinutes, onAgain, onGroup }: { o: BookingO
     };
     if (old) {
       const moved = !!join || when.starts_at !== old.starts_at || old.status !== 'booked';
-      return change.mutate({ id: old.id, ...(moved ? place : {}), ...(sameTopic || join ? {} : topicBody), ...(sameStudents ? {} : { student_ids: ids }), ...(note.trim() === old.note ? {} : { note: note.trim() }), ...(out.length > 0 && why.trim() ? { reason: why.trim() } : {}) }, { onSuccess: done, onError: failed });
+      return change.mutate({ id: old.id, ...(moved ? place : {}), ...(sameTopic || join ? {} : topicBody), ...(sameStudents ? {} : { student_ids: ids }), ...(note.trim() === old.note ? {} : { note: note.trim() }), ...(join || onlyMine === old.only_mine ? {} : { only_mine: onlyMine }), ...(out.length > 0 && why.trim() ? { reason: why.trim() } : {}) }, { onSuccess: done, onError: failed });
     }
     const body = { student_ids: ids, ...place, ...(join ? {} : topicBody), note: note.trim(), only_mine: onlyMine };
     const what = JSON.stringify(body);
@@ -172,10 +177,9 @@ function Form({ o, old, stale, onTopicMinutes, onAgain, onGroup }: { o: BookingO
     );
   }
 
-  const recent = o.recent.filter((r) => r.id == null || o.topics.some((t) => t.id === r.id));
-  const proposed = [...recent.map((r): { key: string; name: string; t: Topic } => ({ key: String(r.id ?? r.name), name: r.name, t: r.id != null ? { id: r.id } : { text: r.name } })), ...(named && !recent.some((r) => r.id === named.id) ? [{ key: String(named.id), name: named.name, t: { id: named.id } as Topic }] : [])];
+  const proposed = [...o.recent.map((r): { key: string; name: string; t: Topic } => ({ key: String(r.id), name: r.name, t: { id: r.id } })), ...(named && !o.recent.some((r) => r.id === named.id) ? [{ key: String(named.id), name: named.name, t: { id: named.id } as Topic }] : [])];
   const isOn = (t: Topic) => !!topic && !!t && ('id' in t ? 'id' in topic && t.id === topic.id : 'text' in topic && topic.text === t.text);
-  const topicLine = ids.length === 0 ? 'Choose a student.' : !topic || !topicName ? 'Choose a topic.' : !when ? 'Choose a time.' : `${firstNames(chosen)} · ${topicName} · ${schoolWhen(when.starts_at)}`;
+  const topicLine = ids.length === 0 ? 'Choose a student.' : !topic || !topicName ? 'Choose a topic.' : !when ? 'Choose a time.' : `${firstNames(chosen)} · ${topicName} · ${schoolWhen(when.starts_at)} to ${schoolClock(Date.parse(when.ends_at))}`;
 
   return (
     <View style={{ flex: 1, backgroundColor: colors.bg }}>
@@ -253,6 +257,11 @@ function Form({ o, old, stale, onTopicMinutes, onAgain, onGroup }: { o: BookingO
                 {ids.length > 1 && <Fold label={`Without ${c.student.name.split(' ')[0]}`} onPress={() => toggle(c.student.id)} />}
               </View>
             ))}
+            {maybe.map((c) => (
+              <Text key={c.student.id} variant="footnote" accessibilityLiveRegion="polite" style={{ color: colors.ink2 }}>
+                {c.text}
+              </Text>
+            ))}
             {joins.map((j) => {
               const on = join?.session_id === j.session_id;
               return (
@@ -270,7 +279,7 @@ function Form({ o, old, stale, onTopicMinutes, onAgain, onGroup }: { o: BookingO
                       Join a lesson {first} has planned
                     </Text>
                     <Text variant="footnote" style={{ color: colors.ink2 }}>
-                      {schoolWhen(j.starts_at)} · {j.topic.name} · {j.places - j.taken} of {j.places} places free
+                      {schoolWhen(j.starts_at)} · {j.topic.name} · {j.places} of {j.places + j.taken} places free
                     </Text>
                   </View>
                   {on && <Icon as={Check} size={18} color={colors.accent} strokeWidth={2.6} />}
@@ -285,11 +294,11 @@ function Form({ o, old, stale, onTopicMinutes, onAgain, onGroup }: { o: BookingO
           <Text variant="footnote" style={{ color: colors.ink3 }}>
             Only {first} reads it. Students and parents don’t.
           </Text>
-          {!old && !join && (
+          {!join && (
             <View>
               <SwitchRow label="Only my students" value={onlyMine} onChange={setOnlyMine} />
               <Text variant="footnote" style={{ color: colors.ink3 }}>
-                {onlyMine ? 'Nobody else can join this lesson.' : 'Others who need this topic can join while there are places.'}
+                {onlyMine ? (old && old.others > 0 && !old.only_mine ? 'Nobody else can join any more. Those who are in it already stay.' : 'Nobody else can join this lesson.') : 'Others who need this topic can join while there are places.'}
               </Text>
             </View>
           )}
@@ -327,7 +336,8 @@ function Form({ o, old, stale, onTopicMinutes, onAgain, onGroup }: { o: BookingO
 }
 
 /** A booking's own time when it isn't among the free ones (it joined a planned lesson). */
-const ownSlot = (b: Booking, o: BookingOptions): Slot => ({ starts_at: b.starts_at, ends_at: b.ends_at, suits: true, busy: o.students.filter((s) => s.busy.some((x) => overlaps(x, b))).map((s) => s.id) });
+const ownSlot = (b: Booking, o: BookingOptions): Slot => ({ starts_at: b.starts_at, ends_at: b.ends_at, suits: true, busy: whoHas(o, b, true), maybe: whoHas(o, b, false) });
+const whoHas = (o: BookingOptions, b: Booking, sure: boolean) => o.students.filter((s) => s.busy.some((x) => x.sure === sure && overlaps(x, b))).map((s) => s.id);
 
 function Part({ title, children }: { title: string; children: ReactNode }) {
   const colors = useColors();

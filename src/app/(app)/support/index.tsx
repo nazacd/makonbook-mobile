@@ -20,7 +20,6 @@ import { describeError } from '@/lib/api/errors';
 import { useBookings } from '@/lib/api/bookings';
 import { useMe } from '@/lib/api/queries';
 import { bookedBy, isOpen, SUBJECT_LABEL, subjectsOf, useCancelSupportRequest, useRateSupport, useSupport, type SupportRequest, type SupportTeacherCard, type SupportTopic, type SupportView } from '@/lib/api/support';
-import type { CardExtras, RequestExtras } from '@/lib/bookings/types';
 import { useNow } from '@/lib/clock';
 import { relativeDay } from '@/lib/schedule';
 
@@ -290,7 +289,7 @@ function PastRequest({ r, now }: { r: SupportRequest; now: number }) {
   const p = PAST_LABEL[r.status] ?? PAST_LABEL.cancelled!;
   const first = r.teacher.name.split(' ')[0];
   const when = r.session ? sittingWhen(r.session.starts_at, r.session.ends_at) : `Asked ${relativeDay(Date.parse(r.created_at), now)}`;
-  const extra = (r as SupportRequest & RequestExtras).cancelled_by_who;
+  const extra = r.cancelled_by_who;
   const by = bookedBy(r);
   const who = extra === 'teacher' && by ? `by ${by.name.split(' ')[0]}` : r.cancelled_by === 'student' ? 'by you' : r.cancelled_by === 'teacher' ? `by ${first}` : r.cancelled_by === 'admin' ? 'by the office' : '';
   return (
@@ -350,7 +349,7 @@ function Teachers({ v }: { v: SupportView }) {
   return (
     <>
       <Heading>Support teachers</Heading>
-      {v.teachers.length === 0 ? <EmptyState icon={LifeBuoy} title="No support teachers yet" message="Your branch hasn’t named its support teachers yet. Ask at the office." /> : [...v.teachers].sort((a, b) => Number(!!(b as CardExtras).yours) - Number(!!(a as CardExtras).yours)).map((t) => <TeacherCard key={t.id} t={t} topics={v.topics} />)}
+      {v.teachers.length === 0 ? <EmptyState icon={LifeBuoy} title="No support teachers yet" message="Your branch hasn’t named its support teachers yet. Ask at the office." /> : [...v.teachers].sort((a, b) => Number(!!b.yours) - Number(!!a.yours)).map((t) => <TeacherCard key={t.id} t={t} topics={v.topics} />)}
     </>
   );
 }
@@ -358,7 +357,7 @@ function Teachers({ v }: { v: SupportView }) {
 function TeacherCard({ t, topics }: { t: SupportTeacherCard; topics: SupportTopic[] }) {
   const colors = useColors();
   const [more, setMore] = useState(false);
-  const { yours, yours_with: withWhom = [] } = t as SupportTeacherCard & CardExtras;
+  const { yours, yours_with: withWhom = [] } = t;
   const topicName = new Map(topics.map((x) => [x.id, x.name]));
   return (
     <Card>
