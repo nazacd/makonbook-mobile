@@ -32,7 +32,7 @@ export function useHomework({ group, set }: { group?: number; set?: string } = {
     // The "give" sheet asks again with its set: until then the groups are there as they were.
     placeholderData: () => (set ? (qc.getQueryData<GiveHomework>([...root, 'groups', group ?? null, null]) ?? qc.getQueryData<GiveHomework>([...root, 'groups', null, null])) : undefined),
     // A PDF being read, or a lesson that ends: without a press.
-    refetchInterval: (x) => (x.state.data?.sets.some((s) => s.state === 'reading') ? 10_000 : 5 * 60_000),
+    refetchInterval: (x) => Math.min(5 * 60_000, ...(x.state.data?.sets ?? []).map((s) => readAgain(s, 10_000))),
     queryFn: () => requestOrNone<GiveHomework>(`${base}${query ? `?${query}` : ''}`),
   });
   return { q, on: teacher && !!q.data, off: !teacher || q.data === null };
@@ -43,6 +43,9 @@ export function useReloadHomework() {
   const qc = useQueryClient();
   return () => reload(qc);
 }
+
+/** How soon a set is worth reading again: one being read often, one that waits (for hours, or for the school) once a minute. */
+const readAgain = (s: PdfSet, soon: number) => (s.state !== 'reading' ? Infinity : s.progress?.waiting ? 60_000 : soon);
 
 const PAGE = 50;
 /** A teacher's saved sets, last used first. */
@@ -66,7 +69,7 @@ export function useSet(id: string) {
     queryKey: setKey(id),
     enabled: id !== '',
     retry: (n, e) => !isNotHere(e) && n < 2,
-    refetchInterval: (x) => (x.state.data?.state === 'reading' ? 5000 : false),
+    refetchInterval: (x) => (x.state.data?.state === 'reading' ? readAgain(x.state.data, 5000) : false),
     queryFn: () => request<PdfSet>('GET', `${base}/sets/${id}`),
   });
 }
