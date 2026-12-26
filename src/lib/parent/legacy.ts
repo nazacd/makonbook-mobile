@@ -102,7 +102,7 @@ export function diaryOf(l: Legacy, asked: string | null): PDiary {
   const late = count((x) => x.state === 'late');
   const came = count((x) => x.state === 'present') + late;
   const absent = count((x) => x.state === 'absent');
-  return { month, months, today, summary: { lessons: came + absent, came, late, absent, homework_done: count((x) => x.homework === 'done'), homework_not_done: count((x) => x.homework === 'not_done') }, days, coming };
+  return { month, months, today, summary: { lessons: came + absent, came, late, absent, absent_hollihop: 0, homework_done: count((x) => x.homework === 'done'), homework_not_done: count((x) => x.homework === 'not_done') }, days, coming };
 }
 
 export function teachersOf(l: Legacy): PTeachers {

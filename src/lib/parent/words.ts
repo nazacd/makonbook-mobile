@@ -51,7 +51,8 @@ export function lessonSentence(lang: Lang, x: PLesson): string {
       case 'planned':
         return `${s} darsi bor${x.begin ? `, soat ${x.begin} da` : ''}.`;
       default:
-        return `${s} darsi bo‘ldi. Davomat belgilanmagan${homework}.`;
+        // Nobody knows whether they came; the homework is known.
+        return x.homework ? `${s} darsining uy vazifasi ${x.homework === 'done' ? 'bajarilgan' : 'bajarilmagan'}.` : `${s} darsi bo‘ldi. Davomat belgilanmagan.`;
     }
   }
   const homework = x.homework === 'done' ? ', домашнее задание выполнено' : x.homework === 'not_done' ? ', домашнее задание не выполнено' : '';
@@ -67,7 +68,7 @@ export function lessonSentence(lang: Lang, x: PLesson): string {
     case 'planned':
       return `Урок ${ofLesson(x)}${x.begin ? ` начнётся в ${x.begin}` : ''}.`;
     default:
-      return `Урок ${ofLesson(x)} прошёл. Посещение не отмечено${homework}.`;
+      return x.homework ? `Домашнее задание к уроку ${ofLesson(x)} ${x.homework === 'done' ? 'выполнено' : 'не выполнено'}.` : `Урок ${ofLesson(x)} прошёл. Посещение не отмечено.`;
   }
 }
 
@@ -82,8 +83,9 @@ export function todaySentence(lang: Lang, lessons: PLesson[]): string {
   const missed = lessons.filter((x) => x.state === 'absent');
   const came = lessons.filter((x) => x.state === 'present' || x.state === 'late');
   const left = lessons.filter((x) => x.state === 'planned');
-  if (missed.length > 0) return uz ? `Bugun ${missed.length === lessons.length ? 'darslarga' : missed.map((x) => subjectName(lang, x).toLowerCase()).join(' va ') + ' darsiga'} kelmadi.` : `Сегодня ребёнок не пришёл ${missed.length === lessons.length ? 'на уроки' : `на урок ${missed.map(ofLesson).join(' и ')}`}.`;
-  if (lessons.some((x) => x.homework === 'not_done')) return uz ? 'Bugun darsga keldi, lekin uy vazifasi bajarilmagan.' : 'Сегодня ребёнок пришёл на урок, но домашнее задание не выполнено.';
+  if (missed.length > 0) return uz ? `Bugun ${missed.length === lessons.length ? 'darslarga' : [...new Set(missed.map((x) => subjectName(lang, x).toLowerCase()))].join(' va ') + ' darsiga'} kelmadi.` : `Сегодня ребёнок не пришёл ${missed.length === lessons.length ? 'на уроки' : `на урок ${[...new Set(missed.map(ofLesson))].join(' и ')}`}.`;
+  if (came.some((x) => x.homework === 'not_done')) return uz ? 'Bugun darsga keldi, lekin uy vazifasi bajarilmagan.' : 'Сегодня ребёнок пришёл на урок, но домашнее задание не выполнено.';
+  if (lessons.some((x) => x.homework === 'not_done')) return uz ? 'Bugun uy vazifasi bajarilmagan.' : 'Сегодня домашнее задание не выполнено.';
   if (came.length === lessons.length) {
     const done = lessons.every((x) => x.homework === 'done');
     return uz ? `Bugun barcha darslarga keldi${done ? ', uy vazifasi bajarilgan' : ''}.` : `Сегодня ребёнок был на всех уроках${done ? ', домашнее задание выполнено' : ''}.`;
@@ -192,12 +194,19 @@ export const FIVE: { key: FiveKey; uz: string; ru: string }[] = [
 /** The month in words: the one thing the diary's page says first. */
 export function monthSentence(lang: Lang, d: PDiary): string {
   const { lessons, came } = d.summary;
-  if (lessons === 0) return lang === 'uz' ? 'Bu oyda davomat hali belgilanmagan.' : 'В этом месяце посещение пока не отмечено.';
+  if (lessons === 0) return lang === 'uz' ? 'Bu oyda ilovada davomat belgilanmagan.' : 'В этом месяце посещение в приложении не отмечено.';
   // Few of the lessons were written down: say so, or "all" would mean them all.
   const unknown = d.days.flatMap((x) => x.lessons).filter((x) => x.state === 'not_recorded').length;
   if (unknown >= lessons) return lang === 'uz' ? `Davomati belgilangan ${lessons} ta darsdan ${came} tasiga keldi.` : `Посещение отмечено на ${lessons} ${plural(lessons, 'уроке', 'уроках', 'уроках')}, ребёнок был на ${came}.`;
   if (came === lessons && lessons > 1) return lang === 'uz' ? `${lessons} ta darsning hammasiga keldi.` : `Ребёнок был на всех уроках: ${lessons}.`;
   return lang === 'uz' ? `${lessons} ta darsdan ${came} tasiga keldi.` : `Ребёнок был на ${came} ${plural(came, 'уроке', 'уроках', 'уроках')} из ${lessons}.`;
+}
+
+/** Absences only the school's other journal has, of lessons where the app took no attendance: a line of its own, never counted with the rest. */
+export function journalLine(lang: Lang, d: PDiary): string | null {
+  const n = d.summary.absent_hollihop;
+  if (!n) return null;
+  return lang === 'uz' ? `Maktab jurnalida: ${n} marta kelmadi.` : `В журнале школы: ${n} ${plural(n, 'пропуск', 'пропуска', 'пропусков')}.`;
 }
 
 /** A run of days nobody wrote down, in one quiet line: "3–17-oktabr: 8 ta dars. Davomat belgilanmagan." */

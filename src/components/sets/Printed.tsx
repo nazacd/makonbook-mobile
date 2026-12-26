@@ -28,7 +28,7 @@ export function Printed({ set, q, onClose }: { set: string; q: SetQuestion; onCl
     <ModalSheet onClose={onClose} maxHeight="92%" paddingBottom={Math.max(insets.bottom, 12) + 4}>
       <View style={{ paddingHorizontal: 16, paddingTop: 10, paddingBottom: 10, gap: 2 }}>
         <Text variant="title3" accessibilityRole="header" style={{ color: colors.title }}>
-          {whole ? `Page ${page.data?.page ?? q.page ?? 1} of the PDF` : `Question ${q.number} in the PDF`}
+          {whole ? `Page ${page.data?.page ?? q.page ?? 1} of the PDF` : `Question ${q.label ?? q.number} in the PDF`}
         </Text>
         <Text variant="footnote" style={{ color: colors.ink2 }}>
           Press the picture to make it bigger.

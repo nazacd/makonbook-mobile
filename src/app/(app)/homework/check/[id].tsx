@@ -14,7 +14,7 @@ import { RichContent } from '@/components/practice/RichContent';
 import { ProgressBar } from '@/components/Progress';
 import { GiveSheet } from '@/components/sets/GiveSheet';
 import { QuestionCheck } from '@/components/sets/QuestionCheck';
-import { answerOf, markedError, questions } from '@/components/sets/words';
+import { answerOf, isMissing, markedError, printedNumber, questions } from '@/components/sets/words';
 import { EmptyState, ErrorState, Skeleton } from '@/components/States';
 import { Tappable } from '@/components/Tappable';
 import { Text } from '@/components/Text';
@@ -78,6 +78,9 @@ export default function CheckScreen() {
       if (a.do === 'undo') haptics.selection();
       else haptics.success();
       said(r.marked_again);
+      // A new typed answer: how it will be marked, before it is forgotten. Undo is beside it.
+      const c = a.do === 'answer' ? r.checked?.counts : null;
+      if (c && c.examples.length > 0 && !r.marked_again) setNote(`Question ${r.checked!.number}: ${c.examples.join(' · ')} ${c.examples.length === 1 ? 'is' : 'are'} marked right.`);
       listAgain();
       if (one) {
         // Seen from the list: back to it, and the check goes on from what the server says.
@@ -279,13 +282,24 @@ function Everything({ items, images, onOpen }: { items: SetQuestion[]; images: C
             <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8, minHeight: 26 }}>
               <Text variant="headline" style={{ color: colors.ink, flex: 1, fontVariant: ['tabular-nums'] }}>
                 {q.number}
+                {printedNumber(q) && (
+                  <Text variant="footnote" style={{ color: colors.ink2 }}>
+                    {`   number ${printedNumber(q)} in the PDF`}
+                  </Text>
+                )}
               </Text>
               {state && <Chip label={state.text} tone={state.tone} />}
               <Icon as={ChevronRight} size={16} color={colors.ink3} />
             </View>
             {/* A press on a picture or a wide formula opens the question too. */}
             <View pointerEvents="none">
-              <RichContent text={q.stem} images={img.images} links={img.links} fontSize={15} />
+              {isMissing(q) ? (
+                <Text variant="subhead" style={{ color: colors.ink2 }}>
+                  It couldn’t be read.
+                </Text>
+              ) : (
+                <RichContent text={q.stem} images={img.images} links={img.links} fontSize={15} />
+              )}
             </View>
             <Text variant="subhead" style={{ color: colors.ink2 }}>
               {a ? 'Answer: ' : 'No answer yet'}

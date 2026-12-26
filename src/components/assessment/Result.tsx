@@ -1,5 +1,5 @@
 import { router } from 'expo-router';
-import { Check, ChevronDown, ChevronUp, Lock, RotateCcw, X } from 'lucide-react-native';
+import { Check, ChevronDown, ChevronUp, Lightbulb, Lock, RotateCcw, X } from 'lucide-react-native';
 import { useState } from 'react';
 import { Pressable, ScrollView, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -163,6 +163,17 @@ function Review({ assessment, q, n, item, images, links }: { /** The set it was 
       </Pressable>
       {open && (
         <View style={{ borderTopWidth: 1, borderTopColor: colors.lineSoft, padding: 14, gap: 12 }}>
+          {/* A teacher's own question: the value is right, the work isn't finished. Said kindly, before anything else. */}
+          {!!item?.note && (
+            <View style={{ flexDirection: 'row', gap: 10, borderRadius: 12, backgroundColor: colors.watchTint, paddingHorizontal: 12, paddingVertical: 10 }}>
+              <View style={{ marginTop: 1 }}>
+                <Icon as={Lightbulb} size={17} color={colors.watch} />
+              </View>
+              <Text variant="subhead" style={{ flex: 1, color: colors.ink }}>
+                {item.note}
+              </Text>
+            </View>
+          )}
           {!!q.passage && <RichContent text={q.passage} images={images} links={links} fontSize={14} color={colors.ink2} />}
           <RichContent text={q.stem} images={images} links={links} />
           {q.type === 'mcq' && q.choices && (

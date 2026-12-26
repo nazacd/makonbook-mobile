@@ -70,5 +70,9 @@ export function whyWords(w: { code: string; text: string }): string {
 
 /** The answer as a teacher reads it. */
 export const answerOf = (q: SetQuestion): string | null => q.answer ?? (q.type === 'mcq' ? q.correct : (q.accepted?.[0] ?? null));
+/** Its number as printed in the PDF, where it isn't its place in the set. */
+export const printedNumber = (q: SetQuestion): string | null => (q.label && q.label !== String(q.number) ? q.label : null);
+/** A question the reading missed: only its place is here, and its page. */
+export const isMissing = (q: SetQuestion) => isUnread(q) && !q.stem.trim();
 /** Its text can't be read yet: it has to be typed first. */
 export const isUnread = (q: SetQuestion) => q.state === 'to_check' && !q.edited && q.why.some((w) => w.code === 'unreadable');

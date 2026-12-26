@@ -482,6 +482,11 @@ function WorkSheet({ assignment, student, img, onClose }: { assignment: Assignme
                 </Text>
               </View>
               <QuestionView q={full} img={shown} given={item?.given ?? null} />
+              {!!item?.note && (
+                <Text variant="footnote" style={{ color: colors.ink2 }}>
+                  The student reads: {item.note}
+                </Text>
+              )}
             </View>
           );
         })

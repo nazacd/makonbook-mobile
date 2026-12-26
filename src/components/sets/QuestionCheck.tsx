@@ -16,10 +16,11 @@ import { useColors } from '@/design/colors';
 import type { ImageLinks } from '@/lib/api/assignments';
 import type { CheckAnswer, QuestionSaved, SetQuestion } from '@/lib/sets/types';
 
+import { Counts } from './Counts';
 import { CropSheet } from './CropSheet';
 import { EditSheet } from './EditSheet';
 import { Printed } from './Printed';
-import { answerOf, isUnread, whyWords } from './words';
+import { answerOf, isMissing, isUnread, printedNumber, whyWords } from './words';
 
 /**
  * One question of a set, as students will see it, with the answer we have
@@ -57,9 +58,16 @@ export function QuestionCheck({ set, q, images, busy, error, onAnswer, onSaved }
     <View style={{ flex: 1 }}>
       <ScrollView style={{ flex: 1 }} keyboardShouldPersistTaps="handled" contentContainerStyle={{ padding: 16, paddingBottom: 24, gap: 14 }}>
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
-          <Text variant="title3" accessibilityRole="header" style={{ color: colors.title, flex: 1 }}>
-            Question {q.number}
-          </Text>
+          <View style={{ flex: 1 }}>
+            <Text variant="title3" accessibilityRole="header" style={{ color: colors.title }}>
+              Question {q.number}
+            </Text>
+            {printedNumber(q) && (
+              <Text variant="footnote" style={{ color: colors.ink2 }}>
+                Number {printedNumber(q)} in the PDF
+              </Text>
+            )}
+          </View>
           <Tool icon={Pencil} label="Edit" onPress={() => setSheet('edit')} />
           <Tool icon={FileSearch} label="In the PDF" onPress={() => setSheet('printed')} />
         </View>
@@ -81,14 +89,14 @@ export function QuestionCheck({ set, q, images, busy, error, onAnswer, onSaved }
             <RichContent text={q.passage} images={img.images} links={img.links} />
           </View>
         )}
-        <RichContent text={q.stem} images={img.images} links={img.links} fontSize={17} />
+        {!!q.stem.trim() && <RichContent text={q.stem} images={img.images} links={img.links} fontSize={17} />}
         {(q.figures.length > 0 || q.why.some((w) => w.code === 'picture')) && (
           <View style={{ flexDirection: 'row' }}>
             <Tool icon={ImageIcon} label={q.figures.length > 0 ? 'Wrong picture? Cut it out again' : 'Add the picture from the PDF'} onPress={() => setSheet('crop')} />
           </View>
         )}
 
-        {mcq ? (
+        {isMissing(q) ? null : mcq ? (
           <View style={{ gap: 10 }} accessibilityRole="radiogroup" accessibilityLabel="The right answer">
             {Object.keys(q.choices!)
               .sort()
@@ -118,6 +126,7 @@ export function QuestionCheck({ set, q, images, busy, error, onAnswer, onSaved }
                 )}
               </View>
             ))}
+            {!typing && pick === have && <Counts counts={q.counts} />}
             {typing ? (
               <View style={{ paddingTop: fieldTopRoom }}>
                 <TextField label="The right answer" value={typed} onChangeText={setTyped} maxLength={100} autoCapitalize="none" autoCorrect={false} autoFocus={found.length > 0} returnKeyType="done" hint={HINT[q.answer_kind]} on="bg" />
@@ -141,7 +150,7 @@ export function QuestionCheck({ set, q, images, busy, error, onAnswer, onSaved }
             <Button label="Leave out" variant="secondary" onPress={() => onAnswer({ do: 'leave_out' })} loading={busy === 'leave_out'} disabled={busy != null} />
             <View style={{ flex: 1 }}>
               {unread ? (
-                <Button label="Complete the text" icon={Pencil} onPress={() => setSheet('edit')} disabled={busy != null} />
+                <Button label={isMissing(q) ? 'Copy it in' : 'Complete the text'} icon={Pencil} onPress={() => setSheet('edit')} disabled={busy != null} />
               ) : (
                 <Button
                   label={!answer ? 'Choose the answer' : answer.length > 12 ? (same ? 'Right' : 'Use this') : same ? `Right: ${answer}` : `It’s ${answer}`}

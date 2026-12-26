@@ -12,7 +12,6 @@ import { useColors } from '@/design/colors';
 import * as haptics from '@/design/haptics';
 import { ApiError } from '@/lib/api/client';
 import { describeParentError } from '@/lib/parent/i18n';
-import { useParentTeachers } from '@/lib/parent/pages';
 import { TooManyChildrenError, useParent, type SavedChild } from '@/lib/parent/session';
 
 const LENGTH = 5;
@@ -24,14 +23,13 @@ const BOXES = Array.from({ length: LENGTH }, (_, i) => i);
 export function CodeForm({ onDone }: { onDone?: (kid: SavedChild) => void }) {
   const colors = useColors();
   const insets = useSafeAreaInsets();
-  const { t, addChild, selected } = useParent();
+  const { t, addChild } = useParent();
   const [code, setCode] = useState('');
   const [busy, setBusy] = useState(false);
   const [wrong, setWrong] = useState(false);
   const [problem, setProblem] = useState<string | null>(null);
-  const [paused, setPaused] = useState(false);
-  // Known only on a phone that already follows a child.
-  const school = useParentTeachers(selected).data?.school.phone;
+  /** The office lets no new phones in for some hours: the school's number, when there is one, to call. */
+  const [paused, setPaused] = useState<{ school: string | null } | null>(null);
   const keyboard = useKeyboardHeight();
 
   async function submit(value: string) {
@@ -39,7 +37,7 @@ export function CodeForm({ onDone }: { onDone?: (kid: SavedChild) => void }) {
     setBusy(true);
     setWrong(false);
     setProblem(null);
-    setPaused(false);
+    setPaused(null);
     try {
       const kid = await addChild(value);
       haptics.success();
@@ -50,7 +48,7 @@ export function CodeForm({ onDone }: { onDone?: (kid: SavedChild) => void }) {
         setWrong(true);
         setCode('');
       } else {
-        setPaused(e instanceof ApiError && e.code === 'parent_sign_in_paused');
+        if (e instanceof ApiError && e.code === 'parent_sign_in_paused') setPaused({ school: (e.body as { error?: { school?: { phone?: string | null } } } | undefined)?.error?.school?.phone ?? null });
         setProblem(e instanceof TooManyChildrenError ? t.tooManyChildren : describeParentError(t, e));
       }
       setBusy(false);
@@ -90,7 +88,7 @@ export function CodeForm({ onDone }: { onDone?: (kid: SavedChild) => void }) {
           </Text>
         </View>
         {problem && <Notice tone={paused ? 'warning' : 'error'} message={problem} />}
-        {paused && school && <Button label={t.callSchool} icon={Phone} variant="secondary" onPress={() => void Linking.openURL(`tel:${school}`).catch(() => {})} />}
+        {paused?.school && <Button label={t.callSchool} icon={Phone} variant="secondary" onPress={() => void Linking.openURL(`tel:${paused.school}`).catch(() => {})} />}
         <PrivacyLink label={t.privacy} />
       </ScrollView>
       <View style={{ paddingHorizontal: 20, paddingTop: 12, paddingBottom: (keyboard ? 0 : insets.bottom) + 12, borderTopWidth: 1, borderTopColor: colors.line }}>

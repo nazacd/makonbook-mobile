@@ -12,7 +12,7 @@ import { useColors } from '@/design/colors';
 import { monthName } from '@/lib/parent/i18n';
 import { useParentDiary, type PDay, type PLesson } from '@/lib/parent/pages';
 import { useParent } from '@/lib/parent/session';
-import { dayHeading, monthLines, monthSentence, quietDays, roomWords, STATE, subjectName, type Tone } from '@/lib/parent/words';
+import { dayHeading, journalLine, monthLines, monthSentence, quietDays, roomWords, STATE, subjectName, type Tone } from '@/lib/parent/words';
 
 const LINE_ICON: Record<Tone, typeof CircleCheck> = { good: CircleCheck, fair: Clock3, low: CircleAlert, none: Clock3 };
 
@@ -40,6 +40,7 @@ function Diary({ day, group }: { day?: string; group?: string }) {
   const q = month ? other : now;
   const d = q.data;
   const months = now.data?.months ?? [];
+  const journal = d && journalLine(lang, d);
   return (
     <ParentPage title={t.tabDiary} q={q}>
       {d && (
@@ -58,6 +59,11 @@ function Diary({ day, group }: { day?: string; group?: string }) {
             {monthLines(lang, d).map((l) => (
               <Sign key={l.text} icon={LINE_ICON[l.tone]} tone={l.tone} text={l.text} />
             ))}
+            {journal && (
+              <Text variant="body" style={{ color: colors.ink2 }}>
+                {journal}
+              </Text>
+            )}
           </Box>
 
           {d.coming.length > 0 && (
