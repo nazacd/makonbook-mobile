@@ -136,11 +136,12 @@ export function describeError(error: unknown): string {
     case 'invalid_assignment':
       return sentence(error.message);
     case 'import_off':
-      return 'PDFs can’t be read right now. Your saved sets still work.';
+      return 'The school hasn’t switched on importing PDFs. Your saved sets still work.';
     case 'import_day_limit':
       return 'You have sent the most PDFs for one day. Try again tomorrow. Your saved sets still work.';
     case 'import_month_limit':
-      return 'The school has used up this month’s PDFs. Your saved sets still work.';
+      // The month is used up, or this file is too long for what is left of it: the server says which.
+      return error.message ? sentence(error.message) : 'The school has used up this month’s PDFs. Your saved sets still work.';
     case 'set_used':
       return 'This set was given to a group, so it can’t be deleted. You can archive it.';
     case 'set_state':

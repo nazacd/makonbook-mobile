@@ -46,7 +46,7 @@ export function EditSheet({ set, q, images, onSaved, onClose }: { set: string; q
     ...(passage !== (q.passage ?? '') ? { passage: passage.trim() } : {}),
     ...(stem !== q.stem ? { stem: stem.trim() } : {}),
     ...(letters.some((l) => choices[l] !== q.choices![l]) ? { choices } : {}),
-    ...(correct !== q.correct ? { correct } : {}),
+    ...(correct !== q.correct ? { correct: correct ?? undefined } : {}),
     ...(q.type === 'grid_in' && forms.join('\n') !== (q.accepted ?? []).join('\n') ? { accepted: forms } : {}),
     ...(explanation !== (q.explanation ?? '') ? { explanation: explanation.trim() } : {}),
   };
