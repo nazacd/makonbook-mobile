@@ -6,7 +6,7 @@ import { Text } from '@/components/Text';
 import { TextField } from '@/components/TextField';
 import { useColors } from '@/design/colors';
 import * as haptics from '@/design/haptics';
-import { formatUzPhone } from '@/lib/api/accounts';
+import { formatUzPhone, uzLocalDigits } from '@/lib/api/accounts';
 import { describeError } from '@/lib/api/errors';
 
 type CodeStepsProps = {
@@ -38,7 +38,7 @@ export function CodeSteps({ to, send, verify, hint, children, initialPhone }: Co
   const [busy, setBusy] = useState(false);
   const [problem, setProblem] = useState<string | null>(null);
 
-  const digits = typed.replace(/\D/g, '').replace(/^998/, '').slice(0, 9);
+  const digits = uzLocalDigits(typed);
   const address = to === 'phone' ? `+998${digits}` : typed.trim().toLowerCase();
   const valid = to === 'phone' ? digits.length === 9 : EMAIL.test(typed.trim());
   const shown = to === 'phone' ? `+998 ${formatUzPhone(digits)}` : address;
