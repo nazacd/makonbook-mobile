@@ -12,7 +12,6 @@ import { describeError } from '@/lib/api/errors';
 type CodeStepsProps = {
   /** What the code is sent to. A phone is an Uzbek mobile number, typed without +998. */
   to: 'email' | 'phone';
-  initialPhone?: string;
   /** Asks the server to send the code; answers how long until another may be asked for. */
   send: (address: string) => Promise<{ resend_in: number }>;
   /** Checks the code. Throws what the server said if it is wrong. */
@@ -28,10 +27,10 @@ const EMAIL = /^[^@\s]+@[^@\s]+\.[^@\s]+$/;
 // Two steps every code-based way in shares: where to send a 6-digit code, then
 // the code itself. Errors sit under the field they are about; a new code can
 // be asked for once the server's wait is over.
-export function CodeSteps({ to, send, verify, hint, children, initialPhone }: CodeStepsProps) {
+export function CodeSteps({ to, send, verify, hint, children }: CodeStepsProps) {
   const colors = useColors();
   const codeRef = useRef<TextInput>(null);
-  const [typed, setTyped] = useState(initialPhone?.replace(/\D/g, '').slice(-9) ?? '');
+  const [typed, setTyped] = useState('');
   const [sentTo, setSentTo] = useState<string | null>(null);
   const [code, setCode] = useState('');
   const [wait, setWait] = useState(0);
