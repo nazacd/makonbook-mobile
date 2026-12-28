@@ -43,7 +43,10 @@ export function PasswordForm({ forced, onDone }: PasswordFormProps) {
   // The server rejects the person's own phone number; the app doesn't know it,
   // so anything shaped like a phone number is flagged as it's typed.
   const looksLikePhone = /^\+?\d{9,12}$/.test(next.replace(/[\s()-]/g, ''));
-  const canSubmit = current !== '' && longEnough && matches && !looksLikePhone && !change.isPending;
+  // Right after signing in with the temporary password it isn't asked again:
+  // the API takes an empty one while the account is still on it.
+  const needsCurrent = !forced;
+  const canSubmit = (!needsCurrent || current !== '') && longEnough && matches && !looksLikePhone && !change.isPending;
 
   function submit() {
     if (!canSubmit) return;
@@ -51,7 +54,7 @@ export function PasswordForm({ forced, onDone }: PasswordFormProps) {
     setNextError(null);
     setProblem(null);
     change.mutate(
-      { current_password: current, new_password: next },
+      { current_password: needsCurrent ? current : '', new_password: next },
       {
         onSuccess: () => {
           haptics.success();
@@ -82,14 +85,13 @@ export function PasswordForm({ forced, onDone }: PasswordFormProps) {
       contentContainerClassName="gap-5 px-5 pb-10 pt-4">
       {forced && (
         <Text variant="body" style={{ color: colors.ink2 }}>
-          You signed in with the temporary password. Choose your own to continue — only you will
+          You signed in with the temporary password. Choose your own to continue. Only you will
           know it.
         </Text>
       )}
 
-      <TextField
-        label={forced ? 'Temporary password' : 'Current password'}
-        hint={forced ? 'The last 4 digits of your phone number.' : undefined}
+      {needsCurrent && <TextField
+        label="Current password"
         error={currentError}
         secure
         value={current}
@@ -105,7 +107,7 @@ export function PasswordForm({ forced, onDone }: PasswordFormProps) {
         submitBehavior="submit"
         onSubmitEditing={() => newRef.current?.focus()}
         autoFocus
-      />
+      />}
 
       <View className="gap-3">
         <TextField
@@ -125,6 +127,7 @@ export function PasswordForm({ forced, onDone }: PasswordFormProps) {
           returnKeyType="next"
           submitBehavior="submit"
           onSubmitEditing={() => confirmRef.current?.focus()}
+          autoFocus={forced}
         />
         <TextField
           ref={confirmRef}
